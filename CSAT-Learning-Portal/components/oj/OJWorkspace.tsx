@@ -144,7 +144,7 @@ export function OJWorkspace({ admin }: { admin: boolean }) {
         <p className="text-sm text-card-foreground/75">Có thể nhập trực tiếp ID số từ trang quản trị OJ. Thao tác này chỉ lưu liên kết.</p>
         {feedback('session')}<button className={button + ' bg-foreground! text-background! hover:opacity-90'} disabled={!!busy || loading} type="submit">{busy === 'session' ? 'Đang đối chiếu và lưu…' : 'Lưu cuộc thi của buổi'}</button>
       </form>}
-      {session && session.contest_ids.length > 0 && !busy && <SessionScoreboard key={sessionKey} session={session}/>}
+      {admin && session && session.contest_ids.length > 0 && !busy && <SessionScoreboard key={sessionKey} session={session}/>}
     </section>}
     {selectedClass&&<section aria-labelledby="oj-other-title" className={panel}>
       <h2 id="oj-other-title" className="text-lg font-semibold">Cuộc thi khác</h2>

@@ -75,7 +75,7 @@ const tutorSchedule = {
   requestId: id(50),
   sessions: [{ date: '2026-10-01', start_time: '18:00', end_time: '19:00' }],
 };
-test('tutor class management delegates new students, renewal and classification without global student reads',async()=>{
+test('tutor class management delegates new students and renewal but rejects classification',async()=>{
  const s=state('tutor'),api=load('app/api/tutor/classes/route.ts',s);
  const create={action:'create_student',class_id:id(10),requestId:id(55),student:{name:'Fixture student',parent_name:'Fixture parent',parent_number:'0912345678'},tuition_fee_per_session:100000};
  assert.equal((await api.POST(req(create))).status,200);
@@ -83,9 +83,9 @@ test('tutor class management delegates new students, renewal and classification 
  const renew={action:'extend',class_id:id(10),requestId:id(56),start_date:'2027-01-01',end_date:'2027-01-31',schedule_configs:[{dayOfWeek:1,start_time:'18:00',end_time:'19:00'}]};
  assert.equal((await api.POST(req(renew))).status,200);assert.equal(s.calls.at(-1).name,'manage_class');assert.equal(s.calls.at(-1).params.p_action,'extend');
  const classification={action:'set_program',class_id:id(10),requestId:id(57),code:'ABC',revision:1,reason:'Fixture reason'};
- assert.equal((await api.POST(req(classification))).status,200);assert.equal(s.calls.at(-1).name,'admin_set_class_program');
+ assert.equal((await api.POST(req(classification))).status,422);
  for(const input of [{...create,student:{...create.student,student_id:id(20)}},{...create,student:{...create.student,is_deleted:false}}, {...create,tuition_fee_per_session:-1}, {...renew,tutor_id:id(99)}, {...classification,code:'AE'}, {...classification,revision:0}, {...create,action:'enroll',student_id:id(99)}])assert.equal((await api.POST(req(input))).status,422);
- assert.equal(s.calls.length,3);
+ assert.equal(s.calls.length,2);
  for(const role of ['parent','admin']){
   const other=state(role);assert.equal((await load('app/api/tutor/classes/route.ts',other).POST(req(create))).status,403);assert.equal(other.calls.length,0);
  }

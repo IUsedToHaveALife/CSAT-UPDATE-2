@@ -25,7 +25,7 @@ test('testing bundle initializes an empty Portal and refuses an existing one', a
       bool_or(version = '20261023_28') AS legacy,
       to_regprocedure('public.student_detail(uuid)') IS NOT NULL AS detail,
       (SELECT count(*)::int FROM public.students) AS students FROM csat_internal.schema_migrations`);
-    assert.deepEqual(rows[0], { versions: 52, latest: '20261221_61', legacy: false, detail: true, students: 0 });
+    assert.deepEqual(rows[0], { versions: 57, latest: '20261224_67', legacy: false, detail: true, students: 0 });
     await assert.rejects(db.exec(sql), /requires an empty database/);
   } finally {
     await db.close();

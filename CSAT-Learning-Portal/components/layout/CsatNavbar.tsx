@@ -5,10 +5,13 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import {
-  Home, BookOpen, FileText, Trophy, Users, GraduationCap, Inbox,
+  Home, BookOpen, FileText, Trophy, Users, GraduationCap, Inbox, ChevronDown, Wallet,
   Calendar, GitBranch, DollarSign, Info, LogOut, Menu, X, Sun, Moon,
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
+import {
+  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator,
+} from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 
 /* ================================================================
@@ -42,14 +45,23 @@ const adminNavItems: NavItem[] = [
 
 // ── Tutor nav items ─────────────────────────────────────────────
 const tutorNavItems: NavItem[] = [
-  { href: '/tutor/payments', label: 'Thu học phí', icon: DollarSign, iconColor: '#108a51', activeBg: 'rgba(16,138,81,0.12)', activeText: '#0e7a47' },
-  { href: '/tutor/dashboard', label: 'Trang chủ',      icon: Home,          iconColor: '#38a9f0', activeBg: 'rgba(56,169,240,0.12)',  activeText: '#1272b8' },
-  { href: '/tutor/classes',   label: 'Lớp giảng dạy',  icon: BookOpen,      iconColor: '#2b50e0', activeBg: 'rgba(43,80,224,0.12)',   activeText: '#2b50e0' },
-  { href: '/tutor/oj', label: 'CSATOJ', icon: Trophy, iconColor: '#b45309', activeBg: 'rgba(180,83,9,0.12)', activeText: '#b45309' },
-  { href: '/tutor/reviews', label: 'Nhận xét tháng', icon: Users, iconColor: '#7d2fc4', activeBg: 'rgba(125,47,196,0.12)', activeText: '#6f29ae' },
-  { href: '/tutor/salary',    label: 'Bảng Lương',      icon: DollarSign,    iconColor: '#108a51', activeBg: 'rgba(16,138,81,0.12)',   activeText: '#0e7a47' },
-  { href: '/tutor/profile', label: 'Hồ sơ của tôi', icon: GraduationCap, iconColor: '#7d2fc4', activeBg: 'rgba(125,47,196,0.12)', activeText: '#6f29ae' },
+  { href: '/tutor/dashboard', label: 'Trang chủ', icon: Home, iconColor: '#38a9f0', activeBg: 'rgba(56,169,240,0.12)', activeText: '#1272b8' },
+  { href: '/tutor/classes', label: 'Lớp giảng dạy', icon: BookOpen, iconColor: '#2b50e0', activeBg: 'rgba(43,80,224,0.12)', activeText: '#2b50e0' },
+  { href: '/tutor/payments', label: 'Tài chính', icon: Wallet, iconColor: '#108a51', activeBg: 'rgba(16,138,81,0.12)', activeText: '#0e7a47' },
 ];
+
+function tutorSection(path: string) {
+  switch (path.split('/')[2]) {
+    case 'oj':
+    case 'reviews':
+    case 'students':
+      return '/tutor/classes';
+    case 'salary':
+      return '/tutor/payments';
+    default:
+      return path;
+  }
+}
 
 // ── Guest/Landing nav items ─────────────────────────────────────
 const guestNavItems: NavItem[] = [
@@ -104,9 +116,49 @@ function CsatThemeToggle() {
   );
 }
 
+function TutorAccount({ user, active }: { user: NonNullable<CsatNavbarProps['user']>; active: boolean }) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  function accountOffset() {
+    const button = trigger.current;
+    const bar = button?.closest('nav');
+    return button && bar ? bar.getBoundingClientRect().bottom - button.getBoundingClientRect().bottom + 8 : 12;
+  }
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        ref={trigger}
+        aria-label={'Tài khoản của ' + user.name}
+        className={cn('flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-2 text-sm font-bold hover:bg-accent/60 data-popup-open:bg-accent', active && 'text-primary')}
+      >
+        <span className="flex size-8 items-center justify-center rounded-full border border-primary/20 bg-primary/10 text-xs font-bold text-primary">
+          {user.initials}
+        </span>
+        <span className="hidden max-w-40 truncate min-[930px]:block">{user.name}</span>
+        <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" sideOffset={accountOffset} className="w-52 rounded-xl p-1.5">
+        <p className="truncate px-3 py-2 text-xs font-medium text-muted-foreground min-[930px]:hidden">{user.name}</p>
+        <DropdownMenuItem render={<Link href="/tutor/profile" />} aria-current={active ? 'page' : undefined}
+          className="min-h-11 cursor-pointer gap-3 rounded-lg px-3 font-semibold no-underline data-highlighted:bg-accent">
+          <GraduationCap /> Hồ sơ của tôi
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <form action="/api/auth/signout" method="POST">
+          <DropdownMenuItem nativeButton render={<button type="submit" />} variant="destructive"
+            className="min-h-11 w-full cursor-pointer gap-3 rounded-lg px-3 font-semibold data-highlighted:bg-destructive/10">
+            <LogOut /> Đăng xuất
+          </DropdownMenuItem>
+        </form>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 // ── Main Navbar Component ───────────────────────────────────────
 export function CsatNavbar({ variant, user }: CsatNavbarProps) {
   const pathname = usePathname();
+  const current = variant === 'tutor' ? tutorSection(pathname) : pathname;
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openSubmenu, setOpenSubmenu] = useState<string | null>(null);
   const navRef = useRef<HTMLDivElement>(null);
@@ -135,6 +187,7 @@ export function CsatNavbar({ variant, user }: CsatNavbarProps) {
   return (
     <nav
       ref={navRef}
+      aria-label={variant === 'tutor' ? 'Điều hướng gia sư' : undefined}
       onKeyDown={e => { if(e.key === "Escape") { setMobileOpen(false); navRef.current?.querySelector<HTMLButtonElement>(".csat-navicon")?.focus(); } }}
       className="fixed top-2.5 left-3 right-3 pointer-events-none"
       style={{ zIndex: 500 }}
@@ -145,7 +198,7 @@ export function CsatNavbar({ variant, user }: CsatNavbarProps) {
         className="pointer-events-auto mx-auto h-[58px] bg-card/95 backdrop-blur-md border border-border rounded-full shadow-sm flex items-center px-3 gap-0"
       >
         {/* ── Hamburger — mobile ── */}
-        <button
+        {variant !== 'tutor' && <button
           onClick={() => setMobileOpen(!mobileOpen)}
           className="csat-navicon text-foreground p-2 bg-transparent border-none cursor-pointer transition-colors rounded-full"
           aria-label={mobileOpen ? 'Đóng menu' : 'Mở menu'}
@@ -154,7 +207,7 @@ export function CsatNavbar({ variant, user }: CsatNavbarProps) {
           style={{ display: 'none' }}
         >
           {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
+        </button>}
 
         {/* ── Logo ── */}
         <Link
@@ -179,7 +232,7 @@ export function CsatNavbar({ variant, user }: CsatNavbarProps) {
           {navItems.map((item) => {
             const Icon = item.icon;
             const isExternal = item.href.startsWith('http');
-            const isActive = !isExternal && (item.href === '/' ? pathname === '/' : pathname.startsWith(item.href));
+            const isActive = !isExternal && (item.href === '/' ? current === '/' : current.startsWith(item.href));
             const hasSubmenu = item.children && item.children.length > 0;
 
             return (
@@ -207,6 +260,7 @@ export function CsatNavbar({ variant, user }: CsatNavbarProps) {
                   ) : (
                     <Link
                       href={item.href}
+                      aria-current={isActive ? (pathname === item.href ? 'page' : 'location') : undefined}
                       className={cn(
                         "flex items-center gap-1.5 no-underline font-heading font-bold text-[13.5px] px-3.5 h-[38px] rounded-full mx-0.5 whitespace-nowrap transition-colors cursor-pointer",
                         isActive
@@ -254,7 +308,9 @@ export function CsatNavbar({ variant, user }: CsatNavbarProps) {
           {/* Theme toggle */}
           <CsatThemeToggle />
 
-          {user ? (
+          {user && variant === 'tutor' ? (
+            <TutorAccount user={user} active={pathname === '/tutor/profile'} />
+          ) : user ? (
             <div className="flex items-center gap-1">
               <div
                 className="flex items-center gap-1.5 py-1.5 px-3 rounded-full cursor-pointer hover:bg-accent/50 transition-colors font-heading font-bold text-[13px] text-foreground"
@@ -292,7 +348,7 @@ export function CsatNavbar({ variant, user }: CsatNavbarProps) {
           {navItems.map((item) => {
             const Icon = item.icon;
             const isExternal = item.href.startsWith('http');
-            const isActive = !isExternal && (item.href === '/' ? pathname === '/' : pathname.startsWith(item.href));
+            const isActive = !isExternal && (item.href === '/' ? current === '/' : current.startsWith(item.href));
 
             return (
               <li key={item.href}>
@@ -345,8 +401,19 @@ export function CsatNavbar({ variant, user }: CsatNavbarProps) {
       )}
 
       {/* ── Responsive CSS — show hamburger, hide nav-list on mobile ── */}
-      <style>{`
-        @media (max-width: ${variant === 'admin' || variant === 'tutor' ? 1199 : 760}px) {
+      <style>{variant === 'tutor' ? `
+        @media (max-width: 760px) {
+          #nav-container { flex-wrap: wrap; height: auto; border-radius: 18px; padding: 2px 5px 5px; }
+          #nav-list { order: 3; flex-basis: 100%; justify-content: center; }
+          #nav-list li { flex: 1 0 auto; }
+          #nav-list a { justify-content: center; height: 42px; padding: 0 4px; border-radius: 12px; }
+        }
+        @media (max-width: 390px) {
+          #nav-list a { font-size: 12.5px; }
+          #nav-list svg { display: none; }
+        }
+      ` : `
+        @media (max-width: ${variant === 'admin' ? 1199 : 760}px) {
           .csat-navicon { display: flex !important; }
           .csat-nav-list { display: none !important; }
           .csat-nav-username { display: none !important; }

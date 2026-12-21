@@ -2,8 +2,15 @@
 
 Bản nâng cấp [CSAT Learning Portal](https://github.com/thiennhan13/CSAT-Learning-Portal/tree/73e4908) kết nối kết quả làm bài trên CSATOJ với buổi học, nhận xét của gia sư và hồ sơ phụ huynh.
 
-**121 tệp Portal mới · 78 tệp sửa · 61 tệp mở rộng CSATOJ**  
-[Đối chiếu đủ 260 tệp](CHANGES.md) · [Công thức v2](CSAT-Learning-Portal/docs/MODEL_V2.md) · [Hướng dẫn Portal](CSAT-Learning-Portal/README.md)
+**168 tệp Portal mới · 94 tệp sửa · 126 tệp CSATOJ và báo cáo**
+
+[Đối chiếu đủ 388 tệp](CHANGES.md) · [Công thức v2](CSAT-Learning-Portal/docs/MODEL_V2.md) · [Hướng dẫn Portal](CSAT-Learning-Portal/README.md)
+
+## Nhận xét tháng
+
+Gia sư viết một đoạn ngắn, lưu nháp tự động và duyệt từng em. Có thể tạo gợi ý cho cả lớp, đối chiếu dữ kiện, viết lại, rút gọn, hoàn tác và kiểm tra trùng phần lời. Gợi ý tháng dùng mô hình cục bộ khi đã cài đặt. Gia sư vẫn có thể tự viết và gửi.
+
+Giữ Qwen3-4B Instruct 2507 cho bản thử. Trên 9 ca biên tập có gọi mô hình, bản 4B tạo được 6 đoạn có thay đổi qua kiểm tra tự động, 8B có 5 và 14B có 2. Chưa có điểm độc lập của gia sư. Xem [số liệu](CSATOJ/reports/month-review-9/metrics.json) và [hướng dẫn chạy lại](CSATOJ/deploy/csat_v2/qa/REVIEW_BENCHMARK.md). Sau khi tải kho, mở [bảng chấm ẩn tên](CSATOJ/reports/month-review-9/blind.html) hoặc [báo cáo so sánh](CSATOJ/reports/month-review-9/index.html) bằng trình duyệt.
 
 ## Có gì mới so với bản gốc?
 
@@ -39,14 +46,14 @@ Hồ sơ gọn hơn nhờ bỏ các khối kết quả OJ tổng hợp, biểu �
 - **API v2** đồng bộ bài nộp, kết quả chấm, lịch sử cuộc thi và dữ liệu luyện tập theo quyền liên kết. Đồng hồ ẩn ghi thời gian làm bài để đánh giá tốc độ khi đủ dữ liệu.
 - **Đánh giá song song** so sánh quy tắc cũ với mô hình v2 theo độ khó, độ chính xác, mức hỗ trợ và thời gian. AI có thể chọn trong các nhận xét đủ điều kiện.
 - **Thẻ nhận xét** có [66 thẻ đồng hành](CSAT-Learning-Portal/lib/companion-cards.json) và [73 quy tắc cuộc thi](CSAT-Learning-Portal/lib/contest-feedback.ts). Bản thử chốt nhận xét lúc 22 giờ và đối soát lúc 0 giờ 15 theo giờ Việt Nam.
-- **Dữ liệu và kiểm thử** bổ sung [16 migration từ 46 đến 61](CSAT-Learning-Portal/database/migrations), kiểm thử phân quyền, công thức, giao diện và luồng gia sư → phụ huynh.
+- **Dữ liệu và kiểm thử** bổ sung [22 migration từ 46 đến 67](CSAT-Learning-Portal/database/migrations), kiểm thử phân quyền, công thức, giao diện và luồng gia sư → phụ huynh.
 
 ## Chạy thử
 
 | Thư mục | Cách dùng |
 |---|---|
 | [CSAT-Learning-Portal](CSAT-Learning-Portal/README.md) | Chạy lệnh npm tại đây với Node.js 24. Xem [hướng dẫn cơ sở dữ liệu](CSAT-Learning-Portal/database/README.md). |
-| [CSATOJ](CSATOJ/deploy/csat_v2/README.md) | Phần mở rộng Django và bộ thử nghiệm. Cần site-vnoj, MariaDB và môi trường OJ riêng. Chạy từ thư mục CSATOJ, điều chỉnh đường dẫn Site và Runtime theo máy. |
+| [CSATOJ](CSATOJ/deploy/csat_v2/README.md) | Phần mở rộng Django và bộ thử nghiệm. Cần site-vnoj, MariaDB và môi trường OJ riêng. Chạy từ thư mục CSATOJ, đặt CSAT_OJ_SITE và CSAT_OJ_RUNTIME theo máy. |
 
 Giữ hai thư mục cạnh nhau. Các chức năng thử nghiệm cần dịch vụ local và dữ liệu mẫu. Kho không kèm máy ảo, dữ liệu thật hay khóa truy cập. Dự báo thi chỉ mang tính tham khảo.
 

@@ -4,6 +4,7 @@ import { useEffect,useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { TutorFamilyView } from './TutorFamilyView';
 import { ModelLab } from './ModelLab';
 import { ExamLibrary,type SharedExam } from './ExamLibrary';
 import { ExamCatalog } from './ExamCatalog';
@@ -142,12 +143,12 @@ function GoalEditor({exam,save,query,enabled}:{exam?:ExamEntry;save:Save;query:s
    {selected.body.parts.map((p,i)=><p key={i}>{p.name||'Phần '+(i+1)} · {p.points} điểm · {[p.code,...p.requires??[]].join(', ')} · Mức {p.target}</p>)}
    <Button type="button" variant="outline" onClick={()=>{select(undefined);setFormat('competition');}}>Bỏ chọn mẫu</Button>
   </div>:<>
-   <div className="grid gap-3 sm:grid-cols-2" key={JSON.stringify(catalog)}>
+   <div className="grid gap-3 @lg:grid-cols-2" key={JSON.stringify(catalog)}>
     <label>Trường hoặc đơn vị tổ chức<Input required name="school" defaultValue={catalog?.school} maxLength={120}/></label>
     <label>Kỳ thi<Input required name="exam" defaultValue={catalog?.exam} maxLength={120}/></label>
     <label>Năm thi<Input required name="year" defaultValue={catalog?.year} type="number" min={2000} max={2099}/></label>
     <label>Phiên bản đề<Input required name="version" maxLength={50}/></label>
-    <label className="sm:col-span-2">Nguồn đề đã đối chiếu<Input required name="source" defaultValue={catalog?.source} maxLength={400}/></label>
+    <label className="@lg:col-span-2">Nguồn đề đã đối chiếu<Input required name="source" defaultValue={catalog?.source} maxLength={400}/></label>
    </div>
    <label className="block">Cách tính điểm<select className={control} value={format} onChange={e=>setFormat(e.target.value as typeof format)}>
     <option value="competition">Học sinh giỏi · Điểm Tin trực tiếp</option><option value="specialized">Chuyên 10 · Điểm Tin nhân hệ số</option>
@@ -200,13 +201,15 @@ export function ProgressEditor({classId,studentId,name}:{classId:string;studentI
  const [code,setCode]=useState('A01'),[goal,setGoal]=useState('');
  const [error,setError]=useState(''),[notice,setNotice]=useState('');
  const [reload,setReload]=useState(0),[saving,setSaving]=useState(false);
+ const [opened,setOpened]=useState(false);
  const query=new URLSearchParams({class_id:classId,student_id:studentId}).toString();
  useEffect(()=>{
+  if(!opened)return;
   const controller=new AbortController();
   fetch(endpoint+'?'+query,{signal:controller.signal,cache:'no-store'}).then(r=>read<Progress & {enabled:boolean}>(r))
     .then(d=>{if(!controller.signal.aborted){setData(d);setRefreshing(false);}}).catch(e=>{if(!controller.signal.aborted){setError(e.message);setData(undefined);setRefreshing(false);}});
   return ()=>controller.abort();
- },[query,reload]);
+ },[query,reload,opened]);
  const save:Save=async(kind,ref,revision,published,body)=>{
   if(saving)return false;
   setSaving(true);setError('');setNotice('');
@@ -224,19 +227,23 @@ export function ProgressEditor({classId,studentId,name}:{classId:string;studentI
  const review=data?.entries.find((e):e is Assessment=>e.kind==='assessment'&&e.ref===code);
  const exams=data?.entries.filter(e=>e.kind==='exam')??[];
  const exam=exams.find(e=>e.ref===goal);
- return <details className="min-w-0 rounded-2xl border bg-card px-4 text-sm [overflow-wrap:anywhere]">
-  <summary className="cursor-pointer py-4 font-bold">Kiến thức và mục tiêu thi · {name}</summary>
+ return <details onToggle={event=>{if(event.currentTarget.open)setOpened(true);}} className="@container min-w-0 rounded-lg border bg-card px-3 text-sm [overflow-wrap:anywhere]">
+  <summary className="cursor-pointer py-2.5 font-semibold">Kiến thức và mục tiêu thi · {name}</summary>
+  {opened&&data&&!refreshing&&process.env.NEXT_PUBLIC_CSAT_LOCAL_LESSONS==='1'&&<TutorFamilyView key={query+':'+reload} query={query} choose={(kind,ref)=>{
+   if(kind==='topic')setCode(ref);else setGoal(ref);
+   requestAnimationFrame(()=>document.getElementById(kind+'-'+classId+'-'+studentId)?.focus());
+  }}/>}
   <ModelLab key={query} query={query} enabled={!!data?.enabled}/>
   {error&&<p role="alert" className="mb-3 text-destructive">{error} <button type="button" className="underline" onClick={()=>{setError('');setData(undefined);setReload(n=>n+1);}}>Tải lại</button></p>}
   {notice&&<p role="status" className="mb-3 font-medium">{notice}</p>}
-  {data?<fieldset disabled={saving||refreshing} className="grid min-w-0 gap-6 pb-5 lg:grid-cols-2">
+  {data?<fieldset disabled={saving||refreshing} className="grid min-w-0 gap-6 pb-5 @3xl:grid-cols-2">
    <div className="min-w-0 space-y-3">
-    <label className="block font-bold">Chủ đề của lớp<select className={control} value={code} onChange={e=>setCode(e.target.value)}><Subjects/></select></label>
+    <label className="block font-bold">Chủ đề của lớp<select id={'topic-'+classId+'-'+studentId} className={control} value={code} onChange={e=>setCode(e.target.value)}><Subjects/></select></label>
     {topics.length>0&&<div className="flex flex-wrap gap-2">{topics.map(t=><Button type="button" key={t.ref} variant={code===t.ref?'default':'outline'} onClick={()=>setCode(t.ref)}>{t.ref}{t.published?'':' · Ẩn'}</Button>)}</div>}
     <TopicEditor key={code+':'+topic?.revision+':'+review?.revision} topic={topic} review={review} code={code} save={save} query={query} enabled={data.enabled}/>
    </div>
    <div className="min-w-0 space-y-3">
-    <label className="block font-bold">Mục tiêu thi<select className={control} value={goal} onChange={e=>setGoal(e.target.value)}>
+    <label className="block font-bold">Mục tiêu thi<select id={'exam-'+classId+'-'+studentId} className={control} value={goal} onChange={e=>setGoal(e.target.value)}>
      <option value="">Thêm phiên bản đề</option>{exams.map(x=><option key={x.ref} value={x.ref}>{x.body.school} · {x.body.exam} {x.body.year} · {x.body.version}{x.published?'':' · Ẩn'}</option>)}
     </select></label>
     <GoalEditor key={goal+':'+exam?.revision} exam={exam} save={save} enabled={data.enabled} query={query}/>

@@ -1,3 +1,4 @@
+from portal_login import login, parent_page
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
@@ -9,6 +10,7 @@ def profile(num):
 with sync_playwright() as pw:
     browser=pw.chromium.launch(channel='msedge')
     page=browser.new_page(viewport=dict(width=1440,height=1080))
+    parent_page(page)
     page.route('**/*',lambda r:r.continue_() if r.request.url.startswith((base,staff,'file:')) else r.abort())
     page.set_default_timeout(30000)
     def capture(selector,name):

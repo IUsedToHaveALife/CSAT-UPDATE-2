@@ -74,15 +74,17 @@ function saveFixture(overrides={}){
   const form=buildAttendanceForm(enrolled,existing);
   const state={busy:false,alerts:[],requests:[],navigation:[],...overrides};
   const context={...form,sessionId:'S',sessionData:{session_id:'S'},loading:false,loadError:'',isSubmittingRef:{current:false},
-    buildAttendancePayload,setSubmitting:v=>state.busy=v,
+    buildAttendancePayload,setSubmitting:v=>state.busy=v,setSessionData:v=>state.session=v,
     showAlert:async value=>state.alerts.push(value),router:{push:url=>state.navigation.push(url)},
     fetch:async(url,init)=>{state.requests.push(JSON.parse(init.body));return {ok:true};},...overrides};
   return {state,context,save:handler('handleSave',context)};
 }
-test('actual save handler excludes undecided rows and clears busy state after success',async()=>{
+test('saving skips undecided rows, clears busy state and keeps the completed lesson open',async()=>{
   const f=saveFixture();await f.save();
   assert.deepEqual(f.state.requests[0].attendanceData.map(a=>a.student_id),['A','C']);
-  assert.equal(f.state.busy,false);assert.equal(f.context.isSubmittingRef.current,false);assert.equal(f.state.navigation.length,1);
+  assert.equal(f.state.busy,false);assert.equal(f.context.isSubmittingRef.current,false);assert.equal(f.state.navigation.length,0);
+  assert.equal(f.state.session.session_id,'S');assert.equal(f.state.session.status,'completed');
+  assert.deepEqual(f.state.alerts.map(a=>a.variant),['success']);
 });
 test('payload validation errors release the actual submit guard before a retry',async()=>{
   const f=saveFixture();f.context.attendance.B.notes='Unselected note';await f.save();

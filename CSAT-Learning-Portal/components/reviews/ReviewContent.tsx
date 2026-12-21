@@ -12,7 +12,7 @@ export function ReviewHighlights({ review }: { review: Partial<ReviewSummary> })
   </dl>;
 }
 
-export function ReviewContent({ review }: { review: Pick<StudentReview, keyof ReviewSummary | 'corrections' | 'review_context' | 'review_tags' | 'general_assessment' | 'learning_attitude' | 'logical_thinking'> }) {
+export function ReviewContent({ review }: { review: Partial<Pick<StudentReview, 'review_period'>> & Pick<StudentReview, keyof ReviewSummary | 'corrections' | 'review_context' | 'review_tags' | 'general_assessment' | 'learning_attitude' | 'logical_thinking'> }) {
   const tags = Array.isArray(review.review_tags) ? review.review_tags : [];
   const texts = [
     ['Đánh giá chung', review.general_assessment],
@@ -46,7 +46,9 @@ export function ReviewContent({ review }: { review: Pick<StudentReview, keyof Re
           </article>)}
         </section>;
       })}
-      {texts.filter(([, text]) => text).map(([label, text]) => <section key={label} className="space-y-1.5 rounded-lg border border-foreground/10 bg-background p-3">
+      {review.review_period==='month' && review.general_assessment && !tags.length && !review.review_context && !review.learning_attitude && !review.logical_thinking && !review.summary_done && !review.summary_blocker && !review.summary_next
+        ? <p className="text-base leading-7 whitespace-pre-wrap">{review.general_assessment}</p>
+        : texts.filter(([, text]) => text).map(([label, text]) => <section key={label} className="space-y-1.5 rounded-lg border border-foreground/10 bg-background p-3">
         <h3 className="text-[11px] font-bold uppercase tracking-wide">{label}</h3>
         <p className="text-sm leading-relaxed whitespace-pre-wrap">{text}</p>
       </section>)}

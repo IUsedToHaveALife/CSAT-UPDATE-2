@@ -2,11 +2,19 @@
 
 Bản thử ngày 20/12/2026 dùng mã nguồn CSATOJ site-vnoj ngày 22/10/2026, migration judge 0246. Đây là ứng dụng Django chép vào bản làm việc của CSATOJ. Trình cài giữ API v1 và đăng ký API v2, đồng hồ trên trang đề, nộp bài và kết quả. Thư mục này không thay thế mã OJ của GDG.
 
+## Chuẩn bị bản thử
+
+Chạy từ thư mục CSATOJ. Đặt biến môi trường `CSAT_OJ_SITE` tới bản site-vnoj cục bộ và `CSAT_OJ_RUNTIME` tới thư mục máy ảo thử nghiệm, hoặc truyền hai tham số tương ứng khi chạy `qa/start-local.ps1`. Dùng các trang đăng nhập `.local/gia-su.html`, `.local/phu-huynh.html` và `.local/quan-tri.html` do bộ chạy sinh ra. Không chia sẻ tệp đăng nhập.
+
+Để dùng AI tháng, cài `npm install --prefix .local/month-ai node-llama-cpp@3.22.4` và đặt tệp [Qwen3-4B Instruct 2507 Q4_K_M](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf) tại `.local/month-ai/model.gguf` trước khi khởi động. [So sánh ba mô hình](qa/REVIEW_BENCHMARK.md) chạy độc lập bằng dữ liệu giả.
+
+Nếu cần bộ nhập giáo trình tùy chọn, cấu hình `CSAT_COURSE_SHEET_ID` cho bảng tính được phép đọc, `CSAT_COURSE_BANK` cho thư mục danh mục và `CSAT_COURSE_AUDIT` cho thư mục kiểm tra đề. Dữ liệu này không kèm theo kho.
+
 ## Xem bản thử
 
 - Mở [hồ sơ phụ huynh](http://127.0.0.1:3116/parents). Chọn **Kiến thức** rồi mở **Năng lực theo mô hình v2**. Hồ sơ Minh Anh là dữ liệu giả, dùng một liên kết phụ huynh với một học sinh.
 - [Đề bài cuối](http://127.0.0.1:19765/problem/v2qa24) và [kết quả lượt 25](http://127.0.0.1:19765/submission/25) nằm trên máy ảo. Tài khoản thử là `hocvien_v2`. Mật khẩu ngẫu nhiên nằm trong trường `student` của `.local/csat-qa.json`. Tệp này cũng chứa khóa máy chủ, không chia sẻ hay đưa vào Git.
-- Portal cổng 3116 chạy Next.js với lớp HTTP mô phỏng Supabase Auth và PostgREST, tự đăng nhập phụ huynh mẫu. Các hàm SQL thực thi trên PGlite riêng. Việc cấp quyền dùng mã OJ một lần, đúng UUID yêu cầu, khóa đọc và khóa quản lý riêng. Các lệnh yêu cầu kết quả đi qua HTTPS cục bộ rồi đến Django. Không nạp điểm trực tiếp vào Portal. Google OAuth, dịch vụ Supabase từ xa, Gemini và dữ liệu thật nằm ngoài bài thử.
+- Portal cổng 3116 chạy Next.js với lớp HTTP mô phỏng Supabase Auth và PostgREST, đăng nhập bằng tệp riêng của từng vai trò trong thư mục `.local`. Các hàm SQL thực thi trên PGlite riêng. Việc cấp quyền dùng mã OJ một lần, đúng UUID yêu cầu, khóa đọc và khóa quản lý riêng. Các lệnh yêu cầu kết quả đi qua HTTPS cục bộ rồi đến Django. Không nạp điểm trực tiếp vào Portal. Google OAuth, dịch vụ Supabase từ xa, Gemini và dữ liệu thật nằm ngoài bài thử.
 - Không công khai các cổng. QEMU dùng `-snapshot` và chặn đường ra Internet. Khi tắt VM hoặc dừng Node, dữ liệu chạy thử tương ứng bị mất. Chứng chỉ thử có hiệu lực 14 ngày.
 
 ## Dựng lại trên máy này
@@ -44,7 +52,7 @@ Chủ đề mẫu A03 là Cấu trúc rẽ nhánh. Điểm OJ tối đa 800, h�
 - Migration CSATOJ 0004 cần MariaDB và quyền tạo trigger. Thời điểm bắt đầu chấm của VNOJ không phải lúc có kết quả. Trigger lưu mốc kết thúc đầu tiên và giữ nguyên khi chấm lại. Phép tính tốc độ chỉ dùng khoảng đã quan sát tới lần AC đủ điểm đầu tiên, trừ các khoảng chờ chấm kể cả khi chồng nhau. Thiếu căn cứ thì bỏ trống. Thời gian trong công thức từ lúc mở đến lần đạt điểm tốt nhất có thể khác số giây hoạt động.
 - API practice, class-results, contests, organizations và lịch nộp dùng cùng kiểm tra quyền. Bảng điểm lớp chỉ xếp hạng theo điểm khi danh sách đủ và được phép. Không xếp hạng lớp cho contest riêng tư.
 
-Portal áp dụng migration 53. Kịch bản tự bật đồng bộ mỗi phút cho contest 500. Máy chủ chỉ giữ ba mã nhận xét hợp lệ theo dấu vân tay dữ liệu. Hướng dẫn cho gia sư ở docs/REVIEW_PERIODS.md trong Portal. Xem [báo cáo hoàn thiện](../../outputs/hoan-thien-csat-local.html).
+Portal áp dụng migration 53. Kịch bản tự bật đồng bộ mỗi phút cho contest 500. Máy chủ chỉ giữ ba mã nhận xét hợp lệ theo dấu vân tay dữ liệu. Xem [hướng dẫn nhận xét cho gia sư](../../../CSAT-Learning-Portal/docs/REVIEW_PERIODS.md).
 
 Bản thử chỉ dùng loopback. Trước khi cân nhắc triển khai riêng, cần đối chiếu phiên bản mã CSATOJ đích, hiệu chuẩn hệ số bằng nguồn được phép, kiểm thử danh tính thật trên môi trường thử và xử lý cảnh báo nâng cấp bảo mật Next.js.
 

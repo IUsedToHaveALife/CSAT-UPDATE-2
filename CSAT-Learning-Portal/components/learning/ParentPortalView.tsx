@@ -12,7 +12,7 @@ import { getReviewTag, reviewPeriodLabel } from '@/lib/student-reviews';
 import { FamilyRefresh } from './FamilyRefresh';
 import { FamilySupport } from './FamilySupport';
 import { AssessmentComparison } from './AssessmentComparison';
-import { ParentProgress, ParentInsights } from './ParentProgress';
+import { ParentProgress, ParentInsights, PeerInsight } from './ParentProgress';
 import { ParentAttendance } from './ParentAttendance';
 import {TuitionPanel} from './TuitionPanel';
 import { GrowthReport } from './GrowthReport';
@@ -63,6 +63,7 @@ export function ParentPortalView({portal,preview,localUpdate=false}:{portal:Pare
    {local&&!assessment?.items.length&&summary?
      <section id="insights" className="parent-card update-summary"><h2 className="parent-section-title">Đánh giá nhanh</h2>
        <p className="topic-caption">{reviewPeriodLabel(summary)}</p><p>{summary.summary_done}</p><a className="text-sm font-semibold underline" href={'#review-'+summary.review_id}>Xem đầy đủ nhận xét</a>
+       {assessment?.peer&&<PeerInsight peer={assessment.peer}/>}
      </section>:<ParentInsights assessment={assessment}/>}
    {updated&&(assessment?.family||portal.tuition)&&<FamilyRefresh/>}
    {updated&&assessment?.family&&<FamilySupport info={assessment.family}/>}

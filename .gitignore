@@ -9,3 +9,8 @@ __pycache__/
 *.key
 *.sqlite*
 outputs/
+
+# Trọng số mô hình và tệp tải tạm
+*.gguf
+*.gguf.*
+*.download

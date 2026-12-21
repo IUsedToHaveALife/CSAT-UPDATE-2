@@ -1,6 +1,14 @@
 # Nhận xét theo kỳ và tóm tắt cho gia đình
 
-## Gia sư
+## Nhận xét tháng
+
+Mở lớp, chọn tháng rồi chọn học sinh. Gia sư viết một đoạn ngắn trong một ô, có thể tạo gợi ý, viết lại, rút gọn và hoàn tác. Nháp được lưu riêng. Gia sư xem trước và bấm gửi từng em. Khi tạo nháp cho cả lớp, trang cần được giữ mở. Hệ thống bỏ qua em đã có nhận xét.
+
+Gợi ý ưu tiên ghi chú, quan sát đã công bố và bài tập của lớp. Gia sư có thể mở dữ liệu đối chiếu. Nếu chỉ có điểm danh hoặc dữ liệu mâu thuẫn, hãy bổ sung một quan sát hay kiểm tra lại số liệu. Mục tiêu là khoảng 40–80 từ và tối đa một hướng luyện tập. Bản rút gọn cần giảm ít nhất 20% số ký tự. Gia sư quyết định nội dung cuối cùng, kể cả khi có cảnh báo trùng phần lời.
+
+Bản thử trên máy dùng Qwen3-4B Instruct 2507 qua dịch vụ nội bộ. Nếu chưa có mô hình, gia sư vẫn có thể viết và gửi thủ công. Giữ bản cũ đã công bố và nháp nhiều trường.
+
+## Biểu mẫu nhiều trường và các kỳ khác
 
 Mở nhận xét của học sinh trong lớp. Chọn tháng rồi chọn cả tháng, tuần, ngày hoặc buổi đã kết thúc. Chọn một ngày trong tuần để xem kỳ từ thứ Hai đến Chủ nhật. Tuần có ngày 01/01/2027 thuộc tháng 12/2026 vì bắt đầu vào 28/12/2026. Nhận xét sau buổi học tách riêng khỏi ghi chú điểm danh. Hệ thống kiểm tra buổi đã kết thúc, chưa bị hủy và học sinh có trong danh sách buổi khi lưu.
 

@@ -12,6 +12,7 @@
 .insight-grid summary { cursor:pointer; list-style:none }
 .insight-grid summary::-webkit-details-marker { display:none }
 .insight-grid summary>span { display:inline-flex; align-items:center; gap:4px; margin-top:6px; font-size:14px; font-weight:600; color:#244fba }
+[data-peer]:not([open]) .hide-detail,[data-peer][open] .show-detail,
 .insight-grid .hide-detail,.insight-grid details[open] .show-detail { display:none }
 .insight-grid details[open] .hide-detail { display:inline }
 .insight-grid details[open] summary svg { transform:rotate(180deg) }

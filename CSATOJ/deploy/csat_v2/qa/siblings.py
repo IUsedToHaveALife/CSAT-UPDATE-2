@@ -1,3 +1,4 @@
+from portal_login import login, parent_page
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 import requests
@@ -8,6 +9,7 @@ sid=lambda n:'20000000-0000-4000-8000-'+str(n).zfill(12)
 with sync_playwright() as pw:
     b=pw.chromium.launch(channel='msedge')
     page=b.new_context(viewport=dict(width=1440,height=1080)).new_page()
+    parent_page(page)
     page.set_default_timeout(40000)
     page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) else r.abort())
     def capture(el,name):
@@ -88,9 +90,10 @@ with sync_playwright() as pw:
     expect(page.locator('.parent-profile h2')).to_contain_text('Minh Anh')
     print('PASS independent tabs and simulated permission change')
     b.close()
+client=login()
 for n in (10,12,11):
-    response=requests.get(base+'/api/parents/oj',params=dict(student=sid(n),kind='summary'),timeout=30)
+    response=client.get(base+'/api/parents/oj',params=dict(student=sid(n),kind='summary'),timeout=30)
     print(n,response.status_code)
     assert response.status_code==(403 if n==11 else 200)
-assert 'parent-profile-main' not in requests.get(home+'?student='+sid(11),timeout=30).text
+assert 'parent-profile-main' not in client.get(home+'?student='+sid(11),timeout=30).text
 print('PASS siblings')

@@ -65,3 +65,34 @@ class FirstVerdict(models.Model):
         'judge.Submission', primary_key=True, related_name='first_verdict', on_delete=models.CASCADE
     )
     completed = models.DateTimeField()
+
+class LessonCreation(models.Model):
+    request_id = models.UUIDField(primary_key=True)
+    fingerprint = models.CharField(max_length=64)
+    contest = models.OneToOneField('judge.Contest', on_delete=models.CASCADE)
+    creator = models.ForeignKey('judge.Profile', null=True, on_delete=models.SET_NULL)
+    template = models.CharField(max_length=160, blank=True)
+    category = models.CharField(max_length=20)
+    owner = models.UUIDField()
+
+
+class ContestCopy(models.Model):
+    source = models.ForeignKey('judge.Contest', related_name='+', on_delete=models.PROTECT)
+    destination = models.ForeignKey('judge.Organization', on_delete=models.PROTECT)
+    contest = models.OneToOneField('judge.Contest', on_delete=models.CASCADE)
+    creator = models.ForeignKey('judge.Profile', null=True, on_delete=models.SET_NULL)
+    source_version = models.CharField(max_length=64)
+
+    class Meta:
+        unique_together = [('source', 'destination')]
+
+
+class AccessLedger(models.Model):
+    # Separate, explicit allowlists. Empty on installation.
+    profiles = models.JSONField(default=list)
+    organizations = models.JSONField(default=list)
+    owned = models.JSONField(default=list)
+    grants = models.JSONField(default=dict)
+    revision = models.PositiveBigIntegerField(default=0)
+    heartbeat = models.DateTimeField(null=True)
+    history = models.JSONField(default=list)

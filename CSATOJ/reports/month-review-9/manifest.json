@@ -1,0 +1,32 @@
+{
+  "suite": "19a09215780ac416f4c9c9207daf9d0978912c0bf52d9491870c067228945e00",
+  "models": {
+    "4b": [
+      "model.gguf",
+      "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597"
+    ],
+    "8b": [
+      "Qwen3-8B-Q4_K_M.gguf",
+      "120307ba529eb2439d6c430d94104dabd578497bc7bfe7e322b5d9933b449bd4"
+    ],
+    "14b": [
+      "Qwen3-14B-Q4_K_M.gguf",
+      "5eaa0870bd81ed3b58a630a271234cfa604e43ffb3a19cd68e54a80dd9d52a66"
+    ]
+  },
+  "settings": {
+    "threads": 5,
+    "context": 1024,
+    "batch": 128,
+    "temperature": 0.2,
+    "maxTokens": 380,
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "gpu": false
+  },
+  "runtime": "v24.11.1",
+  "processor": "AMD Ryzen 5 7640HS w/ Radeon 760M Graphics     "
+}

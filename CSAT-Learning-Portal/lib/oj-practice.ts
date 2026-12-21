@@ -146,3 +146,51 @@ export function practiceReport(data: z.infer<typeof practiceData>, sessions: Les
     other: other.totals(), unclassified: unclassified.totals(), homework: { done: done.size, assigned: homework.size } };
 }
 export type PracticeReport = ReturnType<typeof practiceReport>;
+
+// Only lessons already authorized by both the student's grant and the tutor's class roster.
+export type ReviewLink={date:string;start_time:string;contest_ids:number[];contest_groups:OJGroups};
+export function reviewLessons(visible:Lessons,links:ReviewLink[]):Lessons {
+  return links.flatMap(link=>{
+    if(!link.contest_ids.length)return [];
+    const match=visible.find(s=>s.date===link.date && s.start_time===link.start_time &&
+      link.contest_ids.every(id=>s.contest_ids.includes(id)) && link.contest_groups.every(group=>
+        s.contest_groups.some(g=>g.contest_id===group.contest_id && group.category===g.category)));
+    if(!match)return [];
+    return [{...match,contest_ids:link.contest_ids,contest_groups:link.contest_groups}];
+  });
+}
+
+export function reviewPractice(data:z.infer<typeof practiceData>,lessons:Lessons) {
+  if(!data.from_date||data.status!=='available')return null;
+  const scope=new Map(data.contests.map(c=>[c.contest_id,c.problem_ids]));
+  const days=new Set<string>();
+  const result=(category:'homework'|'classwork')=>{
+    const allowed=new Set<number>();
+    const assigned=new Map<number,string>(), attempted=new Set<number>(), solved=new Set<number>();
+    for(const lesson of lessons){
+      if(lesson.date<data.from_date!||lesson.date>data.until_date)continue;
+      for(const group of lesson.contest_groups){
+        if(group.category!==category)continue;
+        allowed.add(group.contest_id);
+        const problems=scope.get(group.contest_id);
+        if(!problems)return;
+        for(const id of problems)if(!assigned.has(id)||assigned.get(id)!>lesson.date)assigned.set(id,lesson.date);
+      }
+    }
+    if(!assigned.size)return;
+    for(const row of data.submissions){
+      if(row.contest_id!=null&&!allowed.has(row.contest_id))continue;
+      const first=assigned.get(row.problem_id);
+      if(!first)continue;
+      const day=new Date(Date.parse(row.submitted_at)+7*3600000).toISOString().slice(0,10);
+      if(day<first||day>data.until_date)continue;
+      if(row.status!=='available')return;
+      if(!row.official)continue;
+      attempted.add(row.problem_id);
+      days.add(day);
+      if(row.score===row.max_score)solved.add(row.problem_id);
+    }
+    return {done:solved.size,total:assigned.size,attempted:attempted.size};
+  };
+  return {homework:result('homework'),classwork:result('classwork'),practiceDays:days.size};
+}

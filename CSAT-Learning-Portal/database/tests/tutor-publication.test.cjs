@@ -1,0 +1,50 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {portalDB,parent,as,id,value}=require('./portal-upgrade-helper.cjs');
+const fs=require('node:fs'),path=require('node:path');
+
+test('64 · separate drafts, transaction rollback, staff grants and isolated goal copies',async()=>{
+ const db=await portalDB('20261109_38',undefined,{skipLegacyOJ:true});
+ try{
+  await db.exec('reset role;truncate learning_history,csat_internal.curriculum_migration_snapshots,learning_records');
+  const dir=path.join(__dirname,'../migrations');
+  for(const f of fs.readdirSync(dir).filter(n=>n>='20261109_39'&&n<='20261222_65_z'&&n.endsWith('.sql')).sort())await db.exec(fs.readFileSync(path.join(dir,f),'utf8'));
+  const call=(student=null,action='read',v=0,payload=null)=>value(db,'select tutor_publication($1,$2,$3,$4,$5)',[id(30),student?id(student):null,action,v,JSON.stringify(payload)]);
+  await parent(db);
+  await assert.rejects(call(),{code:'42501'});
+  await as(db,'tutor');
+  await assert.rejects(call(89),{code:'42501'});
+  const topic={kind:'topic',ref:'A03',revision:0,published:true,body:{target:800,taught:true,position:1}};
+  await assert.rejects(call(10,'draft',0,[topic]),{code:'22023'});
+  await call(null,'draft',0,[topic,{...topic,ref:'A04',revision:8}]);
+  await assert.rejects(call(null,'publish',1),{code:'40001'});
+  assert.equal((await call()).entries.length,0);
+  await assert.rejects(call(null,'draft',0,[]),{code:'40001'});
+  await call(null,'draft',1,[topic]);
+  await call(null,'publish',2);
+  assert.equal((await call(11)).entries[0].ref,'A03');
+  const mark={kind:'assessment',ref:'A03',revision:0,published:true,body:{topic_revision:1,level:'solid',reason:'Ví dụ cá nhân'}};
+  const goal={kind:'exam',ref:id(70),revision:0,published:true,body:{school:'Trường A',exam:'Chuyên Tin',source:'Đề mẫu',version:'A',format:'specialized',year:2027,other:8,note:'Riêng',parts:[{code:'A03',points:10,target:800}]}};
+  await call(10,'draft',0,[goal,mark]);
+  assert.equal((await call(10,'preview',1)).entries.find(x=>x.kind==='exam').body.credited,10);
+  assert.equal((await call(10)).entries.length,1);
+  assert.equal((await call(10)).changes.length,2);
+  await call(10,'publish',1);
+  assert.equal((await call(10)).entries.length,3);
+  assert.equal((await call(11)).entries.length,1);
+  const config={ref:id(70),revision:1,to:[id(11),id(89)]};
+  await assert.rejects(call(10,'copy',2,config),{code:'42501'});
+  assert.equal((await call(11)).changes.length,0);
+  config.to=[id(11)];
+  await call(10,'copy',2,config);
+  const copy=(await call(11)).changes[0];
+  assert.notEqual(copy.ref,goal.ref);assert.equal(copy.body.note,'');
+  for(const key of ['other','credited','checks','mastered','unknown'])assert.ok(!(key in copy.body));
+  await assert.rejects(call(10,'copy',2,config),{code:'40001'});
+  await assert.rejects(call(11,'publish',1),{code:'22023'});
+  await call(10,'draft',2,[{...mark,revision:1,body:{...mark.body,reason:'Sửa'}}]);
+  await call(null,'draft',3,[{...topic,revision:1,body:{target:1000,taught:true}}]);
+  await call(null,'publish',4);
+  await assert.rejects(call(10,'publish',3),{code:'40001'});
+ }finally{await db.close()}
+});

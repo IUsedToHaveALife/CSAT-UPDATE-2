@@ -172,7 +172,16 @@ export async function familyUpdate(input:Input){
  if(examConfig.success&&examConfig.data.student===student&&examConfig.data.room===config.room){
 
    const outcomes=await read<unknown>(join(root,'verified-outcomes.json')).catch(()=>undefined);
-   const detailed=examConfig.data.goals.filter(g=>g.visible&&g.due>=date&&progress.entries.some(e=>
+   // Migration 50 locks the paper and scoring rules for a ref. A later revision
+   // may change publication, date, other subjects and the teacher's note.
+   const goals=examConfig.data.goals.map(g=>{
+     const e=progress.entries.find(x=>x.kind==='exam'&&x.class_id===config.room&&x.ref===g.ref);
+     if(e?.kind!=='exam'||!e.published||e.revision<=g.revision||e.body.format!==g.format)return g;
+     const due=e.body.due??g.due;
+     const patch={revision:e.revision,due,note:e.body.note,trials:g.trials.filter(t=>t.date<=due)};
+     return g.format==='specialized'?{...g,...patch,other:e.body.other??null}:{...g,...patch};
+   });
+   const detailed=goals.filter(g=>g.visible&&g.due>=date&&progress.entries.some(e=>
      e.kind==='exam'&&e.published&&e.ref===g.ref&&e.revision===g.revision&&e.class_id===config.room))
      .flatMap(g=>g.trials.filter(t=>t.paper));
    const unique=[...new Map(detailed.map(t=>[t.date+'|'+t.paper!.name,t])).values()];
@@ -181,15 +190,15 @@ export async function familyUpdate(input:Input){
      if(t.after!==null&&t.attempted&&adjustedTopics[key]&&!topics[t.code]?.override)
        adjustedTopics[key]={...adjustedTopics[key],probability:t.after};
    }
-   for(const goal of examConfig.data.goals){
+   for(const goal of goals){
      const entry=progress.entries.find(e=>e.kind==='exam'&&e.ref===goal.ref&&e.class_id===config.room);
      if(entry?.kind!=='exam')continue;
-     examRefs.push(entry.class_id+':'+entry.ref);
-     if(!goal.visible)continue;
-     const f=forecast(entry,goal,progress,next?.topics??{},rows,date,library);
+     if(!goal.visible){examRefs.push(entry.class_id+':'+entry.ref);continue;}
+     const f=forecast(entry,goal,progress,next?.topics??{},rows,date,library,next?.examBands);
      if(!f)continue;
+     examRefs.push(entry.class_id+':'+entry.ref);
      const key=digest([f.weights.some(w=>w.similarity!==null)?'trials-v2':f.depth?'groups-v1':'topic',library,entry.ref,entry.revision,entry.body.parts,goal.minutes,goal.due,
-       publishedTopics(progress).filter(t=>t.class_id===config.room).map(t=>[t.ref,t.revision,t.body.target]).sort()]);
+       publishedTopics(progress).filter(t=>t.class_id===config.room).map(t=>t.ref).sort()]);
      const trend=f.score===null?[]:weeklyPoints(earlier,key,{date,score:f.score});
      if(f.score!==null)forecasts.push({key,score:f.score});
      const validation=f.weights.some(w=>w.similarity!==null)?undefined:calibrate(outcomes,f);

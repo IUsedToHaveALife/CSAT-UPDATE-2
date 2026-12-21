@@ -26,7 +26,8 @@ def fmt(value):
     return f'{value:.2f}'.replace('.', ',')
 
 
-s = requests.Session()
+from portal_login import login
+s = login()
 s.trust_env = False
 portal = 'http://127.0.0.1:3116'
 today = datetime.now(timezone(timedelta(hours=7))).date()

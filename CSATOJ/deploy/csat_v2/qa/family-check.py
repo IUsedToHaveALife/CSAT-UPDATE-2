@@ -1,3 +1,4 @@
+from portal_login import login, parent_page
 """Exercise the synthetic tutor controls and confirm isolation from the family view."""
 import json
 from pathlib import Path
@@ -17,6 +18,7 @@ assert not settings['decisions'] and not settings['batches'][0]['exempt'], 'Run 
 with sync_playwright() as p:
     b = p.chromium.launch(channel='msedge')
     staff, parent = b.new_page(), b.new_page()
+    parent_page(parent)
     for page in [staff, parent]:
         page.set_default_timeout(15000)
         page.route('**/*', lambda r: r.continue_() if r.request.url.startswith(('http://127.0.0.1:', 'file:')) else r.abort())

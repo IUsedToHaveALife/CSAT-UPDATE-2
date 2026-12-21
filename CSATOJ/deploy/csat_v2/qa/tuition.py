@@ -1,3 +1,4 @@
+from portal_login import login, parent_page
 from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright, expect
@@ -8,6 +9,7 @@ out=Path('outputs')
 with sync_playwright() as playwright:
     browser=playwright.chromium.launch(channel='msedge')
     p=browser.new_page(viewport=dict(width=1440,height=1160))
+    parent_page(p)
     p.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort())
     p.set_default_timeout(20000)
     p.goto(url,wait_until='domcontentloaded')

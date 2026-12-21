@@ -45,13 +45,38 @@ export async function POST(request:Request){
 export async function GET(request:Request){
  const auth=await businessSession('staff');
  if(auth.response)return auth.response;
- const parsed=scope.extend({topic:code.optional(),exam:uuid.optional()}).strict().refine(v=>!(v.topic&&v.exam)).safeParse(Object.fromEntries(new URL(request.url).searchParams));
+ const parsed=scope.extend({family:z.literal('1').optional(),topic:code.optional(),exam:uuid.optional()}).strict().refine(v=>!(v.topic&&v.exam)).safeParse(Object.fromEntries(new URL(request.url).searchParams));
  if(!parsed.success)return json({error:'Lớp hoặc học sinh không hợp lệ.'},422);
  const {class_id,student_id,topic,exam}=parsed.data;
  const view=()=>auth.supabase.rpc('learning_progress_view',{p_student:student_id,p_class:class_id});
  const result=await view();
  if(result.error)return businessError(result.error);
  const enabled=process.env.CSAT_OJ_MASTERY_ENABLED==='true';
+ if(parsed.data.family){
+   if(topic||exam||process.env.NEXT_PUBLIC_CSAT_LOCAL_LESSONS!=='1'||process.env.NODE_ENV!=='development')return json({},404);
+   const progress=result.data as Progress;
+   if(!progress?.entries||progress.entries.some(e=>e.class_id!==class_id))return json({},403);
+   const {parentAssessment}=await import('@/lib/parent-assessment');
+   const report=await parentAssessment(student_id,auth.user.id,progress,undefined,class_id);
+   const current=await view();
+   if(current.error||JSON.stringify(current.data)!==JSON.stringify(progress))return json({error:'Hồ sơ đã thay đổi. Hãy tải lại.'},409);
+   const reviews=await auth.supabase.from('student_reviews')
+    .select('review_id,month_year,review_period,period_start,review_context,review_tags,general_assessment,learning_attitude,logical_thinking,summary_done,summary_blocker,summary_next,review_status')
+    .eq('class_id',class_id).eq('student_id',student_id).eq('review_status','published').order('updated_at',{ascending:false}).limit(30);
+   if(reviews.error)return businessError(reviews.error);
+   const active=report?.shadow??report;
+   return json({
+    entries:progress.entries.filter(e=>e.published&&(e.kind!=='exam'||!report?.examRefs?.includes(e.class_id+':'+e.ref)||report.exams?.some(f=>f.goal.ref===e.ref))).map(e=>({...e,history:null})),
+    reviews:reviews.data.filter(r=>r.review_status==='published').map(r=>({
+      review_id:r.review_id,month_year:r.month_year,review_period:r.review_period,period_start:r.period_start,
+      review_context:r.review_context,review_tags:r.review_tags,general_assessment:r.general_assessment,
+      learning_attitude:r.learning_attitude,logical_thinking:r.logical_thinking,
+      summary_done:r.summary_done,summary_blocker:r.summary_blocker,summary_next:r.summary_next
+    })),
+    topics:active?.topics,items:active?.items,
+    goals:report?.exams?.map(f=>({ref:f.goal.ref,note:f.goal.note,due:f.goal.due,other:f.goal.format==='specialized'?f.goal.other:null,score:f.score,max:f.max,target:f.target}))
+   });
+ }
  if(!topic&&!exam)return json({...result.data,enabled});
  if(!enabled)return json({error:'Chưa bật dữ liệu theo chủ đề từ CSATOJ.'},503);
  const progress=result.data as Progress;

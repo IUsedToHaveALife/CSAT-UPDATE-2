@@ -17,7 +17,7 @@ import { Roadmap } from './Roadmap';
 import { ProgressEditor } from './ProgressEditor';
 import { AdminClassReviews } from './AdminClassReviews';
 const control = 'min-h-11 w-full rounded-lg border bg-background px-3 py-2 text-sm';
-export function LearningWorkspace({ admin = false, initialMonth }: { admin?: boolean; initialMonth?: string }) {
+export function LearningWorkspace({ initialMonth }: { initialMonth?: string }) {
  const { class_id: classId } = useParams<{class_id:string}>();
  const [data,setData] = useState<Workspace | null>(null);
  const [record,setRecord] = useState<LearningRecord | null>(null);
@@ -82,8 +82,8 @@ export function LearningWorkspace({ admin = false, initialMonth }: { admin?: boo
  }
  if(!data)return <div className="space-y-4"><p role={error?'alert':'status'}>{error || 'Đang tải lộ trình lớp…'}</p>{error && <Button onClick={()=>setRetry(n=>n+1)}>Thử lại</Button>}</div>;
  return <div className="space-y-6 [&_button]:min-h-11"><ConfirmDialog />
-  <header><Link className="text-sm text-primary underline" href={admin?'/admin/learning':'/tutor/classes/'+classId}>Về {admin?'quản lý chương trình':'lớp học'}</Link><h1 className="mt-4 text-3xl font-black">{data.class.name}</h1>{data.class.program_code && <p className="mt-2 text-sm font-semibold">Chương trình {classProgramLabel(data.class.program_code)}</p>}</header>
-  <nav className="flex flex-wrap gap-3" aria-label="Nội dung lớp"><Button variant={kind==='class'?'default':'outline'} onClick={()=>choose('class')} disabled={busy}>Lộ trình lớp</Button><Button variant={kind==='student'?'default':'outline'} disabled={busy || !data.students.length} onClick={()=>choose('student:'+data.students[0]?.student_id)}>Học sinh</Button><Button variant={kind==='session'?'default':'outline'} disabled={busy || !data.sessions.length} onClick={()=>choose('session:'+data.sessions[data.sessions.length-1]?.session_id)}>Nội dung buổi</Button><Link className="csat-btn text-sm" href={admin?'/admin/learning#monthly':'/tutor/reviews'}>Nhận xét tháng</Link></nav>
+  <header><Link className="text-sm text-primary underline" href="/admin/learning">Về quản lý chương trình</Link><h1 className="mt-4 text-3xl font-black">{data.class.name}</h1>{data.class.program_code && <p className="mt-2 text-sm font-semibold">Chương trình {classProgramLabel(data.class.program_code)}</p>}</header>
+  <nav className="flex flex-wrap gap-3" aria-label="Nội dung lớp"><Button variant={kind==='class'?'default':'outline'} onClick={()=>choose('class')} disabled={busy}>Lộ trình lớp</Button><Button variant={kind==='student'?'default':'outline'} disabled={busy || !data.students.length} onClick={()=>choose('student:'+data.students[0]?.student_id)}>Học sinh</Button><Button variant={kind==='session'?'default':'outline'} disabled={busy || !data.sessions.length} onClick={()=>choose('session:'+data.sessions[data.sessions.length-1]?.session_id)}>Nội dung buổi</Button><Link className="csat-btn text-sm" href="/admin/learning#monthly">Nhận xét tháng</Link></nav>
   {kind==='student' && <label className="block space-y-2 text-sm">Học sinh<select className={control} disabled={busy} value={subject||''} onChange={e=>choose('student:'+e.target.value)}>{data.students.map(s=><option key={s.student_id} value={s.student_id}>{s.name}</option>)}</select></label>}
   {kind==='student'&&subject&&<ProgressEditor key={classId+subject} classId={classId} studentId={subject} name={data.students.find(s=>s.student_id===subject)?.name??''}/>}
   {kind==='session' && <label className="block space-y-2 text-sm">Buổi học<select className={control} disabled={busy} value={subject||''} onChange={e=>choose('session:'+e.target.value)}>{data.sessions.map(s=><option key={s.session_id} value={s.session_id}>{s.date} · {s.status==='cancelled'?'Đã hủy':s.status==='completed'?'Đã hoàn thành':'Theo lịch'}</option>)}</select></label>}
@@ -114,6 +114,6 @@ export function LearningWorkspace({ admin = false, initialMonth }: { admin?: boo
    </fieldset>
    <aside className="min-w-0 space-y-5 rounded-2xl border border-foreground bg-card p-5 shadow-neo"><h2 className="font-bold">Phụ huynh sẽ thấy · Xem trước</h2>{kind==='class'?<Roadmap body={body} template={template}/>:kind==='student'?<div className="space-y-3"><h3 className="font-bold">{data.students.find(s=>s.student_id===subject)?.name}</h3><p className="whitespace-pre-wrap text-sm leading-7">{body.goal}</p><div className="flex flex-wrap gap-2">{body.focus_tags.map(id=><span className="rounded-lg bg-secondary p-2 text-xs" key={id}>{REVIEW_TAGS.find(t=>t.id===id)?.label}</span>)}</div><p className="whitespace-pre-wrap text-sm leading-7">{body.next_step}</p></div>:<div className="space-y-3"><h3 className="font-bold">{body.title || 'Chưa có tên nội dung'}</h3><p className="whitespace-pre-wrap text-sm leading-7">{body.content}</p>{body.continuation && <p className="whitespace-pre-wrap text-sm leading-7"><strong>Học tiếp: </strong>{body.continuation}</p>}</div>}</aside>
   </div>
- {admin && <AdminClassReviews classId={classId} month={month}/>}
+ <AdminClassReviews classId={classId} month={month}/>
  </div>;
 }

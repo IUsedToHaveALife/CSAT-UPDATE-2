@@ -37,11 +37,6 @@ const schema = z.discriminatedUnion('action', [
     schedule_configs: z.array(z.object({ dayOfWeek: z.number().int().min(0).max(6), start_time: time, end_time: time }).strict()).min(1).max(21),
   }).strict(),
   identity.extend({
-    action: z.literal('set_program'),
-    code: z.enum(['A','B','AB','C','AC','BC','ABC','E','K']),
-    revision: z.number().int().positive(), reason: z.string().trim().min(5).max(500),
-  }).strict(),
-  identity.extend({
     action: z.literal('create_student'), student,
     tuition_fee_per_session: z.number().min(0).max(99999999.99),
   }).strict(),
@@ -62,13 +57,6 @@ export async function POST(request: Request) {
       p_class_id: class_id, p_data: input.student, p_fee: input.tuition_fee_per_session, p_request_id: requestId,
     });
     return result.error ? businessError(result.error) : NextResponse.json(result.data);
-  }
-  if (parsed.data.action === 'set_program') {
-    const input = parsed.data;
-    const result = await session.supabase.rpc('admin_set_class_program', {
-      p_class_id: class_id, p_code: input.code, p_revision: input.revision, p_reason: input.reason,
-    });
-    return result.error ? businessError(result.error) : NextResponse.json({ revision: result.data });
   }
   const { data, error } = await session.supabase.rpc('manage_class', {
     p_action: action,

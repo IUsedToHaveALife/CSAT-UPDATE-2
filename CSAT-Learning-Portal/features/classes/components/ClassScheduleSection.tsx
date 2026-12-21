@@ -17,7 +17,10 @@ import { BatchScheduleEditor } from './BatchScheduleEditor';
 import { changeClass, type SessionSpec } from '../client';
 
 type Config = { id: number; dayOfWeek: number; start_time: string; end_time: string };
+import { TutorSessionList } from './TutorSessionList';
+
 type Props = {
+  contestCounts?: Map<string, number>;
   classId: string;
   scope?: 'admin' | 'tutor';
   sessions: Session[];
@@ -26,7 +29,7 @@ type Props = {
 };
 const weekdays = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 
-export function ClassScheduleSection({ classId, sessions, onSaved, children, scope = 'admin' }: Props) {
+export function ClassScheduleSection({ classId, sessions, contestCounts, onSaved, children, scope = 'admin' }: Props) {
   const [sessionDate, setSessionDate] = useState('');
   const [startTime, setStartTime] = useState('18:00');
   const [endTime, setEndTime] = useState('20:00');
@@ -121,7 +124,7 @@ export function ClassScheduleSection({ classId, sessions, onSaved, children, sco
     <CardHeader><CardTitle>Quản lý Lịch Học</CardTitle><CardDescription>Tạo buổi học đơn lẻ hoặc tạo loạt lịch cố định.</CardDescription></CardHeader>
     <CardContent><form onSubmit={createSingle} className="space-y-4"><fieldset disabled={busy} className="space-y-4">
       <div><label htmlFor="single-session-date" className="text-sm font-medium">Ngày Học</label><Input id="single-session-date" type="date" value={sessionDate} onChange={event => setSessionDate(event.target.value)} required /></div>
-      <div className="flex gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="w-full"><label htmlFor="single-session-start" className="text-sm font-medium">Bắt Đầu</label><Input id="single-session-start" type="time" value={startTime} onChange={event => setStartTime(event.target.value)} required /></div>
         <div className="w-full"><label htmlFor="single-session-end" className="text-sm font-medium">Kết Thúc</label><Input id="single-session-end" type="time" value={endTime} onChange={event => setEndTime(event.target.value)} required /></div>
       </div>
@@ -130,7 +133,9 @@ export function ClassScheduleSection({ classId, sessions, onSaved, children, sco
     </fieldset></form></CardContent>
   </Card>;
 
-  const history = <Card>
+  const history = scope === 'tutor'
+    ? <TutorSessionList classId={classId} sessions={sessions} counts={contestCounts} busy={busy} open={open} />
+    : <Card>
     <CardHeader><CardTitle>Lịch Sử Buổi Học</CardTitle>
       {scope === 'admin' && <BatchScheduleEditor classId={classId} sessions={chosen} onSaved={async () => {setSelected([]); await onSaved();}} />}
     </CardHeader>
@@ -151,7 +156,6 @@ export function ClassScheduleSection({ classId, sessions, onSaved, children, sco
         </span> : <span className="text-blue-500 font-medium">Sắp tới</span>}</TableCell>
         <TableCell className="text-right space-x-2">
           {scope === 'admin' && !session.billing_period && session.status !== 'cancelled' && <SessionReconciliation chargeUnexcused={session.charge_unexcused} classId={classId} sessionId={session.session_id} onSaved={() => { void onSaved(); }} />}
-          {scope === 'tutor' && session.status !== 'cancelled' && <a className="inline-flex min-h-11 items-center text-sm underline" href={`/tutor/classes/${classId}/session/${session.session_id}`}>Điểm danh</a>}
           {session.status === 'scheduled' && !session.billing_period && <>
             {scope === 'admin' && <Button variant="outline" size="sm" disabled={busy} onClick={event => open('edit', event.currentTarget, session)}>Sửa</Button>}
             <Button variant="outline" size="sm" disabled={busy} onClick={event => open('bulk', event.currentTarget, session)}>Cập nhật loạt</Button>

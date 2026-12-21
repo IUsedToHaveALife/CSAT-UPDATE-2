@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>So sánh AI nhận xét tháng · CSAT UPDATE 2</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#172d3a;background:#f4f5f2;font:16px/1.55 system-ui,sans-serif}main{width:min(1180px,94vw);margin:auto;padding:40px 0 70px}
+header{display:flex;gap:16px;align-items:center;justify-content:space-between;border-bottom:1px solid #ccd6cf;padding-bottom:18px}
+small,.label{font-weight:650;color:#216859;letter-spacing:.04em}button,select{font:inherit;color:inherit;background:white;padding:9px 13px;border-radius:9px;border:1px solid #c8d2cd;cursor:pointer;max-width:100%}
+button:hover,select:hover{border-color:#06624d}button.primary{background:#065846;color:white}h1{font-size:clamp(30px,4vw,46px);line-height:1.14;letter-spacing:-.035em;margin:28px 0 10px}h2{font-size:23px;margin:30px 0 12px}h3{font-size:18px;margin:0}p{margin:9px 0}p.intro{max-width:850px;color:#445a65}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:13px}
+article,details,.panel{border:1px solid #d2ddd7;border-radius:13px;background:#fff;padding:17px;min-width:0;overflow-wrap:anywhere}
+article{display:flex;flex-direction:column;gap:8px}article>p{margin:0}article>.grade{margin-top:auto}.grade{width:100%}
+.lead{font-size:26px;letter-spacing:-.02em;font-weight:650;color:#075a49}.muted{color:#526875;font-size:14px}.warning{font-size:14px;color:#874106}.bar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:16px 0}.bar b{margin-right:auto}
+details{margin:10px 0}details[open]{border-color:#86aa99}summary{cursor:pointer;font-weight:650}summary span{color:#467064;font-size:14px;margin-right:10px}
+.evidence{padding:12px 14px;background:#f3f5f4;border-radius:9px;margin:15px 0}.evidence p:first-child{margin-top:0}.evidence p:last-child{margin-bottom:0}
+.compare article{background:#fbfcfa;border-radius:10px;padding:15px}.numbers{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{text-align:right;border-bottom:1px solid #e2e8e5;padding:9px 10px}td:first-child,th:first-child{text-align:left}
+[hidden]{display:none!important}button:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #339a81}
+@media(max-width:660px){main{padding:18px 0 38px}header{align-items:flex-start;flex-direction:column}details{padding:12px}h2{font-size:20px}.panel{padding:12px}.grid{gap:9px}summary span{display:block}.bar>*{font-size:14px}}
+</style></head>
+<body><main>
+<header><small>CSAT UPDATE 2　/　NHẬN XÉT THÁNG　/　09</small><button class="primary" id="toggle">Chấm ẩn tên mô hình</button></header>
+<h1>So sánh lời nhận xét cho phụ huynh</h1>
+<p class="intro">Mỗi mô hình nhận cùng 24 hồ sơ mẫu và 8 tình huống biên tập bổ sung. Mỗi tình huống chính được chạy một lần. Bốn lượt lặp dùng để kiểm tra độ ổn định.</p>
+<section id="summary" hidden>
+<div id="decision"></div>
+<h2>Kết quả trên những lượt có gọi AI</h2>
+<div class="grid" id="cards"></div>
+<p class="muted">Trong 32 ca chính, 17 ca gọi mô hình. Có 9 ca biên tập và 8 ca chọn cách luyện. 15 ca còn lại do quy tắc xử lý, gồm 6 ca thiếu dữ kiện, 2 ca mâu thuẫn và 7 bản nháp.</p>
+<div class="numbers panel"><table id="metrics"></table></div>
+<p class="muted">Thời gian tính từ lúc gọi hàm nhận xét sau khi đã nạp mô hình. Số đo bộ nhớ là mức cao nhất ghi nhận sau từng câu trả lời của tiến trình AI. Không tính tải tệp, truy vấn hồ sơ hay hiển thị trang.</p>
+<section id="findings"></section>
+</section>
+<h2>Đọc và chấm từng tình huống</h2>
+<p id="blindText" hidden>Thứ tự A, B, C thay đổi theo từng ca. Hãy ưu tiên đoạn đúng dữ kiện, giữ được mức hỗ trợ, dễ hiểu và có thể gửi sau khi đọc lại. Đánh dấu “Cần sửa” nếu phải thay đổi câu chữ hoặc bổ sung ý.</p>
+<p class="muted">Chỉ chấm bản nháp của 17 ca có gọi AI. Lựa chọn được lưu tại trình duyệt nếu có hỗ trợ. Bạn có thể tải kết quả về máy. Không gửi dữ liệu đi.</p>
+<div class="bar"><b id="progress"></b><button id="download">Tải điểm đã chấm</button></div>
+<div class="bar"><select id="filter" aria-label="Lọc tình huống"><option value="edit">Viết lại và rút gọn · 9</option><option value="rank">Chọn cách luyện · 8</option><option value="rules">Xử lý bằng quy tắc · 15</option><option value="repeat">Chạy lại · 4</option><option value="all">Tất cả · 36</option></select>
+<button id="expand">Mở tất cả</button></div>
+<div id="list"></div>
+<h2>Phạm vi và cách đọc</h2>
+<div class="panel">
+<p>Chạy cục bộ trên CPU, cùng mức lượng tử hóa Q4_K_M, 5 luồng, ngữ cảnh 1.024 token, nhiệt độ 0,2, giới hạn 380 token đầu ra. Đặt ngân sách suy luận ẩn bằng 0. Cùng phiên bản hàm nhận xét, cùng nội dung đầu vào và cùng hạt giống cho từng lượt so sánh.</p>
+<p>S01–S12, V01–V04 và R01–R03 là các ca giả lập. L01–L05 phát lại dữ kiện đã ghi từ API của ba học sinh mẫu. E01–E08 bổ sung các bài viết lại và rút gọn. S06 và E01 chạy thêm hai lần với hạt giống khác.</p>
+<p>Kiểm tra tự động dựa trên cụm từ, điều kiện hỗ trợ, số liệu và phản hồi của ứng dụng. Mô hình chỉ chọn giữa các lời khuyên có sẵn ở chế độ gợi ý. Chỉ số trả lại nguyên văn so sánh chính xác sau khi bỏ khoảng trắng hai đầu. Tỷ lệ gia sư chọn “Dùng ngay” chỉ có ý nghĩa sau khi chấm độc lập. Các lượt đo có thể chịu ảnh hưởng của tải nền trên máy. Không suy rộng số liệu từ bộ mẫu này cho mọi lớp.</p>
+</div>
+</main>
+<script>
+const data=/*REPORT_DATA*/;
+const $=id=>document.getElementById(id),keys=Object.keys(data.names),base=data.runs[keys[0]];
+const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
+const sec=ms=>(ms/1000).toLocaleString('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2})+' giây';
+let blind=false,expanded=false,grades={},storage=true;
+const slot='csat-review-'+data.run+(location.pathname.endsWith('/blind.html')?'-blind':'-open');
+try{grades=JSON.parse(localStorage.getItem(slot)||'{}')||{}}catch{storage=false}
+function group(r){return r.id.includes('-')?'repeat':!r.calls?'rules':r.action==='suggest'?'rank':'edit'}
+const eligible=Object.values(base).filter(r=>['edit','rank'].includes(group(r))).map(r=>r.id);
+const voteKeys=eligible.flatMap(id=>keys.filter(k=>data.runs[k][id].text).map(k=>k+'-'+id));
+function stats(){
+ $('cards').replaceChildren();
+ $('decision').replaceChildren();
+ if(data.notes.decision)$('decision').append(node('h2',data.notes.decision),node('p',data.notes.reason));
+ for(const k of keys){
+   const s=data.stats[k],card=node('article'),votes=voteKeys.filter(v=>v.startsWith(k+'-')&&grades[v]);
+   card.append(node('h3',data.names[k]),node('div',s.changed+'/9 bản có chỉnh sửa','lead'),
+      node('p',s.unchanged+' trả nguyên văn · '+s.withheld+' lần giữ bản gốc'),
+      node('p',votes.length?'Bạn chọn dùng ngay '+votes.filter(v=>grades[v]==='ok').length+'/'+votes.length+' bản đã chấm.':'Chưa có điểm của bạn.','muted'));
+   $('cards').append(card)
+ }
+ const t=$('metrics');t.replaceChildren();
+ const add=(title,read,head=false)=>{const tr=node('tr');for(const val of [title,...keys.map(k=>read(data.stats[k],k))])tr.append(node(head?'th':'td',val));t.append(tr)};
+ add('Chỉ số',(s,k)=>data.names[k],true);
+ add('Đổi lời, qua kiểm tra tự động',s=>s.checked+'/9');
+ add('Chọn phương án hợp lệ',s=>s.ranked+'/8');
+ add('Có từ hai phương án trở lên',s=>s.multi+'/8');
+ add('Trung vị khi biên tập',s=>sec(s.editMedian));
+ add('Trung vị khi chọn hướng luyện',s=>sec(s.rankMedian));
+ add('Lượt có AI dưới 20 giây',s=>s.n20+'/17');
+ add('Lượt lâu nhất',s=>sec(s.maximum));
+ add('Khởi tạo tiến trình và nạp',s=>sec(s.load));
+ add('Bộ nhớ quan sát được',s=>s.rss.toLocaleString('vi-VN')+' MiB');
+ add('Ba lần cho cùng một đoạn',s=>s.stable+'/2 ca');
+ $('findings').replaceChildren();
+ if(data.notes.findings){$('findings').append(node('h2','Những khác biệt đáng chú ý'));for(const note of data.notes.findings)$('findings').append(node('p',note))}
+}
+function progress(){
+ $('progress').textContent='Đã chấm '+voteKeys.filter(k=>grades[k]).length+'/'+voteKeys.length+' bản nháp'+(storage?'':' · Chỉ giữ điểm trong phiên này');
+}
+function evidence(r){
+ const c=r.context,lines=[];
+ if(r.notes)lines.push('Ghi chú của gia sư · '+r.notes);
+ if(c.attendance)lines.push('Có mặt '+c.attendance.done+'/'+c.attendance.total+' buổi.');
+ if(c.homework)lines.push('Bài về nhà · '+(c.homework.attempted!=null?'nộp '+c.homework.attempted+'/'+c.homework.total+', ':'')+'đúng '+c.homework.done+'/'+c.homework.total+'.');
+ if(c.classwork)lines.push('Bài trên lớp · đúng '+c.classwork.done+'/'+c.classwork.total+'.');
+ if(c.practiceDays)lines.push('Có lượt nộp trong '+c.practiceDays+' ngày.');
+ if(c.topics.length||c.focus)lines.push('Chủ đề · '+[...c.topics,c.focus].filter(Boolean).join(', '));
+ lines.push(...c.observations);
+ const panel=node('div',null,'evidence');
+ for(const x of lines.length?lines:['Chưa có quan sát.'])panel.append(node('p',x));
+ return panel
+}
+const shuffle={};
+for(const id of Object.keys(base)){
+ const order=keys.slice();
+ for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+ shuffle[id]=order;
+}
+function draw(){
+ const wrap=$('list');wrap.replaceChildren();
+ const rows=Object.values(base).filter(r=>$('filter').value==='all'||group(r)===$('filter').value);
+ for(const [idx,ref] of rows.entries()){
+  const id=ref.id,d=node('details'),sum=node('summary'),grid=node('div',null,'grid compare');
+  d.open=expanded||idx===0;
+  sum.append(node('span',id+' · '+({rewrite:'Viết lại',shorten:'Rút gọn',suggest:'Gợi ý'})[ref.action]),document.createTextNode(ref.label));
+  d.append(sum,evidence(ref));
+  const order=group(ref)==='rules'?[keys[0]]:blind?shuffle[id]:keys;
+  order.forEach((k,j)=>{
+   const r=data.runs[k][id],card=node('article');
+   card.append(node('h3',!ref.calls?'Kết quả chung':blind?'Bản '+String.fromCharCode(65+j):data.names[k]),node('p',r.text||r.error));
+   if(!blind&&r.calls){
+    card.append(node('p',sec(r.ms)+(r.text?' · '+r.quality.words+' từ':'')+(r.options?' · '+r.options+' phương án':''),'muted'));
+    for(const flag of r.flags)card.append(node('p',flag,'warning'))
+   }
+   if(eligible.includes(id)&&r.text){
+    const g=node('select',null,'grade'),vote=k+'-'+id;
+    g.setAttribute('aria-label','Đánh giá '+id+' bản '+(j+1));
+    for(const [v,label] of [['','Chưa chấm'],['ok','Dùng ngay'],['edit','Cần sửa'],['no','Viết lại']])g.add(new Option(label,v));
+    g.value=grades[vote]||'';
+    g.onchange=()=>{if(g.value)grades[vote]=g.value;else delete grades[vote];try{localStorage.setItem(slot,JSON.stringify(grades))}catch{storage=false}progress();stats()};
+    card.append(g)
+   }
+   grid.append(card)
+  });
+  d.append(grid);
+  if(!blind&&data.notes.cases?.[id])d.append(node('p',data.notes.cases[id],'muted'));
+  wrap.append(d)
+ }
+}
+$('filter').onchange=draw;
+$('toggle').onclick=()=>{blind=!blind;$('summary').hidden=blind;$('blindText').hidden=!blind;$('toggle').textContent=blind?'Xem tên và kết quả':'Chấm ẩn tên mô hình';draw()};
+$('expand').onclick=()=>{expanded=!expanded;$('expand').textContent=expanded?'Thu gọn':'Mở tất cả';document.querySelectorAll('details').forEach(d=>d.open=expanded)};
+$('download').onclick=()=>{const a=node('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({run:data.run,grades},null,2)],{type:'application/json'}));a.download='csat-cham-nhan-xet.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+stats();progress();
+if(location.pathname.endsWith('/blind.html'))$('toggle').click();
+else{$('summary').hidden=false;draw()}
+</script></body></html>

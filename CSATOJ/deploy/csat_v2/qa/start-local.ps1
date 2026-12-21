@@ -1,6 +1,6 @@
 param(
-  [string]$Site = 'D:\ChatGPT\Data\Documents-Codex\2026-10-22\163-61-73-77-http-163\outputs\CSATOJ-source-2026-10-22\site-vnoj',
-  [string]$Runtime = 'D:\gdg-oj-runtime',
+  [string]$Site = $env:CSAT_OJ_SITE,
+  [string]$Runtime = $env:CSAT_OJ_RUNTIME,
   [switch]$Family = $true,
   [ValidateRange(2048,8192)][int]$MemoryMB = 3072
 )
@@ -15,6 +15,7 @@ if ($LASTEXITCODE) { throw 'Cần bỏ qua thư mục .local trong Git.' }
 if (Get-NetTCPConnection -LocalPort 19765,19222,3116,3118,19766,53668 -State Listen -ErrorAction SilentlyContinue) {
     throw 'Cổng thử nghiệm đang được dùng. Không thay đổi dịch vụ đang chạy.'
 }
+if (!$Site -or !$Runtime) { throw 'Đặt CSAT_OJ_SITE và CSAT_OJ_RUNTIME hoặc truyền -Site và -Runtime.' }
 if (!(Test-Path "$Site/judge/migrations/0246_remove_exam_province.py")) { throw 'Cần bản CSATOJ VNOJ có migration 0246.' }
 $env:TEMP=$work
 $env:TMP=$work
@@ -46,6 +47,10 @@ for ($i=0; $i -lt 30; $i++) {
 }
 scp -q @opts -P 19222 .local/oj-vnoj.tgz .local/v2.tgz .local/qa-wheels/*.whl "$($guest):/tmp/"
 Get-Content "$qa/setup.sh" -Raw | ssh @opts -p 19222 $guest "tr -d '\r' | sudo bash"
+if (Test-Path .local/lesson-sheets/lessons.tar) {
+    scp -q @opts -P 19222 .local/lesson-sheets/lessons.tar "$($guest):/tmp/"
+    ssh @opts -p 19222 $guest 'cd /opt/gdg-oj/csat && sudo bash csat_v2/qa/course_install.sh'
+}
 scp -q @opts -P 19222 "$($guest):/opt/gdg-oj/csat/qa.json" .local/csat-qa.json
 scp -q @opts -P 19222 "$($guest):/home/debian/local.???" .local/
 $code=ssh @opts -p 19222 $guest 'cd /opt/gdg-oj/csat && sudo -u gdgsite ../venv/bin/python manage.py portal_grant 1'
@@ -63,8 +68,8 @@ function Wait-CsatParentFixture($process) {
         if ($process.HasExited) { return $false }
         if (Select-String -Quiet -Path "$work/qa-node.log" -SimpleMatch 'Ready http://127.0.0.1:3116/parents') {
             try {
-                $page=Invoke-WebRequest -Uri 'http://127.0.0.1:3116/parents?student=20000000-0000-4000-8000-000000000010' -TimeoutSec 50
-                if ($page.StatusCode -eq 200 -and $page.Content.Contains('id="insights"')) { return $true }
+                python -X utf8 "$qa/portal_login.py" | Out-Null
+                if ($LASTEXITCODE -eq 0) { return $true }
             } catch { Start-Sleep 1 }
         }
         Start-Sleep 1
@@ -92,4 +97,4 @@ python -X utf8 "$qa/exam-check.py"
 Get-Content "$qa/history-judge.py" -Raw | ssh @opts -p 19222 $guest 'cd /opt/gdg-oj/csat && sudo -u gdgsite ../venv/bin/python manage.py shell'
 python -X utf8 "$qa/history-check.py"
 if ($Family) { python -X utf8 "$qa/siblings.py" }
-Write-Output 'CSAT UPDATE 2 · http://127.0.0.1:3116/parents'
+Write-Output "CSAT UPDATE 2 · $work/phu-huynh.html · $work/gia-su.html · $work/quan-tri.html"

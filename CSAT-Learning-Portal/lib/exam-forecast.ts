@@ -28,7 +28,7 @@ export function readiness(gap:number|null,max:number){
   return 'Còn khoảng cách lớn';
 }
 export function forecast(exam:ExamEntry,g:ExamGoal,progress:Progress,topics:Record<string,Suggestion>,
-  rows:Evidence[],date:string,library:Bank=[]){
+  rows:Evidence[],date:string,library:Bank=[],examBands?:ReadonlyMap<string,number>){
   const body=exam.body,max=body.total;
   if(!exam.published||g.ref!==exam.ref||g.revision!==exam.revision||g.format!==body.format||
     max!==(g.format==='specialized'?10:20)||!body.parts.length||round(body.parts.reduce((a,p)=>a+p.points,0))!==max)return;
@@ -37,9 +37,11 @@ export function forecast(exam:ExamEntry,g:ExamGoal,progress:Progress,topics:Reco
   const parts=body.parts.map(part=>{
     const codes=[part.code,...(part.requires??[])];
     const skills=codes.map(code=>{
-      const ok=progress.entries.some(t=>t.kind==='topic'&&t.class_id===exam.class_id&&t.ref===code&&t.published&&t.body.taught&&t.body.target===part.target);
-      const p=topics[exam.class_id+':'+code]?.probability;
-      return {code,p:ok&&p!==undefined&&p>=0&&p<=1?p:null};
+      const topic=progress.entries.find(t=>t.kind==='topic'&&t.class_id===exam.class_id&&t.ref===code&&t.published&&t.body.taught);
+      const key=exam.class_id+':'+code;
+      const p=topic?.kind!=='topic'?undefined:topic.body.target===part.target
+        ?topics[key]?.probability:examBands?.get(key+':'+part.target);
+      return {code,p:p!==undefined&&p>=0&&p<=1?p:null};
     }).sort((a,b)=>(a.p??-1)-(b.p??-1));
     const {code,p}=skills[0];
     const times=[...recent.values()].flatMap(r=>r.difficulty===part.target&&r.solved&&r.help==='solo'&&

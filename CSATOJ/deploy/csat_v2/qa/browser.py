@@ -21,6 +21,8 @@ with sync_playwright() as runner:
         ),
     )
     if action.startswith('parent'):
+        from portal_login import parent_page
+        parent_page(page)
         page.goto(portal + '/parents?student=20000000-0000-4000-8000-000000000010&preview=legacy', wait_until='domcontentloaded', timeout=60000)
         expect(page.locator('#roadmap + #reviews')).to_be_attached(timeout=15000)
         expect(page.locator('#insights article').first).to_be_visible(timeout=15000)

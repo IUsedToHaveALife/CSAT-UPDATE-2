@@ -1,3 +1,4 @@
+from portal_login import login, parent_page
 """Synthetic family and local tutor. Run after the final AC."""
 from pathlib import Path
 import json
@@ -6,7 +7,7 @@ from playwright.sync_api import expect, sync_playwright
 
 host='http://127.0.0.1:3116'
 endpoint=host+'/api/parents/oj?student=20000000-0000-4000-8000-000000000010&kind=contests'
-s=requests.Session()
+s=login()
 s.trust_env=False
 assert s.get('http://127.0.0.1:3118/history').status_code==403
 assert s.get(endpoint.replace('010&','011&')).status_code==403
@@ -24,6 +25,7 @@ print('PASS linked only, roster, unknown timing, AI, progress, access')
 with sync_playwright() as p:
     b=p.chromium.launch(channel='msedge')
     page=b.new_page(viewport=dict(width=1440,height=1650))
+    parent_page(page)
     staff=b.new_page()
     for w in [page,staff]:
         w.set_default_timeout(25000)

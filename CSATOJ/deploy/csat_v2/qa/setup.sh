@@ -42,6 +42,9 @@ sudo -u gdgsite ../venv/bin/python manage.py migrate --noinput 2>&1 | tail -6
 python csat_v2/qa/cases.py
 python csat_v2/qa/exam_cases.py
 sudo -u gdgsite ../venv/bin/python manage.py shell < csat_v2/qa/seed.py 2>&1 | tail -10
+sudo -u gdgsite ../venv/bin/python manage.py shell < csat_v2/qa/access_seed.py
+sudo -u gdgsite ../venv/bin/python manage.py shell < csat_v2/qa/catalog_seed.py
+bash csat_v2/qa/access_watch.sh
 sudo -u gdgsite ../venv/bin/python manage.py shell < csat_v2/qa/exam_seed.py
 mysql -e 'insert into csatqa.judge_judge(name,created,auth_key,is_blocked,online,description,is_disabled,tier) select name,now(),auth_key,0,0,"Local",0,1 from gdgoj.judge_judge where name="gdgjudge"'
 python manage.py collectstatic --noinput >/tmp/qa-static.log

@@ -267,3 +267,153 @@ test('centre references reload approved markdown and extract only approved subje
   assert.match(reviewReferences(q)[0],/Đã cập nhật/);
  }finally{process.chdir(original);fs.rmSync(tmp,{recursive:true,force:true});}
 });
+
+test('monthly AI rejects invented free text, keeps class counts and never writes', async t=>{
+  const old=process.env.CSAT_LOCAL_REVIEW_KEY;
+  process.env.CSAT_LOCAL_REVIEW_KEY='fixture-only';
+  t.after(()=>{if(old===undefined)delete process.env.CSAT_LOCAL_REVIEW_KEY;else process.env.CSAT_LOCAL_REVIEW_KEY=old;});
+  const state=fixture();
+  const {monthReview,anonymize}=loader(state)('lib/month-review.ts');
+  const facts={attendance:{done:2,total:3},homework:{done:1,total:4},observations:[],topics:[]};
+  const replies=['Con nên nghỉ thêm 5 buổi.'];
+  const mock=t.mock.method(globalThis,'fetch',async(url,options)=>{
+    assert.equal(url,'http://127.0.0.1:53668/month-model');
+    assert.equal(options.redirect,'error');
+    return Response.json({text:replies.shift()});
+  });
+  const result=await monthReview('suggest','',facts);
+  assert.match(result.text,/2\/3 buổi.*1\/4 bài/);
+  assert.doesNotMatch(result.text,/5 buổi/);
+  assert.equal(result.mode,'evidence');
+  assert.equal(mock.mock.callCount(),1);
+  assert.doesNotMatch(anonymize('Minh Anh 0912345678 mail@example.test','Minh Anh'),/Minh Anh|0912345678|@/);
+  assert.deepEqual(state.calls,[]);
+});
+
+test('monthly AI refuses a bad rewrite and does not retry an unavailable local worker',async t=>{
+  const old=process.env.CSAT_LOCAL_REVIEW_KEY;
+  process.env.CSAT_LOCAL_REVIEW_KEY='fixture-only';
+  t.after(()=>{if(old===undefined)delete process.env.CSAT_LOCAL_REVIEW_KEY;else process.env.CSAT_LOCAL_REVIEW_KEY=old;});
+  const {monthReview}=loader(fixture())('lib/month-review.ts');
+  const mock=t.mock.method(globalThis,'fetch',async()=>Response.json({text:'Liên hệ mail@example.test.'}));
+  assert.ok((await monthReview('rewrite','Ghi chú.',{observations:[],topics:[]})).error);
+  assert.equal(mock.mock.callCount(),1);
+  mock.mock.mockImplementation(async()=>Response.json({},{status:429}));
+  assert.ok((await monthReview('suggest','',{homework:{done:1,total:2},observations:[],topics:[]})).error);
+  assert.equal(mock.mock.callCount(),2);
+});
+
+test('monthly claims distinguish submitted and correct, absence and attendance, and reject conflicting fractions',async t=>{
+ const {monthReview,verifyClaims}=loader(fixture())('lib/month-review.ts');
+ const evidence={attendance:{done:5,total:8},homework:{done:2,total:3,attempted:3},topics:[],observations:[]};
+ for(const line of ['Con đã nộp 3/3 bài về nhà, làm đúng 2/3.','Con nộp đủ bài về nhà nhưng chỉ làm đúng 2/3.','Con đã nộp tất cả bài về nhà.','Con làm đúng 2/3 bài về nhà.','Con nghỉ 3 buổi.','Con có mặt 5/8 buổi.'])
+   assert.equal(verifyClaims(line,evidence),undefined,line);
+ const mock=t.mock.method(globalThis,'fetch',()=>assert.fail());
+ for(const line of ['Con nộp 2/3 bài về nhà và làm đúng 2/3.','Con chưa nộp bài nào trong số bài về nhà.','Con đã làm đúng tất cả bài tập về nhà trên OJ tháng này.','Con làm đúng cả 10 bài tập về nhà.','Con đi học đầy đủ.','Con nghỉ 1 buổi.','Con có mặt 7/8 buổi.','Con làm đúng 3/3 bài về nhà.']){
+   for(const action of ['suggest','rewrite','shorten'])assert.equal((await monthReview(action,line,evidence)).code,'conflict',line);
+ }
+ assert.equal(mock.mock.callCount(),0);
+});
+
+test('monthly suggestions abstain for attendance alone, a syllabus alone or activity alone',async()=>{
+ const {monthReview}=loader(fixture())('lib/month-review.ts');
+ for(const extra of [{attendance:{done:0,total:1}},{practiceDays:1},{topics:['C++']},{}]){
+  assert.equal((await monthReview('suggest','',{observations:[],topics:[],...extra})).code,'insufficient');
+ }
+});
+
+test('monthly rewrite refuses invented promises, unverified subjects, lost conditions and invented results',async t=>{
+ const old=process.env.CSAT_LOCAL_REVIEW_KEY;
+ process.env.CSAT_LOCAL_REVIEW_KEY='fixture-only';
+ t.after(()=>{if(old===undefined)delete process.env.CSAT_LOCAL_REVIEW_KEY;else process.env.CSAT_LOCAL_REVIEW_KEY=old;});
+ const {monthReview}=loader(fixture())('lib/month-review.ts');
+ let output;
+ t.mock.method(globalThis,'fetch',async()=>Response.json({text:output}));
+ for(output of ['Gia sư sẽ hỗ trợ con.','Con biết dùng Excel.','Con giải được 3 bài.','Con tự làm được bài.']){
+   const result=await monthReview('rewrite','Con chưa tự làm được bài khi không có gợi ý.',{topics:[],observations:[]});
+   assert.equal(result.code,'unsafe');
+   assert.equal(result.text,undefined);
+ }
+});
+
+test('class practice excludes other groups, deduplicates assignments and withholds incomplete results',()=>{
+ const {reviewLessons,reviewPractice}=loader(fixture())('lib/oj-practice.ts');
+ const a={date:'2026-06-01',start_time:'18:00:00',contest_ids:[1],contest_groups:[{category:'homework',contest_id:1}]};
+ const b={...a,contest_ids:[2],contest_groups:[{category:'homework',contest_id:2}]};
+ const lessons=reviewLessons([a,b],[a]);
+ assert.equal(lessons.length,1);
+ const submission={submitted_at:'2026-06-02T09:00:00Z',official:true,status:'available',score:1,max_score:1};
+ const data={status:'available',from_date:a.date,until_date:'2026-06-30',contests:[{contest_id:1,problem_ids:[11,12,13]},{contest_id:2,problem_ids:[21]}],
+   submissions:[11,11,21].map(problem_id=>({...submission,problem_id})).concat([{...submission,problem_id:12,score:0},{...submission,problem_id:13,submitted_at:'2026-05-20T00:00:00Z'}])};
+ assert.deepEqual(reviewPractice(data,[...lessons,...lessons]).homework,{done:1,total:3,attempted:2});
+ data.submissions.push({...submission,status:'withheld',problem_id:13});
+ assert.equal(reviewPractice(data,lessons).homework,undefined);
+});
+
+test('monthly progress accepts only taught, current-revision, published evidence within the class and month',()=>{
+ const {learningSignals}=loader(fixture())('lib/month-sources.ts');
+ const topic={ref:'A01',class_id:'a',kind:'topic',published:true,recorded_at:'2026-05-20T10:00:00Z',revision:3,body:{taught:true}};
+ const valid={...topic,kind:'assessment',recorded_at:'2026-06-01T10:00:00Z',body:{mark:80,reason:'Con nhập được hai số.',topic_revision:3}};
+ const entries=[topic,valid,...[{class_id:'b'},{published:false},{recorded_at:'2026-07-01T02:00:00Z'},{recorded_at:'2026-05-01T10:00:00Z'},{ref:'A02'}].map(change=>({...valid,...change,body:{...valid.body,reason:'Không dùng'}})),
+ {...valid,body:{...valid.body,topic_revision:1,reason:'Không dùng'}}];
+ const evidence={topics:[],observations:[]},facts=[];
+ learningSignals({entries},undefined,'a','2026-06-01','2026-06-30',x=>x,evidence,facts);
+ assert.deepEqual(evidence.observations,[valid.body.reason]);
+ assert.doesNotMatch(facts.join(' '),/Không dùng/);
+});
+
+test('quality checks flag tone, jargon, promises and multiple tips without changing manual text',()=>{
+ const {monthlyQuality}=loader(fixture())('lib/month-quality.ts');
+ assert.equal(monthlyQuality('   ').words,0);
+ assert.ok(monthlyQuality('Con dùng binary search.').hints.some(s=>s.includes('thuật ngữ')));
+ assert.ok(monthlyQuality('Con có thể thử cách khác. Con nên tự tính tổng.').multipleTips);
+ assert.equal(monthlyQuality('Con đã tìm ra lỗi. Con đã tìm ra lỗi.').blocks.length,1);
+ assert.ok(monthlyQuality('Gia sư sẽ hỗ trợ con.').blocks.length);
+ assert.equal(monthlyQuality('Con tự làm được bài khi được gợi ý.').blocks.length,0);
+});
+
+test('compact edits keep support and uncertainty and meet the 20 percent threshold',async t=>{
+ const {monthReview}=loader(fixture())('lib/month-review.ts');
+ const input='Con đã giải đúng ba bài về mảng khi có gia sư hướng dẫn. Con chưa tự chọn được cách xử lý khi mảng có các phần tử trùng nhau. Tuần tới, con nên tự làm lại một bài không nhìn lời giải.';
+ const evidence={topics:[],observations:[]};
+ const res=await monthReview('shorten',input,evidence);
+ assert.ok(res.text.length<=input.length*.8);
+ assert.match(res.text,/ba bài.*hướng dẫn.*chưa tự.*trùng.*Tuần tới.*không nhìn/);
+ const old=process.env.CSAT_LOCAL_REVIEW_KEY;
+ process.env.CSAT_LOCAL_REVIEW_KEY='fixture';
+ t.after(()=>{if(old===undefined)delete process.env.CSAT_LOCAL_REVIEW_KEY;else process.env.CSAT_LOCAL_REVIEW_KEY=old;});
+ let answer='Con tự kiểm tra lại phép chia.';
+ t.mock.method(globalThis,'fetch',async()=>Response.json({text:answer}));
+ assert.equal((await monthReview('shorten','Con tự kiểm tra lại phép chia nhé.',evidence)).code,'unsafe');
+ answer='Con đã giải được bài.';
+ assert.equal((await monthReview('shorten','Khi được gia sư gợi ý từng bước, con đã giải được bài.',evidence)).code,'unsafe');
+});
+
+test('CSAT rewrite removes internal labels and explains common technical terms',async()=>{
+ const {monthReview}=loader(fixture())('lib/month-review.ts');
+ const rewrite=s=>monthReview('rewrite',s,{topics:[],observations:[]});
+ const result=await rewrite('Chưa rõ lý do con nộp ít bài. Trên lớp con giải thích được cách làm, không có căn cứ nói con lười.');
+ assert.match(result.text,/Chưa rõ.*nộp ít bài.*giải thích/);
+ assert.doesNotMatch(result.text,/lười/);
+ const tech=await rewrite('Con đã biết dùng binary search nhưng còn nhầm lower_bound và upper_bound.');
+ assert.doesNotMatch(tech.text,/binary search|_bound/);
+ assert.match(tech.text,/không nhỏ hơn.*lớn hơn/);
+});
+
+test('automatic comparison only considers another active student in the same class, month and period',async()=>{
+ const state=fixture(), api=loader(state)('app/api/tutor/reviews/suggest/route.ts');
+ const note='Con có thể tự thử từng giá trị trong dãy và tìm ra lỗi.';
+ const input={class_id:id(10),student_id:id(11),month:'2025-09',review_period:'month',period_start:null,session_id:null,
+  action:'suggest',notes:note,tags:[],use_oj:false,use_gemini:false};
+ const peer={class_id:id(10),student_id:id(12),review_status:'draft',month_year:input.month,review_period:'month',general_assessment:note+' Private.'};
+ state.class_students.push({class_id:id(10),student_id:id(12),status:'active'});
+ state.student_reviews.push(...[{student_id:id(11)},{month_year:'2025-08'},{review_period:'week'},{class_id:id(20)},{student_id:id(13)}].map(p=>({...peer,...p})));
+ const run=async()=>{const res=await api.POST(request(input));assert.equal(res.status,200);return res.json();};
+ assert.equal((await run()).duplicate,null);
+ state.student_reviews.push(peer);
+ const result=await run();
+ assert.ok(result.duplicate);
+ assert.doesNotMatch(JSON.stringify(result),/Private|40000000/);
+ state.class_students[1].status='dropped';
+ assert.equal((await run()).duplicate,null);
+});

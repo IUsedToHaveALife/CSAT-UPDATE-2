@@ -2,12 +2,12 @@
 import { useState } from 'react';
 import { classProgramOptions, classProgramLabel } from '@/lib/class-programs';
 import { postBusiness } from '@/lib/business-client';
-export function ClassProgramEditor({ classId, code, revision, onSaved, scope = 'admin' }: { classId: string; code?: string | null; revision?: number; onSaved: () => void; scope?: 'admin' | 'tutor' }) {
+export function ClassProgramEditor({ classId, code, revision, onSaved }: { classId: string; code?: string | null; revision?: number; onSaved: () => void }) {
   const [editing, setEditing] = useState(false), [next, setNext] = useState(code || ''), [reason, setReason] = useState(''), [confirmed, setConfirmed] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('');
   async function save(e: React.FormEvent) {
     e.preventDefault(); if (!confirmed || busy) return; setBusy(true); setError('');
     try {
-      await postBusiness('/api/'+scope+'/classes', { action: 'set_program', class_id: classId, code: next, revision, reason });
+      await postBusiness('/api/admin/classes', { action: 'set_program', class_id: classId, code: next, revision, reason });
       setEditing(false); setConfirmed(false); onSaved();
     } catch (e) { setError(e instanceof Error ? e.message : 'Chưa đổi được phân loại.'); } finally { setBusy(false); }
   }

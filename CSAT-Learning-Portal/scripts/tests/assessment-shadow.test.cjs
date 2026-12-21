@@ -102,3 +102,28 @@ test('Điểm và dự báo tốt nhưng thiếu bài ở mức mục tiêu',()=
  easy[0].difficulty=easy[1].difficulty=1200;
  assert.equal(score().level,'solid');assert.equal(score().needsTarget,undefined);
 });
+
+test('weekly peers store only the unchanged v2 estimate and verified identifiers',async()=>{
+ const mocks={'server-only':{},'./weekly-targets':load('weekly-targets',{'./learning-progress':progress}),
+   './csat-oj-server':{ojConfig:()=>({instance:'local'})},'./oj-mastery':mastery,'./assessment-shadow':{evaluateShadow}};
+ const job={student:'demo',profile:8,grant:9,revision:2,mapping:1,version:3};
+ const input=sample(),expected=run(input).current;
+ const writes=[];
+ const db={rpc:async(name,payload)=>{
+   assert.equal(name,'oj_peer_batch');
+   if(!payload.p_measure)return {data:[job]};
+   writes.push(payload.p_measure);
+   return {data:true};
+ }};
+ const fetch=async()=>({as_of:asOf,data:{profile_id:8,from_date:'2026-10-26',until_date:today,problems:input.rows,model_v2:input.data}});
+ const make=grantRequest=>load('peer-snapshots',{...mocks,'./supabase/service':{createAdminClient:()=>db},'./oj-grants-server':{grantRequest}});
+ assert.deepEqual(await make(fetch).collectPeers(today),{saved:1,failed:0});
+ assert.deepEqual(writes,[{...job,...expected}]);
+ for(const patch of [{profile_id:9},{from_date:'2026-10-27'},{until_date:'2026-12-19'}]){
+   const invalid=await fetch();Object.assign(invalid.data,patch);
+   assert.equal((await make(async()=>invalid).collectPeers(today)).failed,1);
+ }
+ const weak=sample(4);input.rows=weak.rows;input.data=weak.data;
+ assert.equal((await make(fetch).collectPeers(today)).saved,0);
+ assert.equal(writes.length,1);
+});

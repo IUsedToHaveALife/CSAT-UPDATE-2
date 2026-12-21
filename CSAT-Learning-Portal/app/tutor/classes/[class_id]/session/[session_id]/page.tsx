@@ -1,4 +1,8 @@
 'use client';
+import Link from 'next/link';
+import { SessionContent } from '@/components/learning/SessionContent';
+import type { Session } from '@/types/database';
+import { LessonCatalog } from '@/components/oj/LessonCatalog';
 import { changeTutorSessions } from '@/features/classes/client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -6,13 +10,18 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { createClient } from '@/lib/supabase/client';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useAlert, useConfirm } from '@/components/ui/use-dialog';
 import { AbsenceSelect } from '@/features/attendance/AbsenceSelect';
 import { buildAttendanceForm, buildAttendancePayload, type AttendanceForm, type AttendanceStudent } from '@/features/attendance/form';
 
+const localLessons = process.env.NEXT_PUBLIC_CSAT_LOCAL_LESSONS === '1';
+
 export default function SessionAttendancePage() {
   const params = useParams() as { class_id: string, session_id: string };
+  const query = useSearchParams();
+  const [openedContent,setOpenedContent] = useState(query.get('section') === 'content');
+  const [openedOJ,setOpenedOJ] = useState(localLessons && !['content','attendance'].includes(query.get('section') ?? ''));
   const classId = params.class_id;
   const sessionId = params.session_id;
 
@@ -21,7 +30,7 @@ export default function SessionAttendancePage() {
   const [attendance, setAttendance] = useState<AttendanceForm>({});
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [sessionData, setSessionData] = useState<any>(null);
+  const [sessionData, setSessionData] = useState<(Session & {classes: {name:string}}) | null>(null);
   const isSubmittingRef = useRef(false);
   const loadSequence = useRef(0);
   const [loadError, setLoadError] = useState('');
@@ -66,7 +75,7 @@ export default function SessionAttendancePage() {
   }
 
   async function handleSave() {
-    if (isSubmittingRef.current || loading || loadError || !sessionData || sessionData.billing_period) return;
+    if (isSubmittingRef.current || loading || loadError || !sessionData || sessionData.billing_period || sessionData.status === 'cancelled') return;
     isSubmittingRef.current = true;
     setSubmitting(true);
     try {
@@ -80,7 +89,7 @@ export default function SessionAttendancePage() {
         throw new Error(data?.error || 'Chưa lưu được điểm danh. Vui lòng thử lại.');
       }
       await showAlert({ title: 'Thành công!', description: 'Đã lưu các học sinh có trạng thái được chọn. Học sinh chưa điểm danh được giữ nguyên.', variant: 'success' });
-      router.push('/tutor/dashboard');
+      setSessionData({...sessionData, status:'completed'});
     } catch (error) {
       await showAlert({ title: 'Lỗi', description: error instanceof Error ? error.message : 'Chưa lưu được điểm danh.', variant: 'error' });
     } finally {
@@ -90,7 +99,7 @@ export default function SessionAttendancePage() {
   }
 
   async function handleCancelSession() {
-    if (isSubmittingRef.current || loading || loadError || !sessionData) return;
+    if (isSubmittingRef.current || loading || loadError || !sessionData || sessionData.billing_period || sessionData.status !== 'scheduled') return;
     const ok = await confirm({
       title: 'Hủy buổi học này?', description: 'Buổi học sẽ được đánh dấu đã hủy và không được tính học phí.',
       confirmText: 'Hủy buổi học', variant: 'destructive',
@@ -101,7 +110,7 @@ export default function SessionAttendancePage() {
     try {
       await changeTutorSessions(classId,{action:'cancel_sessions',session_ids:[sessionId],reason:cancelReason.trim()});
       await showAlert({ title: 'Thành công', description: 'Đã hủy buổi học.', variant: 'success' });
-      router.push('/tutor/dashboard');
+      router.push(back);
     } catch (error) {
       await showAlert({ title: 'Lỗi khi hủy buổi học', description: error instanceof Error ? error.message : 'Chưa hủy được buổi học.', variant: 'error' });
     } finally {
@@ -110,51 +119,50 @@ export default function SessionAttendancePage() {
     }
   }
 
-  if (sessionData?.status === 'cancelled') {
-    return (
-      <div className="space-y-6">
-        <AlertDialog />
-        <ConfirmDialog />
-        <div className="flex justify-between items-center">
-          <div>
-             <h2 className="text-2xl font-bold tracking-tight text-foreground">Điểm Danh: {sessionData?.classes?.name}</h2>
-             <p className="text-muted-foreground">{sessionData?.date}</p>
-          </div>
-          <Button variant="outline" onClick={() => router.back()}>Quay lại</Button>
-        </div>
-        <Card className="bg-destructive/10 border-destructive/20">
-          <CardContent className="py-12 flex flex-col items-center justify-center text-destructive">
-            <h3 className="text-xl font-bold mb-2">Buổi học này đã bị hủy</h3>
-            <p>Học sinh được nghỉ và sẽ không tính học phí cho buổi này.</p>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
+  const back = `/tutor/classes/${classId}`;
+  const sections = [
+    {id:'attendance',label:'Điểm danh'},
+    {id:'content',label:'Nội dung buổi'},
+    ...(localLessons ? [{id:'oj',label:'CSATOJ'}] : []),
+  ];
+  const section = sections.find(s => s.id === query.get('section'))?.id ?? (localLessons ? 'oj' : 'attendance');
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <AlertDialog />
       <ConfirmDialog />
-      <div className="flex justify-between items-center">
-        <div>
-           <h2 className="text-2xl font-bold tracking-tight text-foreground">Điểm Danh: {sessionData?.classes?.name}</h2>
-           <p className="text-muted-foreground">{sessionData?.date}</p>
-        </div>
-        <Button variant="outline" onClick={() => router.back()}>Quay lại</Button>
-      </div>
-
+      <Link href={back} className="inline-flex min-h-11 items-center text-sm underline">Về lớp học</Link>
+      {loading ? <p role="status">Đang tải buổi học…</p> : loadError || !sessionData ? (
+        <div className="space-y-3"><p role="alert" className="text-destructive">{loadError}</p>
+          <Button variant="outline" onClick={() => void fetchData()}>Thử tải lại</Button></div>
+      ) : <>
+        <header>
+          <h1 className="text-2xl font-bold">{sessionData.classes?.name}</h1>
+          <p className="mt-1 text-muted-foreground">{sessionData.date.split('-').reverse().join('/')} · {sessionData.start_time.slice(0,5)} – {sessionData.end_time.slice(0,5)}</p>
+        </header>
+        {sessionData.status === 'cancelled' ? <p role="status">Buổi học này đã bị hủy.</p> : <>
+          <nav aria-label="Buổi học" className="flex rounded-2xl border bg-card p-1 sm:w-fit">
+            {sections.map(s => <button key={s.id} aria-current={s.id === section ? 'page' : undefined}
+              className="min-h-11 flex-auto rounded-xl px-1 text-xs font-semibold hover:bg-accent aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground sm:px-5 sm:text-sm"
+              onClick={() => {
+                if (s.id === 'content') setOpenedContent(true);
+                if (s.id === 'oj') setOpenedOJ(true);
+                window.history.replaceState(null, '', '?section='+s.id);
+              }}>{s.label}</button>)}
+          </nav>
+          {localLessons && (openedOJ || section === 'oj') && <div hidden={section !== 'oj'}>
+            <LessonCatalog key={sessionId} classId={classId} session={sessionId}/>
+          </div>}
+          {(openedContent || section === 'content') && <div hidden={section !== 'content'}>
+            <SessionContent key={sessionId} classId={classId} sessionId={sessionId} month={sessionData.date.slice(0,7)}/>
+          </div>}
+      <div hidden={section !== 'attendance'}>
       <Card>
         <CardHeader>
-          <CardTitle>Danh Sách Học Sinh</CardTitle>
+          <CardTitle>Danh sách học sinh</CardTitle>
           {sessionData?.billing_period && <p className="text-sm text-muted-foreground">Buổi đã chốt sổ. Trạng thái hiển thị gồm các đính chính; liên hệ admin để điều chỉnh.</p>}
           <CardDescription>{sessionData?.charge_unexcused ? 'Tính học phí khi có mặt hoặc vắng không phép.' : 'Buổi này chỉ tính học phí khi có mặt.'} Học sinh chưa điểm danh được giữ nguyên.</CardDescription>
         </CardHeader>
         <CardContent>
-          {loading ? <p role="status" className="text-muted-foreground">Đang tải...</p> : loadError ? (
-            <div className="space-y-3"><p role="alert" className="text-destructive">{loadError}</p>
-              <Button variant="outline" onClick={() => void fetchData()}>Thử tải lại</Button></div>
-          ) : (
             <fieldset disabled={submitting || !!sessionData.billing_period} className="space-y-4 min-w-0">
                {students.map(s => {
                  const currentStatus = attendance[s.student_id]?.status;
@@ -163,7 +171,7 @@ export default function SessionAttendancePage() {
                       <div className="font-medium text-lg min-w-0 text-foreground">{s.name}
                         {!currentStatus && <p className="text-sm text-muted-foreground font-normal">Chưa điểm danh</p>}
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2">
                         <Button 
                           type="button"
                           aria-pressed={currentStatus === 'attended'}
@@ -193,20 +201,22 @@ export default function SessionAttendancePage() {
                  );
                })}
 
-               <div className="pt-6 border-t mt-4 flex flex-col sm:flex-row gap-4">
+               <div className="pt-6 border-t mt-4 flex flex-col gap-4">
                  <Button onClick={handleSave} disabled={submitting || students.length === 0} className="w-full bg-blue-600 hover:bg-blue-700 h-12 text-lg">
                    {submitting ? 'Đang lưu...' : 'Lưu điểm danh'}
                  </Button>
-                 {sessionData.status === 'scheduled' && <div className="flex flex-wrap gap-2">
+                 {sessionData.status === 'scheduled' && <details className="text-sm"><summary className="cursor-pointer py-2">Hủy buổi học</summary>
                  <Input maxLength={500} aria-label="Lý do hủy buổi học" placeholder="Lý do hủy buổi học" value={cancelReason} onChange={event=>setCancelReason(event.target.value)} />
-                 <Button onClick={handleCancelSession} disabled={submitting || !cancelReason.trim()} variant="destructive" className="h-12 px-8">
-                   Hủy buổi học
-                 </Button></div>}
+                 <Button onClick={handleCancelSession} disabled={submitting || !cancelReason.trim()} variant="destructive" className="mt-2 h-12 px-8">
+                   Xác nhận hủy
+                 </Button></details>}
                </div>
             </fieldset>
-          )}
         </CardContent>
       </Card>
+      </div>
+      </>}
+      </>}
     </div>
   );
 }

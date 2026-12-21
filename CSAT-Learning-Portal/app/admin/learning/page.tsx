@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { PathBenchmarks } from '@/components/learning/PathBenchmarks';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,7 +18,7 @@ export default function LearningAdmin(){
  useEffect(()=>{load().catch(e=>setError(e.message));},[]);
  async function save(body:object){setBusy(true);setError('');setNotice('');try{const r=await fetch('/api/admin/learning',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const p=await r.json();if(!r.ok)throw Error(p.error);if((body as {action:string}).action==='template')setDraft(null);await load();setNotice('Đã lưu cập nhật.');}catch(e){setError(e instanceof Error?e.message:'Chưa lưu được.');}finally{setBusy(false);}}
  function stage(index:number,patch:Partial<LearningTemplate['stages'][number]>){setDraft(v=>v?{...v,stages:v.stages.map((s,i)=>i===index?{...s,...patch}:s)}:v);}
- return <div className="space-y-7"><h1 className="text-3xl font-black">Chương trình & kết nối phụ huynh</h1>{error && <p role="alert" className="rounded-lg border p-4 text-sm text-destructive">{error}</p>}{notice && <p role="status">{notice}</p>}{!data || !settings?<Button onClick={()=>load().catch(e=>setError(e.message))}>Tải cấu hình</Button>:<>
+ return <div className="space-y-7"><h1 className="text-3xl font-black">Chương trình & kết nối phụ huynh</h1><PathBenchmarks/>{error && <p role="alert" className="rounded-lg border p-4 text-sm text-destructive">{error}</p>}{notice && <p role="status">{notice}</p>}{!data || !settings?<Button onClick={()=>load().catch(e=>setError(e.message))}>Tải cấu hình</Button>:<>
  <section className="space-y-4 rounded-2xl border bg-card p-5"><h2 className="text-xl font-bold">Lộ trình từng lớp</h2><div className="flex flex-wrap gap-2">{data.classes.map(c=><Link key={c.class_id} className="csat-btn text-xs" href={'/admin/learning/'+c.class_id}>{c.name}</Link>)}</div></section>
  <section className="space-y-4 rounded-2xl border bg-card p-5"><h2 className="text-xl font-bold">Phiên bản chương trình</h2><p className="text-sm leading-7 text-muted-foreground">Mặc định áp dụng cho lớp mới.</p>
  {data.templates.map(t=><div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4" key={t.template_id}><div><strong>{t.title} · v{t.version}</strong><p className="mt-2 text-xs">{data.defaults.some(d=>d.template_id===t.template_id)?'Mặc định cho lớp mới':'Phiên bản được lưu giữ'}</p></div><div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy} onClick={()=>setDraft({program:t.program,title:t.title,source:t.source,stages:structuredClone(t.stages)})}>Soạn phiên bản kế tiếp</Button><Button disabled={busy || data.defaults.some(d=>d.template_id===t.template_id)} onClick={()=>save({action:'default',template_id:t.template_id})}>Đặt mặc định</Button></div></div>)}

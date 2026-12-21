@@ -60,12 +60,31 @@ test('42 renewal preserves snapshots and rolls back conflicts; classification re
   await assert.rejects(()=>extend(db,922,id(30),{end_date:'2028-01-31'}),{code:'22023'});
   await assert.rejects(()=>extend(db,923,id(30),{schedule_configs:[]}),{code:'22023'});
   const set=()=>value(db,"select admin_set_class_program($1,'ABC',1,'Tutor fixture classification')",[id(30)]);
-  assert.equal(await set(),2);await assert.rejects(set,{code:'40001'});
+  await assert.rejects(set,{code:'42501'});
   for(const action of ['enroll','update_student_fee','update_csat_fee','change_tutor','rename_class','set_status'])await assert.rejects(()=>value(db,'select manage_class($1,$2,$3,$4)',[action,id(30),{},id(925)]),{code:'42501'});
   await as(db);assert.deepEqual(await value(db,"select jsonb_agg(to_jsonb(s) order by session_id) from sessions s where date<'2027-01-01'"),before);
-  assert.equal(await value(db,"select count(*)::int from class_program_history where class_id=$1 and actor_id=$2 and new_code='ABC'",[id(30),id(2)]),1);
+  assert.equal(await set(),2);await assert.rejects(set,{code:'40001'});
+  assert.equal(await value(db,"select count(*)::int from class_program_history where class_id=$1 and actor_id=$2 and new_code='ABC'",[id(30),id(1)]),1);
   const k=await value(db,'select create_class_with_learning($1,$2)',[{name:'Sourced K',program_code:'K',tutor_id:id(20),csat_fee_per_session:0,start_date:'2026-01-01',end_date:'2027-12-31',source_parts:['A'],students:[],sessions:[]},id(930)]);
-  await as(db,'tutor');await assert.rejects(()=>value(db,"select admin_set_class_program($1,'E',1,'Keep E separate')",[k.class_id]),{code:'22023'});
+  await assert.rejects(()=>value(db,"select admin_set_class_program($1,'E',1,'Keep E separate')",[k.class_id]),{code:'22023'});
  }finally{await db.close();}
+});
+test('63 tutors can save lesson notes only, admins retain course editing', async () => {
+ const db=await ready();
+ try {
+  const body={goal:'',focus_tags:[],next_step:'',stage_index:null,title:'Test',content:'Notes',continuation:'',program:null,format:null,template_id:null};
+  const save=(kind,student,session,draft=body,revision=0)=>value(db,
+   'select save_learning_record($1,$2,$3,$4,$5,$6,false)',[id(30),kind,student,session,revision,draft]);
+  await as(db,'tutor');
+  for (const args of [['class',null,null],['student',id(10),null],['session',null,id(41),{...body,program:'basic'}],
+    ['session',null,id(41),{...body,curriculum:{}}],['session',null,id(99)]])
+   await assert.rejects(()=>save(...args),{code:'42501'});
+  const saved=await save('session',null,id(41));
+  assert.equal(saved.draft.content,'Notes');
+  await assert.rejects(()=>save('session',null,id(41)),{code:'40001'});
+  await as(db);
+  assert.equal((await save('student',id(10),null,{...body,goal:'Goal'})).draft.goal,'Goal');
+  assert.equal((await save('class',null,null,{...body,program:'custom',format:'group'})).draft.program,'custom');
+ } finally {await db.close();}
 });
 module.exports={ready,create,extend};

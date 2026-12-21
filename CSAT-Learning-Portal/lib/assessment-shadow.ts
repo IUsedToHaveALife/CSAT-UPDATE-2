@@ -53,13 +53,17 @@ export function evaluateShadow(raw:unknown,rows:Evidence[],openings:Opening[],pr
     if(recent) observed.push(info);
   }
   const scale=targetScale(bands);
+  // Keep calibrated exam probabilities independent of the class target.
+  const examBands=new Map<string,number>();
   const probabilities=new Map<string,number>();
   const signals=new Map<string,'strong'|'weak'|null>();
   for(const topic of publishedTopics(progress)){
     const b=scale.get(topic.body.target);
     const stats=report.topics.find(t=>t.code===topic.ref);
-    if(b===undefined||!stats||stats.n<5||stats.se===null)continue;
+    if(!stats||stats.n<5||stats.se===null)continue;
     const key=topic.class_id+':'+topic.ref;
+    for(const [band,difficulty] of scale)examBands.set(key+':'+band,logistic(current.theta+stats.offset-difficulty));
+    if(b===undefined)continue;
     probabilities.set(key,logistic(current.theta+stats.offset-b));
     signals.set(key,stats.label);
   }
@@ -73,5 +77,5 @@ export function evaluateShadow(raw:unknown,rows:Evidence[],openings:Opening[],pr
     if(b!==undefined)return logistic(current.theta-b);
     return undefined;
   });
-  return {current,topics,performance,recent:observed.length,choices:performanceInsights(observed,current,previous,behavior)};
+  return {current,topics,examBands,performance,recent:observed.length,choices:performanceInsights(observed,current,previous,behavior)};
 }

@@ -35,5 +35,5 @@ export async function authorize(classId: string, studentId: string) {
     .eq('student_id', studentId).not('is_deleted', 'is', true).maybeSingle();
   if (studentError) return { response: databaseError(studentError) };
   if (!student) return { response: json({ error: 'Không tìm thấy học sinh đang được quản lý.' }, 403) };
-  return { supabase, tutor, classInfo, student };
+  return { supabase, tutor, classInfo, student, actorId:user.id };
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { createClient } from '@/lib/supabase/client';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -58,17 +58,24 @@ export default function TutorClassesPage() {
     fetchClasses();
   }, []);
 
+  const visibleClasses = classes.filter(c => program === 'all' || c.program_code === program);
+
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight text-foreground">Danh Sách Lớp Giảng Dạy</h2>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold tracking-tight">Lớp giảng dạy</h1>
+      </header>
 
-      </div>
-
-      <label className="block text-sm">Chương trình<select className="ml-3 rounded border bg-background p-2" value={program} onChange={e => setProgram(e.target.value)}><option value="all">Tất cả</option>{classProgramOptions.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}</select></label>
       <Card>
-        <CardHeader>
-           <CardTitle>Danh Sách Lớp</CardTitle>
+        <CardHeader className="flex flex-wrap items-center justify-between gap-3">
+          <CardTitle>Danh sách lớp</CardTitle>
+          <label className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+            Chương trình
+            <select className="min-h-11 min-w-0 max-w-full rounded-lg border bg-background p-2" value={program} onChange={e => setProgram(e.target.value)}>
+              <option value="all">Tất cả</option>
+              {classProgramOptions.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
+            </select>
+          </label>
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -78,21 +85,23 @@ export default function TutorClassesPage() {
              </div>
           ) : classes.length === 0 ? (
              <div className="text-center py-6 text-muted-foreground">Bạn chưa được phân công lớp nào.</div>
+          ) : !visibleClasses.length ? (
+            <p className="py-6 text-center text-muted-foreground">Không có lớp nào trong chương trình này.</p>
           ) : (
             <div className="overflow-x-auto pb-2">
-              <Table>
-                <TableHeader>
+              <Table className="max-md:block">
+                <TableHeader className="max-md:sr-only">
                   <TableRow>
-                     <TableHead>Tên Lớp</TableHead>
-                     <TableHead>Trạng Thái</TableHead>
-                     <TableHead>Số Học Viên</TableHead>
-                     <TableHead>Hành Động</TableHead>
+                     <TableHead>Tên lớp</TableHead>
+                     <TableHead>Trạng thái</TableHead>
+                     <TableHead>Số học viên</TableHead>
+                     <TableHead>Thao tác</TableHead>
                   </TableRow>
                 </TableHeader>
-                <TableBody>
-                  {classes.filter(c => program === 'all' || c.program_code === program).map(c => (
-                    <TableRow key={c.class_id}>
-                       <TableCell className="font-semibold text-foreground">{c.name}<span className="block text-xs text-muted-foreground">{classProgramLabel(c.program_code)}</span></TableCell>
+                <TableBody className="max-md:block">
+                  {visibleClasses.map(c => (
+                    <TableRow key={c.class_id} className="max-md:grid max-md:gap-2 max-md:py-3 max-md:[&>td]:p-0">
+                       <TableCell className="break-words font-semibold text-foreground">{c.name}<span className="block text-xs text-muted-foreground">{classProgramLabel(c.program_code)}</span></TableCell>
                        <TableCell>
                          <span className={`px-2 py-1 rounded-sm text-xs font-semibold ${c.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-secondary text-muted-foreground'}`}>
                            {c.status === 'active' ? 'Đang hoạt động' : 'Tạm dừng / Đã kết thúc'}
@@ -100,8 +109,8 @@ export default function TutorClassesPage() {
                        </TableCell>
                        <TableCell>{c.activeStudentCount} học viên đang học</TableCell>
                        <TableCell>
-                         <Link href={`/tutor/classes/${c.class_id}`} className="text-primary font-medium hover:underline">
-                           Quản lý Học viên & Lịch dạy &rarr;
+                         <Link href={`/tutor/classes/${c.class_id}`} aria-label={`Vào lớp ${c.name}`} className="inline-flex min-h-11 items-center text-primary font-medium hover:underline">
+                           Vào lớp &rarr;
                          </Link>
                        </TableCell>
                     </TableRow>

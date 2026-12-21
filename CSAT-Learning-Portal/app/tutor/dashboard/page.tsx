@@ -229,7 +229,7 @@ export default function TutorDashboard() {
                </div>
              ) : (
                sessionForSelected.map((session, idx) => (
-                 <div key={idx} onClick={() => router.push(`/tutor/classes/${session.class_id}/session/${session.session_id}`)} className="flex bg-card rounded-xl shadow-sm border border-border/60 overflow-hidden hover:border-indigo-200 hover:shadow-md transition-all cursor-pointer group">
+                 <div key={idx} onClick={() => router.push(`/tutor/classes/${session.class_id}/session/${session.session_id}?section=attendance`)} className="flex bg-card rounded-xl shadow-sm border border-border/60 overflow-hidden hover:border-indigo-200 hover:shadow-md transition-all cursor-pointer group">
                    <div className="w-24 bg-secondary/50 border-r border-border/60 flex flex-col items-center justify-center py-4 shrink-0 text-muted-foreground">
                      <span className="font-bold text-sm text-foreground">{session.start_time?.substring(0,5)}</span>
                      <span className="text-[10px] my-0.5 text-border">|</span>

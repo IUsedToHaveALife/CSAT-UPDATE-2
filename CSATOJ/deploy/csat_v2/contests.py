@@ -69,15 +69,32 @@ def describe(c, profile, problems=None, rows=None, roster=None):
 
 def results(profile, now, data):
     contests = list(assigned(profile, data, 20))
-    if len(contests) != len(data['contest_ids']):
+    # Scheduled contests have no public results yet. Expose only their already
+    # visible title and times, without querying their scores or problems.
+    ids = {c.pk for c, _ in contests}
+    pending = set(data['contest_ids']) - ids
+    withheld = Contest.objects.filter(pk__in=pending).select_related('lessoncreation')
+    if len(withheld) != len(pending):
         raise PermissionError
-    ids = set(data['contest_ids'])
+    upcoming = []
+    for c in withheld:
+        visible = c.is_visible and c.is_accessible_by(profile.user)
+        if visible and c.start_time > now:
+            upcoming.append(c)
+        elif not hasattr(c, 'lessoncreation'):
+            raise PermissionError
+        elif visible and (not c.show_scoreboard or c.is_frozen or not c.can_see_full_scoreboard(profile.user)):
+            upcoming.append(c)
+        # Never return metadata for an uninvited pupil, nor discard the other
+        # results in the lesson because a new contest has a narrower audience.
     rows = [
         s
         for s in submissions(profile, now)
         if getattr(s, 'contest', None) and s.contest.problem.contest_id in ids
     ]
-    items = []
+    items = [dict(contest=dict(contest_id=c.pk, name=c.name, key=c.key, url=c.get_absolute_url(),
+                               start_time=stamp(c.start_time), end_time=stamp(c.end_time)),
+                  status='not_started' if c.start_time > now else 'withheld', participation=None, metrics=None, rating=None) for c in upcoming]
     for c, problems in contests:
         roster = data['roster_profile_ids'] if data['roster_complete'] else None
         if c.is_private or c.is_organization_private:

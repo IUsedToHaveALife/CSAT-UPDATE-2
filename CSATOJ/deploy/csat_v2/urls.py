@@ -5,6 +5,8 @@ from .clock import clock
 
 root = 'accounts/<int:profile_id>/'
 urlpatterns = [
+    path('connections/catalog/', api, {'action': 'catalog'}),
+    path('connections/access/', api, {'action': 'access'}),
     path('connections/exchange/', api, {'action': 'exchange'}),
     path('connections/exchanges/<uuid:request_id>/', api, {'action': 'receipt'}),
     path(root, api),

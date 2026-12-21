@@ -14,7 +14,7 @@ import type { LearningAssessment, Progress } from '@/lib/learning-progress';
 // Called with the fresh family view, before adding any derived assessment to it.
 // Keep raw problems, submission times, help and browsing history on this server.
 export async function parentAssessment(
-  studentId: string, actorId: string, progress: Progress, closing?:{date:string;phase:string},
+  studentId: string, actorId: string, progress: Progress, closing?:{date:string;phase:string}, staffClass?:string, simulation?:Progress,
 ): Promise<LearningAssessment | undefined> {
   if (process.env.CSAT_OJ_MASTERY_ENABLED !== 'true') return;
   try {
@@ -25,8 +25,13 @@ export async function parentAssessment(
       if (result.error) throw new OJError('link_unavailable', 403);
       const ctx = ojContext.parse(result.data);
       const access = ctx.access as { state?: string; student_id?: string } | null;
-      if (access?.state !== 'active' || access.student_id !== studentId) throw new OJError('link_unavailable', 403);
+      // Staff preview requires the authenticated class view and actor-scoped OJ grant.
+      if (staffClass ? ctx.mapping?.student_id!==studentId : (access?.state !== 'active' || access.student_id !== studentId)) throw new OJError('link_unavailable', 403);
       return ctx;
+    }
+    if(staffClass){
+      const check=await parent.rpc('learning_progress_view',{p_student:studentId,p_class:staffClass});
+      if(check.error||JSON.stringify(check.data)!==JSON.stringify(progress))return;
     }
     const before = await context(), mapping = before.mapping;
     if (!mapping || mapping.student_id !== studentId || mapping.instance_id !== ojConfig().instance) return;
@@ -34,7 +39,7 @@ export async function parentAssessment(
     const snapshot = JSON.stringify(progress);
     async function stillAuthorized() {
       const [current, after] = await Promise.all([
-        parent.rpc('learning_progress_view', { p_student: studentId, p_class: null }),
+        parent.rpc('learning_progress_view', { p_student: studentId, p_class: staffClass??null }),
         context(),
       ]);
       return !current.error && JSON.stringify(current.data) === snapshot && JSON.stringify(after) === JSON.stringify(before);
@@ -62,9 +67,11 @@ export async function parentAssessment(
       || (r.switched && Date.parse(r.switched) > cutoff))) return;
     if (!await stillAuthorized()) return;
 
-    const topics = buildTopicScores(data.problems, progress, today);
+    const base=staffClass&&simulation?simulation:progress;
+    const visible=staffClass?{...base,entries:base.entries.filter(e=>e.published)}:base;
+    const topics = buildTopicScores(data.problems, visible, today);
     const targets: Record<string, number> = {};
-    for (const topic of publishedTopics(progress)) {
+    for (const topic of publishedTopics(visible)) {
       targets[topic.ref] = Math.max(targets[topic.ref] ?? 0, topic.body.target);
     }
     const model = familyModel(data.model_v2,asOf,new Set(Object.keys(targets)),start);
@@ -90,7 +97,7 @@ export async function parentAssessment(
         const {localHistory}=await import('./assessment-history');
         const {evaluateShadow}=await import('./assessment-shadow');
         const history=await localHistory(root,[studentId,mapping.instance_id,mapping.profile_id,mapping.grant_id,mapping.grant_revision,mapping.revision],today);
-        next=evaluateShadow(data.model_v2,data.problems,data.openings??[],progress,targets,today,asOf,history.previous);
+        next=evaluateShadow(data.model_v2,data.problems,data.openings??[],visible,targets,today,asOf,history.previous);
         if(next){
           const selection=next.choices.length?await rankInsights(next.choices,undefined,store,true):ranked;
           shadow={...selection,topics:next.topics,reliable:true,history:!!history.previous,count:next.current.n,recent:next.recent};
@@ -102,18 +109,26 @@ export async function parentAssessment(
     if(shadow&&process.env.CSAT_COMPANION_DIR){
       try{
         const {familyUpdate}=await import('./companion-local');
-        const growth=await parent.rpc('parent_growth',{p_student:studentId});
-        update=await familyUpdate({periods:growth.error?undefined:growth.data,student:studentId,actor:actorId,mapping,progress,rows:data.problems,next,shadow,date:today,from,now:now.getTime(),phase:closing?.phase});
+        const growth=staffClass?{error:true,data:null}:await parent.rpc('parent_growth',{p_student:studentId});
+        update=await familyUpdate({periods:growth.error?undefined:growth.data,student:studentId,actor:actorId,mapping,progress:visible,rows:data.problems,next,shadow,date:today,from,now:now.getTime(),phase:closing?.phase});
       }catch{console.warn('Chưa đồng bộ đủ dữ liệu đồng hành. Tạm ẩn lời nhắc.')}
     }
     // A parent link, publication, tutor target or OJ connection can change while ranking.
     if (!await stillAuthorized()) return;
-    await save?.().catch(()=>console.warn('Chưa lưu được mốc năng lực thử nghiệm.'));
+    if(!staffClass)await save?.().catch(()=>console.warn('Chưa lưu được mốc năng lực thử nghiệm.'));
     if(update&&shadow){
-      await update.commit();
+      if(!staffClass)await update.commit();
       shadow={...shadow,topics:update.adjustedTopics,items:update.quick};
     }
-    return { items: ranked.items, source: ranked.source, asOf, topics, model, shadow,family:update?.view,exams:update?.exams,examRefs:update?.examRefs };
+    let peer:LearningAssessment['peer'];
+    if(process.env.CSAT_PEER_ENABLED==='true'&&!closing){
+      try{
+        const {contextualNotes}=await import('./small-cohorts');
+        const result=await parent.rpc('learning_context',{p_student:studentId,p_class:staffClass??null});
+        if(!result.error)peer=contextualNotes(result.data,data.problems,today);
+      }catch{/* Peer comparisons are optional. */}
+    }
+    return { peer,items: ranked.items, source: ranked.source, asOf, topics, model, shadow,family:update?.view,exams:update?.exams,examRefs:update?.examRefs };
   } catch {
     // Optional enrichment must never substitute old results or prevent the family page from loading.
     return;

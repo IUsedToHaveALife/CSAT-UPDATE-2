@@ -22,7 +22,7 @@ export function TutorLayoutClient({ children, user }: TutorLayoutClientProps) {
       <CsatNavbar variant="tutor" user={user} />
 
       {/* ─── Main content — offset for floating nav ─── */}
-      <main
+      <main className="tutor-content"
         style={{
           paddingTop: 92,
           paddingBottom: 40,
@@ -40,7 +40,7 @@ export function TutorLayoutClient({ children, user }: TutorLayoutClientProps) {
       {/* ── Responsive padding ── */}
       <style>{`
         @media (max-width: 760px) {
-          main { padding-top: 68px !important; padding-left: 12px !important; padding-right: 12px !important; }
+          main.tutor-content { padding-top: 118px !important; padding-left: 12px !important; padding-right: 12px !important; }
         }
       `}</style>
     </div>

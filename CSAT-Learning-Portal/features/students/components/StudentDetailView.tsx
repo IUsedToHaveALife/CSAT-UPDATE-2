@@ -50,7 +50,7 @@ function ContactDetail({ value, fallbackText }: { value: string | null; fallback
   );
 }
 
-export function StudentDetailView({ studentId, scope }: { studentId: string; scope: 'admin' | 'tutor' }) {
+export function StudentDetailView({ studentId, scope, fromClass }: { fromClass?: string; studentId: string; scope: 'admin' | 'tutor' }) {
   const router = useRouter();
   const { alert: showAlert, AlertDialog } = useAlert();
   const { confirm, ConfirmDialog } = useConfirm();
@@ -60,7 +60,7 @@ export function StudentDetailView({ studentId, scope }: { studentId: string; sco
   const [paying, setPaying] = useState(false);
   const paymentBusy = useRef(false);
   const request = useRef<AbortController | null>(null);
-  const back = scope === 'admin' ? '/admin/students' : '/tutor/classes';
+  const back = scope === 'admin' ? '/admin/students' : fromClass ? `/tutor/classes/${fromClass}?tab=students` : '/tutor/classes';
   const load = useCallback(async () => {
     request.current?.abort();
     const controller = new AbortController(); request.current = controller;

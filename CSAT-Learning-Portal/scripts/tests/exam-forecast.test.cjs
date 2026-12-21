@@ -62,3 +62,11 @@ test('Gemini sees aggregates only and cannot write arbitrary commentary or chang
  result='1';assert.equal((await coach(f,{})).ai,true);assert.equal(f.score,5);
  assert.equal((await coach(go({other:null}),{})).ai,false);
 });
+
+test('a new class target keeps the paper band and never borrows the higher probability',()=>{
+ const changed={entries:[topic('A03'),{...topic('A04'),body:{target:1200,taught:true}}]};
+ const run=map=>forecast(spec,goal,changed,topics,[],'2026-12-20',[],map).score;
+ assert.equal(run(new Map()),null);
+ assert.equal(run(new Map([['C:A04:800',.7]])),7);
+ assert.equal(run(new Map([['D:A04:800',.7]])),null);
+});

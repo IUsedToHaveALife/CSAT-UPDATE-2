@@ -1,3 +1,4 @@
+from portal_login import login, parent_page
 """Run after browser.py parent-correct on the synthetic loopback fixture."""
 from pathlib import Path
 import json
@@ -15,6 +16,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(channel='msedge')
     staff = b.new_page()
     parent = b.new_page(viewport=dict(width=1440, height=1320))
+    parent_page(parent)
     for page in (staff, parent):
         page.set_default_timeout(18000)
         page.route('**/*', lambda r: r.continue_() if r.request.url.startswith(('http://127.0.0.1:', 'file:')) else r.abort())

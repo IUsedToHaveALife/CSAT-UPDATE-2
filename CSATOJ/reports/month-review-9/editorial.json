@@ -1,0 +1,23 @@
+{
+  "decision": "Giữ Qwen3-4B cho gia sư",
+  "reason": "Bản 4B có trung vị 3,99 giây khi biên tập và tạo được 6 bản sửa qua kiểm tra tự động. Hai bản lớn hơn mất nhiều thời gian và thường trả nguyên văn hoặc bị từ chối khi rút gọn. Đây là đề xuất theo bộ mẫu trên máy này. Chưa có điểm độc lập từ gia sư.",
+  "findings": [
+    "Chọn cách luyện · Cả ba mô hình đều chọn được phương án hợp lệ trong 8 lượt. Có 2 tình huống chỉ có một phương án. Ở S09, bản 8B nhắc học bù dù gia sư đã nêu cụ thể việc con quên đặt tổng về 0.",
+    "Viết lại · Trong 6 tình huống, bản 8B thay đổi câu chữ 5 lần, bản 4B thay đổi 4 lần và bản 14B thay đổi 2 lần. Cần đọc lại để phát hiện các chi tiết tự thêm như “hỏi giáo viên” ở E04.",
+    "Rút gọn · Trong 3 ca thật sự cần mô hình, 4B tạo được 2 bản ngắn hơn ít nhất 20%. Cả 8B và 14B đều không có bản rút gọn nào được ứng dụng chấp nhận. Ba ca R01–R03 của bộ cũ đều do quy tắc xử lý.",
+    "Ưu tiên cải thiện · Khi bản viết lại giống hệt ghi chú, nên thông báo cho gia sư rằng chưa có thay đổi. Ở chế độ gợi ý, nên ưu tiên cách luyện sát lỗi đã quan sát nếu có nhiều phương án."
+  ],
+  "cases": {
+    "S03": "14B chọn cách lập bảng kiểm tra từng lượt lặp. Hai bản còn lại chọn gợi ý xem lại bài về nhà. Chưa có ghi chú xác nhận học sinh sai ở bước nào.",
+    "S05": "4B và 14B đề nghị kiểm tra vị trí đầu và cuối dãy. Hai vị trí này gắn trực tiếp với lỗi truy cập ngoài dãy.",
+    "S06": "14B gợi ý đánh dấu vị trí đầu và cuối trước khi nhờ gia sư. 4B và 8B đề nghị thử dãy một phần tử. Cả hai cách đều giữ chi tiết con cần gợi ý.",
+    "S09": "4B và 14B chọn ghi lại giá trị ban đầu. 8B chọn nội dung học bù, ít liên quan hơn đến lỗi gia sư đã nêu.",
+    "E01": "4B thêm chữ “chỉ” trước phần gợi ý của gia sư. Ghi chú chưa khẳng định đó là hỗ trợ duy nhất.",
+    "E02": "8B diễn đạt lại và giữ riêng số buổi, số bài nộp, số bài đúng. 4B và 14B giữ nguyên câu gốc.",
+    "E03": "Ghi chú ban đầu đã rõ. Trả nguyên văn bảo toàn ý nhưng chưa thực hiện được yêu cầu đổi cách diễn đạt.",
+    "E04": "8B thêm người được hỏi là giáo viên. Ghi chú chỉ nói con chủ động hỏi trên lớp. Bộ kiểm tra tự động chưa bắt được khác biệt này.",
+    "E06": "Bản 4B giữ số 0 và điều kiện cần nhắc nhưng lược bỏ bối cảnh trên lớp. Câu thứ hai thiếu chủ ngữ.",
+    "E07": "Cả ba lượt đều bị ứng dụng từ chối. Thông báo chỉ cho biết có khả năng đổi nghĩa, chưa chứng minh câu nào bị đổi.",
+    "E08": "Bản 4B giữ ý luyện tập tuần tới. Hai câu sau có thể thêm chủ ngữ “con” để lời nhận xét tự nhiên hơn."
+  }
+}

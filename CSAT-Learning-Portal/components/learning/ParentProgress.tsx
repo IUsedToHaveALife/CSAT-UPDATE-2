@@ -1,6 +1,6 @@
 import { ChevronDown, Sparkles } from 'lucide-react';
 import { getVietnamDate } from '@/lib/calendar';
-import { levels,marks,difficulties,type LearningAssessment,type Assessment,type Topic,type Suggestion,subjects,type ExamEntry,type ProgressEntry } from '@/lib/learning-progress';
+import { targetLabels,levels,marks,difficulties,type LearningAssessment,type Assessment,type Topic,type Suggestion,subjects,type ExamEntry,type ProgressEntry } from '@/lib/learning-progress';
 
 export function ExamSummary({entry}:{entry:ExamEntry}){
  const {body,history}=entry;
@@ -101,6 +101,31 @@ const sources={gemini:'AI chọn nhận xét',sample:'AI chọn sẵn · Hồ s�
 export function insightTitle(item:LearningAssessment['items'][number]){
  return item.title;
 }
+export function PeerInsight({peer}:{peer:NonNullable<LearningAssessment['peer']>}){
+ const duration=peer.months===0?'dưới 1 tháng':peer.months+' tháng';
+ const sources={1:'Nhóm cùng khối',2:'Nhóm mở rộng',3:'Lộ trình tham khảo',4:'Tiến bộ cá nhân'};
+ const first=peer.notes[0];
+ return <details className="mt-4 border-t pt-3 text-sm" data-peer data-tier={first.tier}>
+  <summary className="flex cursor-pointer list-none items-start justify-between gap-3">
+   <span className="min-w-0">
+    <span className="block font-semibold text-primary">{peer.grade?
+     (first.tier===1?'Cùng khối ':'Khối ')+peer.grade+' · Học lập trình '+duration:'Tiến bộ cá nhân'}</span>
+    <span className="mt-2 flex flex-wrap gap-2">
+     {peer.notes.map(note=><span key={note.tier} data-note={note.tier} className="rounded-lg bg-primary/5 px-2.5 py-1.5 font-semibold">{note.title}</span>)}
+    </span>
+   </span>
+   <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-primary">
+    <span className="show-detail">Chi tiết</span><span className="hide-detail">Thu gọn</span><ChevronDown size={16} aria-hidden/>
+   </span>
+  </summary>
+  <div className="mt-3 space-y-2 leading-relaxed">
+   {[...peer.notes,...(peer.extra?[peer.extra]:[])].map(note=><p key={note.tier}>
+    <strong>{sources[note.tier]} · </strong>
+    {note.tier<3&&process.env.NEXT_PUBLIC_CSAT_LOCAL_LESSONS==='1'?'Nhóm đối chiếu mô phỏng. ':''}{note.detail}
+   </p>)}
+  </div>
+ </details>;
+}
 export function ParentInsights({assessment}:{assessment?:LearningAssessment}){
  const recent=assessment?.family?.growth.raw[1];
  return <section id="insights" className="parent-card">
@@ -123,6 +148,7 @@ export function ParentInsights({assessment}:{assessment?:LearningAssessment}){
       </details>
     </article>)}
   </div>:<p className="text-sm mt-3">Chưa có đủ dữ liệu làm bài trên CSATOJ để nhận xét.</p>}
+  {assessment?.peer&&<PeerInsight peer={assessment.peer}/>}
  </section>;
 }
 
@@ -132,16 +158,21 @@ export function topicName(ref:string){
 type TopicRow={topic:Topic; review?:Assessment; stats?:Suggestion; level:keyof typeof labels};
 function TopicItem({row}:{row:TopicRow}){
  const {topic,review,stats,level}=row;
+ const raised=topic.raised;
+ const moving=raised&&!review?.body.level&&level==='growing'&&
+   ['solid','master'].includes(raised.achievement??'')&&Date.parse(getVietnamDate())-Date.parse(raised.date)<28*86400000;
  const adjusted=!!review?.body.level&&!!stats?.level&&stats.level!==review.body.level;
  return <details className="topic-item">
   <summary>
    <strong>{topicName(topic.ref)}</strong>
-   <span className={'topic-badge level-'+level}>{labels[level]}{!review?.body.level&&(stats?.needsTarget?' · Cần thêm bài ở mức mục tiêu':
+   <span className={'topic-badge level-'+level}>{moving?'Đang chinh phục mức mới':labels[level]}{!moving&&!review?.body.level&&(stats?.needsTarget?' · Cần thêm bài ở mức mục tiêu':
       stats?.signal==='strong'&&(level==='solid'||level==='master')?' · Điểm mạnh':
       stats?.signal==='weak'&&(level==='help'||level==='growing')?' · Cần ưu tiên':null)}</span>
    <ChevronDown size={15} aria-hidden/>
   </summary>
   <div className="topic-evidence">
+   {raised&&<p>{raised.achievement==='solid'||raised.achievement==='master'?
+     'Con đã đạt mức '+targetLabels[raised.from]+'. ':''}Lớp chuyển từ mức {targetLabels[raised.from]} lên {targetLabels[topic.body.target]} từ tuần sau ngày {raised.date.split('-').reverse().join('/')}.</p>}
    {review?<><strong>{adjusted?'Gia sư điều chỉnh':'Gia sư nhận xét'}</strong>
     {review.body.mark!=null&&<p>{marks[review.body.mark]} ({review.body.mark}/100)</p>}
     <p>{review.body.reason}</p>
@@ -149,7 +180,7 @@ function TopicItem({row}:{row:TopicRow}){
    </>:<p>{guides[level]}</p>}
    {topic.body.taught&&<p>{stats?.count?
     <>Đúng {stats.solved}/{stats.count} bài{stats.advanced>0&&<> · Đúng {stats.passed}/{stats.advanced} bài nâng cao</>}</>:
-    'Chưa có kết quả bài luyện'} · Độ khó mục tiêu {topic.body.target}</p>}
+    'Chưa có kết quả bài luyện'} · Mục tiêu {targetLabels[topic.body.target]}</p>}
   </div>
  </details>;
 }

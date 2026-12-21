@@ -1,4 +1,5 @@
 'use client';
+import { TutorFinanceHeader } from '@/components/layout/TutorFinanceHeader';
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -134,19 +135,24 @@ export default function TutorSalaryPage() {
   }
 
   if (!tutorInfo && !loading) {
-    return <div className="p-8 text-red-500">Không tìm thấy thông tin gia sư. Vui lòng liên hệ admin.</div>;
+    return <div className="space-y-6">
+      <TutorFinanceHeader active="salary" />
+      <p role="alert" className="text-destructive">{loadError || 'Không tìm thấy thông tin gia sư. Vui lòng liên hệ admin.'}</p>
+    </div>;
   }
 
   return (
     <div className="space-y-6">
+      <TutorFinanceHeader active="salary" />
       {loadError&&<p role="alert" className="text-destructive">{loadError}</p>}
       {/* ── Header ── */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight text-foreground">Bảng Lương Của Tôi</h2>
+          <h2 className="text-xl font-bold tracking-tight text-foreground">Bảng lương của tôi</h2>
           <p className="text-muted-foreground text-sm mt-1">{tutorInfo?.name}</p>
         </div>
         <Combobox
+          triggerClassName="min-h-11 sm:w-64"
           options={periods.map(p => ({ value: p, label: p }))}
           value={selectedPeriod}
           onValueChange={v => v && setSelectedPeriod(v)}

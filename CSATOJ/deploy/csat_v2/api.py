@@ -11,6 +11,8 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 
+from .catalog import catalog
+from .access import issue, manage_access
 from .contests import listing, results
 from .evidence import mastery, practice, stamp, summary
 from .models import Exchange, Grant
@@ -58,7 +60,7 @@ def authorized(revisions):
         profile_id__in=revisions, active=True, profile__user__is_active=True
     )
     actual = {g.profile_id: g for g in grants}
-    if len(actual) != len(revisions):
+    if len(actual) != len(revisions) or any(issue(g.profile, 'student') for g in grants):
         raise PermissionError
     if any(actual[k].revision != v for k, v in revisions.items()):
         return None
@@ -79,17 +81,23 @@ def api(request, profile_id=None, action='summary', key=None, request_id=None):
         or not secrets.compare_digest(request.headers.get('X-CSAT-Portal-Key', '').encode(), secret.encode())
     ):
         return error('source_mismatch')
-    post = action in ('practice', 'class-results', 'exchange')
+    post = action in ('practice', 'class-results', 'exchange', 'access', 'catalog')
     if request.method != ('POST' if post else 'GET'):
         return error('invalid_method', 405)
-    if post and (request.content_type != 'application/json' or len(request.body) > 16384):
+    if post and (request.content_type != 'application/json' or len(request.body) > (1048576 if action in ('access','catalog') else 16384)):
         return error('invalid_input', 422)
     now = timezone.now()
     try:
         data = json.loads(request.body) if post else request.GET
         if post and not isinstance(data, dict):
             raise ValueError
-        if manage:
+        if action == 'catalog':
+            result = catalog(data, now)
+        elif action == 'access':
+            result = manage_access(data, now)
+            if result is None:
+                return error('revision_conflict', 409)
+        elif manage:
             with transaction.atomic():
                 result = receipt(request_id, data, now)
             if isinstance(result, JsonResponse):
@@ -139,6 +147,8 @@ def api(request, profile_id=None, action='summary', key=None, request_id=None):
             dict(api_version='csat-portal-v2', instance_id=cfg['instance'], as_of=stamp(now), data=result)
         )
     except PermissionError:
+        if action == 'catalog':
+            return error('catalog_denied')
         if action == 'class-results':
             return error('invalid_roster', 403)
         return error('grant_revoked')

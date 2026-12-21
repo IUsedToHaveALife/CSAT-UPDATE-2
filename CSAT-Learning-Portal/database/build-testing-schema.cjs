@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 // Only the fresh-install chain belongs here. Migration 28 is the retired OJ adapter.
-const latest = 61;
+const latest = 67;
 function buildTestingSchema() {
   const dir = path.join(__dirname, 'migrations');
   const migrations = new Map();

@@ -26,6 +26,12 @@ edits = [
         False,
     ),
 ]
+# Native VNOJ auto-assigns an unrelated global group on every organization edit.
+# Managed organizations require an independent, explicit teacher approval.
+edits.append(('judge/utils/organization.py', '    org = form.save()',
+              '\n    from csat_v2.models import AccessLedger\n'
+              '    ledger = AccessLedger.objects.filter(pk=1).first()\n'
+              '    if ledger and org.pk in ledger.organizations:\n        return org\n', False))
 for name, marker, snippet, before in edits:
     path = Path(name)
     text = path.read_text(encoding='utf-8')
