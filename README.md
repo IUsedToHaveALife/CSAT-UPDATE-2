@@ -1,8 +1,53 @@
 # CSAT UPDATE 2
 
-Bản nâng cấp từ [CSAT Learning Portal](https://github.com/thiennhan13/CSAT-Learning-Portal).
+Bản nâng cấp [CSAT Learning Portal](https://github.com/thiennhan13/CSAT-Learning-Portal/tree/73e4908) kết nối kết quả làm bài trên CSATOJ với buổi học, nhận xét của gia sư và hồ sơ phụ huynh.
 
-- [Portal](CSAT-Learning-Portal/README.md) gồm ứng dụng, migration và kiểm thử. Chạy các lệnh npm trong thư mục CSAT-Learning-Portal.
-- [CSATOJ v2](CSATOJ/deploy/csat_v2/README.md) gồm phần mở rộng Django và công cụ thử nghiệm. Chạy từ thư mục CSATOJ. Cần có mã nguồn site-vnoj và môi trường OJ riêng. Điều chỉnh đường dẫn Site và Runtime trong lệnh khởi động theo máy.
+**121 tệp Portal mới · 78 tệp sửa · 61 tệp mở rộng CSATOJ**  
+[Đối chiếu đủ 260 tệp](CHANGES.md) · [Công thức v2](CSAT-Learning-Portal/docs/MODEL_V2.md) · [Hướng dẫn Portal](CSAT-Learning-Portal/README.md)
 
-Giữ hai thư mục cạnh nhau để bộ kiểm thử tìm đúng Portal. Kho không kèm cơ sở dữ liệu thực, cấu hình bí mật hoặc máy ảo.
+## Có gì mới so với bản gốc?
+
+### 👪 Phụ huynh
+
+| Khu vực | Thay đổi |
+|---|---|
+| Gia đình | Xem nhiều con đã liên kết, chuyển hồ sơ, theo dõi lịch chung, nhận xét mới và buổi vắng. Đánh dấu đã xem. |
+| Đánh giá nhanh | Hiện tối đa 3 nhận xét, bấm **Chi tiết** để xem lý do. Lọc nhãn trùng ý hoặc mâu thuẫn. |
+| Đồng hành cùng con | Gợi ý việc gia đình có thể làm. Phân biệt bài chưa nộp, chờ chấm, cần sửa, đã hoàn thành và nộp bù. |
+| Kiến thức | Thay lộ trình bằng danh sách chủ đề và mức độ nắm vững. Đặt nhận xét gia sư ngay bên dưới. |
+| Buổi học | Chọn tháng đã học bằng tiếng Việt. Xem bài trên lớp, bài về nhà, thứ hạng và nhận xét từng cuộc thi do gia sư liên kết. Mục **Khác** nằm riêng. |
+| Tiến bộ | So sánh cùng kỳ theo tháng về chuyên cần, học bù, kiến thức, ngày luyện và bài tập đã đến hạn. |
+| Thi chuyên Tin và HSG tỉnh | Theo dõi từng mục tiêu, điểm từng phần, thi thử, dự báo theo tuần, khoảng cách tới mốc và phần cần ôn. |
+| Học phí | Xem chi tiết theo con, từng buổi, khoản tạm tính và khoản đã chốt. |
+
+Hồ sơ gọn hơn nhờ bỏ các khối kết quả OJ tổng hợp, biểu đồ nhịp luyện tập và thống kê 14 ngày. Công thức và đồng hồ chạy ngầm.
+
+### 👩‍🏫 Gia sư và quản trị viên
+
+| Khu vực | Thay đổi |
+|---|---|
+| Lịch lớp | Đổi giờ và nội dung dự kiến cho nhiều buổi chưa học. Kiểm tra xung đột trước khi lưu. |
+| Cuộc thi | Gắn nhiều cuộc thi theo nhóm, tách cuộc thi chung của lớp khỏi buổi học. Xem bảng điểm, thứ hạng và kết quả sau khi chấm lại. |
+| [Nhận xét](CSAT-Learning-Portal/docs/REVIEW_PERIODS.md) | Viết theo buổi, ngày, tuần hoặc tháng. Gợi ý từ giáo trình và bài làm, hỗ trợ Gemini khi cấu hình. Gia sư duyệt trước khi gửi. |
+| Kiến thức và thi thử | Đặt mức mục tiêu, xác nhận mức kiến thức, chọn đề từ thư viện, nhập kết quả từng phần và xem gợi ý dạy học. |
+| Bài tập và thẻ | Trong bản thử, gia sư đổi hạn, miễn bài, chọn bài tự chọn, xác nhận học bù, ghim hoặc ẩn nhận xét kèm lý do. |
+| Tài khoản | Quản lý liên kết nhiều con, chuyển hoặc gỡ liên kết, kiểm tra quyền xem theo từng học sinh. |
+| [Học phí và thù lao](CSAT-Learning-Portal/docs/BILLING_LOGIC.md) | Buổi mới tính phí khi có mặt hoặc vắng không phép. Buổi cũ và buổi nhập hồi tố giữ quy tắc cũ. Bổ sung đối soát, đính chính và sổ thù lao theo ngày thực chi. |
+
+### ⚙️ CSATOJ và đánh giá tự động
+
+- **API v2** đồng bộ bài nộp, kết quả chấm, lịch sử cuộc thi và dữ liệu luyện tập theo quyền liên kết. Đồng hồ ẩn ghi thời gian làm bài để đánh giá tốc độ khi đủ dữ liệu.
+- **Đánh giá song song** so sánh quy tắc cũ với mô hình v2 theo độ khó, độ chính xác, mức hỗ trợ và thời gian. AI có thể chọn trong các nhận xét đủ điều kiện.
+- **Thẻ nhận xét** có [66 thẻ đồng hành](CSAT-Learning-Portal/lib/companion-cards.json) và [73 quy tắc cuộc thi](CSAT-Learning-Portal/lib/contest-feedback.ts). Bản thử chốt nhận xét lúc 22 giờ và đối soát lúc 0 giờ 15 theo giờ Việt Nam.
+- **Dữ liệu và kiểm thử** bổ sung [16 migration từ 46 đến 61](CSAT-Learning-Portal/database/migrations), kiểm thử phân quyền, công thức, giao diện và luồng gia sư → phụ huynh.
+
+## Chạy thử
+
+| Thư mục | Cách dùng |
+|---|---|
+| [CSAT-Learning-Portal](CSAT-Learning-Portal/README.md) | Chạy lệnh npm tại đây với Node.js 24. Xem [hướng dẫn cơ sở dữ liệu](CSAT-Learning-Portal/database/README.md). |
+| [CSATOJ](CSATOJ/deploy/csat_v2/README.md) | Phần mở rộng Django và bộ thử nghiệm. Cần site-vnoj, MariaDB và môi trường OJ riêng. Chạy từ thư mục CSATOJ, điều chỉnh đường dẫn Site và Runtime theo máy. |
+
+Giữ hai thư mục cạnh nhau. Các chức năng thử nghiệm cần dịch vụ local và dữ liệu mẫu. Kho không kèm máy ảo, dữ liệu thật hay khóa truy cập. Dự báo thi chỉ mang tính tham khảo.
+
+[Giấy phép sử dụng nội bộ CSAT](CSAT-Learning-Portal/LICENSE.md)
