@@ -1,0 +1,530 @@
+[
+ [
+  "Bài tập về nhà",
+  "Nhắc việc",
+  "Hạn",
+  "Còn bài chưa nộp trước hạn",
+  "Còn từ 1 bài bắt buộc chưa có lượt nộp, hạn còn trên 0 đến 24 giờ.",
+  "Anh/chị cùng con xem danh sách bài còn thiếu và chọn một bài để bắt đầu trước hạn nhé."
+ ],
+ [
+  "Bài tập về nhà",
+  "Nhắc việc",
+  "Hạn",
+  "Con còn bài chưa nộp sau hạn",
+  "Quá hạn từ 12 giờ đến 7 ngày, còn bài chưa nộp và vẫn được nộp bù.",
+  "Anh/chị nhắc con nộp bù bài còn thiếu trước buổi tới. Nếu con chưa hiểu đề, hãy giúp con ghi câu hỏi cho gia sư."
+ ],
+ [
+  "Bài tập về nhà",
+  "Gỡ vướng",
+  "Có sẵn",
+  "Con đã nộp đủ bài, còn bài cần sửa",
+  "Tất cả bài bắt buộc đã nộp, chấm xong, còn bài cần sửa. Không quá 7 ngày sau hạn.",
+  "Con đã thử hết bài rồi. Anh/chị có thể hỏi “Bài nào con muốn sửa trước?” và để con tự chọn."
+ ],
+ [
+  "Bài tập về nhà",
+  "Động viên",
+  "Hạn",
+  "Con hoàn thành đủ bài đúng hạn",
+  "Có ít nhất 3 bài bắt buộc, đúng hết đúng hạn trong 48 giờ qua.",
+  "Anh/chị hãy khen con đã thu xếp thời gian để hoàn thành cả đợt bài đúng hạn."
+ ],
+ [
+  "Bài tập về nhà",
+  "Động viên",
+  "Hạn",
+  "Con đã làm bù đủ bài còn thiếu",
+  "Đợt bài đã quá hạn, trong 24 giờ qua con vừa hoàn thành bài bắt buộc cuối cùng.",
+  "Anh/chị ghi nhận việc con đã quay lại làm cho xong. Cùng con chọn cách để lần tới đỡ phải làm bù."
+ ],
+ [
+  "Bài tập về nhà",
+  "Nhắc việc",
+  "Hạn",
+  "Con thường nộp bài lần đầu sát hạn",
+  "Trong 3 đợt gần nhất có ít nhất 2 đợt nộp lần đầu trong 6 giờ cuối, mỗi đợt được giao trước ít nhất 48 giờ.",
+  "Anh/chị cùng con chọn một ngày mở đề sớm để nếu gặp bài khó, con vẫn kịp hỏi gia sư."
+ ],
+ [
+  "Theo kịp lớp",
+  "Trao đổi",
+  "Gia sư",
+  "Con cần ôn phần nền trước khi lớp học tiếp",
+  "Gia sư xác nhận cần ôn chủ đề ở mức Cần hỗ trợ hoặc Đang củng cố trước buổi tới trong 48 giờ.",
+  "Để con theo kịp bài mới, anh/chị nhờ gia sư chọn một bài nền tảng cho con ôn trước buổi tới nhé."
+ ],
+ [
+  "Theo kịp lớp",
+  "Gỡ vướng",
+  "Gia sư",
+  "Con cần học bù một phần của buổi đã nghỉ",
+  "Gia sư đánh dấu nội dung học bù chưa hoàn tất cho một buổi vắng cụ thể.",
+  "Anh/chị giúp con tìm lại tài liệu buổi đã nghỉ và hẹn lúc con có thể hỏi lại gia sư."
+ ],
+ [
+  "Theo kịp lớp",
+  "Động viên",
+  "Gia sư",
+  "Con đã theo kịp phần bài cần học bù",
+  "Gia sư xác nhận đã hoàn thành phần học bù của buổi nghỉ.",
+  "Anh/chị có thể khen con đã kiên trì học bù và hỏi phần nào bây giờ con thấy dễ hiểu hơn."
+ ],
+ [
+  "Theo kịp lớp",
+  "Nhắc việc",
+  "Gia sư",
+  "Buổi tới lớp sẽ dùng lại kiến thức con đang củng cố",
+  "Gia sư xác nhận cần dùng lại chủ đề đang củng cố trong buổi tới trong 48 giờ.",
+  "Anh/chị nhắc con mở lại một ví dụ cũ và thử nói cách làm trước buổi học."
+ ],
+ [
+  "Theo kịp lớp",
+  "Trao đổi",
+  "Gia sư",
+  "Con cần thêm ví dụ ở phần vừa học",
+  "Gia sư xác nhận đã chọn ví dụ để ôn chủ đề này.",
+  "Anh/chị nhờ con mang ví dụ này tới buổi sau và chỉ cho gia sư bước con còn vướng."
+ ],
+ [
+  "Theo kịp lớp",
+  "Động viên",
+  "Lịch sử",
+  "Con đã đạt mục tiêu ở phần từng cần hỗ trợ",
+  "Cùng phiên bản và mục tiêu, từ Cần hỗ trợ sang Đã vững hoặc Thành thạo, có bài luyện gần đây.",
+  "Anh/chị nhắc lại một bài trước đây con thấy khó rồi hỏi “Điều gì đã giúp con làm được rồi?”"
+ ],
+ [
+  "Nhịp luyện tập",
+  "Nhắc việc",
+  "Có sẵn",
+  "Con tập trung làm nhiều bài trong ít ngày",
+  "Ít nhất 8 bài trong tối đa 2 ngày của 28 ngày gần nhất, không có lịch thi tập trung được xác nhận.",
+  "Anh/chị cùng con chia số bài còn lại thành hai buổi ngắn, để con tự chọn ngày phù hợp."
+ ],
+ [
+  "Nhịp luyện tập",
+  "Động viên",
+  "Có sẵn",
+  "Con duy trì luyện tập đều đặn",
+  "Luyện ít nhất 12 ngày, trải trên ít nhất 3 trong 4 tuần gần nhất.",
+  "Anh/chị hỏi con khung giờ nào giúp con giữ được thói quen này và dành lại khung giờ đó cho tuần tới."
+ ],
+ [
+  "Nhịp luyện tập",
+  "Nhắc việc",
+  "Hạn",
+  "Tuần này con chưa nộp bài mới",
+  "7 ngày không có lượt nộp, trước đó luyện ít nhất 4 ngày trong 14 ngày, còn bài đang được giao và không nghỉ theo lịch.",
+  "Anh/chị hỏi xem tuần này con có vướng lịch gì không rồi cùng con chọn một bài ngắn để bắt đầu lại."
+ ],
+ [
+  "Nhịp luyện tập",
+  "Động viên",
+  "Có sẵn",
+  "Con đã trở lại luyện bài sau một quãng nghỉ",
+  "Có ít nhất 7 ngày liền không nộp bài, sau đó có bài ở 2 ngày trong tuần này.",
+  "Anh/chị ghi nhận việc con đã quay lại và để con chọn mục tiêu nhỏ cho lần luyện tiếp theo."
+ ],
+ [
+  "Nhịp luyện tập",
+  "Động viên",
+  "Có sẵn",
+  "Con luyện thêm ngoài giờ học",
+  "Có ít nhất 3 ngày tự luyện trong tuần, loại giờ học, bài giao và bài chưa phân loại.",
+  "Anh/chị hỏi “Tuần này con tự tìm được bài nào thú vị nhất?” để con chia sẻ điều con thích."
+ ],
+ [
+  "Nhịp luyện tập",
+  "Gỡ vướng",
+  "Lịch sử",
+  "Con làm nhiều bài hơn nhưng số bài giải trọn vẹn chưa tăng",
+  "Hai kỳ 28 ngày cùng độ khó, mỗi kỳ ít nhất 10 bài, lượng bài tăng ít nhất 50% nhưng số bài đúng không tăng.",
+  "Anh/chị giúp con dành một buổi sửa bài cũ trước khi chọn thêm đề mới."
+ ],
+ [
+  "Thời gian làm bài",
+  "Động viên",
+  "Đồng hồ",
+  "Con tự giải nhanh hơn mà vẫn giữ độ chính xác",
+  "Trung vị thời gian giảm từ 20%, tỉ lệ đúng giảm không quá 3 điểm phần trăm so với kỳ trước.",
+  "Anh/chị hỏi con đã tìm ra cách nào gọn hơn và khuyến khích con chia sẻ cách đó."
+ ],
+ [
+  "Thời gian làm bài",
+  "Gỡ vướng",
+  "Đồng hồ",
+  "Con giải nhanh hơn nhưng cần kiểm tra lại kết quả",
+  "Trung vị giảm từ 20%, tỉ lệ đúng giảm từ 10 điểm phần trăm ở cùng nhóm bài.",
+  "Anh/chị gợi ý con tự nghĩ một ví dụ để kiểm tra đáp án trước khi nộp."
+ ],
+ [
+  "Thời gian làm bài",
+  "Động viên",
+  "Đồng hồ",
+  "Con dành thêm thời gian và giải đúng nhiều hơn",
+  "Trung vị tăng từ 20%, tỉ lệ đúng tăng ít nhất 10 điểm phần trăm.",
+  "Anh/chị ghi nhận việc con giải đúng nhiều hơn và hỏi “Lần này con đã làm khác ở bước nào?”"
+ ],
+ [
+  "Thời gian làm bài",
+  "Gỡ vướng",
+  "Đồng hồ",
+  "Con cần nhiều thời gian hơn ở dạng bài quen thuộc",
+  "Trung vị tăng từ 30%, tỉ lệ đúng không tăng, cùng chủ đề đã học và cùng độ khó.",
+  "Anh/chị hỏi con mất nhiều thời gian nhất ở khâu đọc đề, tìm cách giải hay sửa lỗi."
+ ],
+ [
+  "Thời gian làm bài",
+  "Động viên",
+  "Đồng hồ",
+  "Con tự giải được những bài cần nhiều thời gian",
+  "Trong 28 ngày, ít nhất 3 bài tự giải đúng có thời gian từ 1,5 lần trung vị của chính con ở nhóm tương đương kỳ trước.",
+  "Anh/chị hãy khen con đã theo đuổi bài đến cùng và hỏi lúc nào con tìm ra ý tưởng."
+ ],
+ [
+  "Thời gian làm bài",
+  "Trao đổi",
+  "Đồng hồ",
+  "Con thường chuyển sang bài vừa sức hơn khi gặp bài khó",
+  "Giữ điều kiện chuyển bài của v2. Tối thiểu 5 bài khó đã mở, ít nhất 60% chuyển trong dưới 5 phút và chưa quay lại sau 7 ngày.",
+  "Anh/chị cùng con chọn một bài đã gác lại và nhờ gia sư gợi ý bước đầu tiên."
+ ],
+ [
+  "Sửa lỗi và thử lại",
+  "Động viên",
+  "Có sẵn",
+  "Con kiên trì sửa bài đến khi giải đúng",
+  "Ít nhất 3 bài đạt trọn điểm sau từ 2 lần nộp sai mỗi bài trong 28 ngày.",
+  "Anh/chị có thể nói “Ba mẹ thấy con đã thử lại nhiều lần. Con tìm ra lỗi bằng cách nào vậy?”"
+ ],
+ [
+  "Sửa lỗi và thử lại",
+  "Động viên",
+  "Có sẵn",
+  "Con đã quay lại giải được bài từng bỏ dở",
+  "Có ít nhất 3 bài được làm lại ở lượt quay về và sau đó đạt trọn điểm.",
+  "Anh/chị khuyến khích con kể lại vì sao lần quay lại này con giải được."
+ ],
+ [
+  "Sửa lỗi và thử lại",
+  "Gỡ vướng",
+  "Có sẵn",
+  "Con có vài bài đã thử nhiều lần nhưng chưa giải trọn vẹn",
+  "Ít nhất 2 bài trong 7 ngày có từ 3 lượt sai chính thức mỗi bài, hiện chưa đúng, không chờ chấm.",
+  "Anh/chị giúp con chọn một bài, ghi lại điều con đã thử và đem câu hỏi đó đến buổi học."
+ ],
+ [
+  "Sửa lỗi và thử lại",
+  "Gỡ vướng",
+  "Có sẵn",
+  "Con đã làm được một phần của nhiều bài",
+  "Trong 7 ngày có ít nhất 3 bài có điểm cao nhất trên 0 nhưng chưa trọn điểm, đề có chấm từng phần.",
+  "Anh/chị hỏi “Phần nào con đã làm được rồi?” rồi để con chọn một trường hợp còn thiếu để thử tiếp."
+ ],
+ [
+  "Sửa lỗi và thử lại",
+  "Động viên",
+  "Có sẵn",
+  "Con thường giải đúng ngay lần nộp đầu",
+  "Ít nhất 5 bài đúng ngay lần đầu và chiếm từ 80% số bài thử trong kỳ 28 ngày.",
+  "Anh/chị khuyến khích con chia sẻ cách con kiểm tra bài trước lần nộp đầu tiên."
+ ],
+ [
+  "Sửa lỗi và thử lại",
+  "Gỡ vướng",
+  "Có sẵn",
+  "Con có nhiều lượt nộp gần nhau với cùng kết quả",
+  "Trong 7 ngày có ít nhất 3 bài, mỗi bài từ 2 cặp lượt nộp sai liên tiếp cùng kết quả cách nhau dưới 60 giây. Loại nộp trùng và lỗi hệ thống.",
+  "Anh/chị gợi ý con dừng lại sau một lần sai và ghi ra một điều muốn kiểm tra ở lần tới."
+ ],
+ [
+  "Tự lập và trợ giúp",
+  "Động viên",
+  "Có sẵn",
+  "Con thường tự tìm được cách giải",
+  "Có ít nhất 5 bài đúng được khai tự giải, chiếm từ 80% bài đúng trong 28 ngày.",
+  "Anh/chị hãy động viên con phát huy cách tự tìm lời giải và chọn một bài con thích để giải thích cho cả nhà."
+ ],
+ [
+  "Tự lập và trợ giúp",
+  "Gỡ vướng",
+  "Có sẵn",
+  "Con giải được nhiều bài sau một gợi ý",
+  "Ít nhất 4 bài đúng có khai dùng gợi ý, chiếm trên một nửa số bài đúng.",
+  "Anh/chị hỏi “Gợi ý nào đã giúp con nghĩ ra bước tiếp theo?” rồi mời con tự làm lại bước đó."
+ ],
+ [
+  "Tự lập và trợ giúp",
+  "Nhắc việc",
+  "Có sẵn",
+  "Con có thể thử lại một bài từng xem lời giải",
+  "Ít nhất 3 bài đúng được khai xem lời giải, chiếm trên một nửa số bài đúng.",
+  "Anh/chị để con chọn một bài đã xem lời giải và hôm sau thử làm lại khi đã gấp tài liệu."
+ ],
+ [
+  "Tự lập và trợ giúp",
+  "Trao đổi",
+  "Có sẵn",
+  "Con đã giải được nhiều bài với sự hỗ trợ của gia sư",
+  "Ít nhất 3 bài đúng có khai nhờ gia sư, chiếm trên một nửa số bài đúng. Chỉ kết luận có trợ giúp.",
+  "Anh/chị hỏi gia sư phần nào con đã có thể tự làm để lần tới con thử trước."
+ ],
+ [
+  "Tự lập và trợ giúp",
+  "Động viên",
+  "Lịch sử",
+  "Con đang tự giải được nhiều bài hơn",
+  "Hai kỳ cùng chủ đề và độ khó, mỗi kỳ có ít nhất 8 bài đúng, tỉ lệ khai báo từ 80%, tỉ lệ tự giải tăng từ 20 điểm phần trăm.",
+  "Anh/chị ghi nhận một việc trước đây con cần giúp mà nay con đã tự làm được."
+ ],
+ [
+  "Tự lập và trợ giúp",
+  "Động viên",
+  "Lịch sử",
+  "Con đã tự làm được bài cùng dạng sau khi được hướng dẫn",
+  "Trong 14 ngày có ít nhất 2 cặp bài khác nhau cùng chủ đề và mức, lần đầu cần hỗ trợ, lần sau tự giải đúng.",
+  "Anh/chị hỏi con đã áp dụng ý tưởng nào từ bài được hướng dẫn sang bài mới."
+ ],
+ [
+  "Năng lực theo v2",
+  "Động viên",
+  "Lịch sử",
+  "Con có tiến bộ rõ rệt sau bốn tuần",
+  "Hai mốc v2 đáng tin cậy cách đúng 28 ngày, cận dưới hiện tại cao hơn cận trên cũ của khoảng 95%.",
+  "Anh/chị hãy khen sự tiến bộ của con và hỏi cách học nào con muốn tiếp tục duy trì."
+ ],
+ [
+  "Năng lực theo v2",
+  "Động viên",
+  "Lịch sử",
+  "Kết quả của con đang có chiều hướng tốt lên",
+  "Năng lực tăng ít nhất 0,2 sau 28 ngày, cả hai mốc đủ tin cậy, chưa đạt điều kiện tiến bộ rõ.",
+  "Anh/chị ghi nhận những bước con đã làm tốt hơn và cùng con giữ nhịp thêm một tuần."
+ ],
+ [
+  "Năng lực theo v2",
+  "Gỡ vướng",
+  "Lịch sử",
+  "Gần đây con gặp khó khăn hơn khi làm bài",
+  "Năng lực giảm từ 0,2 sau 28 ngày và điểm trung bình thấp hơn dự kiến, hai mốc đủ tin cậy.",
+  "Anh/chị hỏi con phần nào mới trở nên khó hơn và cùng con chọn một ví dụ để hỏi gia sư."
+ ],
+ [
+  "Năng lực theo v2",
+  "Động viên",
+  "V2",
+  "Con đạt điểm cao hơn dự kiến ở nhóm bài khó",
+  "Ít nhất 5 bài có mức dự kiến ≤40%, chênh lệch trung bình của nhóm từ +20 điểm phần trăm.",
+  "Anh/chị cho con chọn một bài khó mà con tự hào nhất và kể cách con đã vượt qua."
+ ],
+ [
+  "Năng lực theo v2",
+  "Gỡ vướng",
+  "V2",
+  "Con còn vướng ở một số bài vừa sức",
+  "Ít nhất 5 bài có mức dự kiến ≥75%, chênh lệch trung bình của nhóm không quá −20 điểm phần trăm.",
+  "Anh/chị cùng con xem lại một bài quen thuộc và hỏi bước nào khiến kết quả khác điều con dự tính."
+ ],
+ [
+  "Năng lực theo v2",
+  "Động viên",
+  "V2",
+  "Con có thể thử thêm một bài có độ khó cao hơn",
+  "Ít nhất 80% bài có mức dự kiến từ 80%, nhóm này đúng ít nhất 90%, không có thẻ chuyển bài.",
+  "Anh/chị cho con tự chọn một bài khó hơn một chút, ưu tiên dạng con đang thích."
+ ],
+ [
+  "Kiến thức và vận dụng",
+  "Động viên",
+  "V2",
+  "Con làm tốt hơn ở phần {chủ đề}",
+  "Từ 5 bài đã hiệu chuẩn trong chủ đề công bố, độ lệch chủ đề lớn hơn 1,96 lần sai số và gia sư không có xác nhận trái chiều.",
+  "Anh/chị mời con giải thích {chủ đề} bằng một ví dụ trong đời sống."
+ ],
+ [
+  "Kiến thức và vận dụng",
+  "Gỡ vướng",
+  "V2",
+  "Con cần ưu tiên ôn {chủ đề}",
+  "Từ 5 bài đã hiệu chuẩn, độ lệch chủ đề nhỏ hơn âm 1,96 lần sai số và không mâu thuẫn với xác nhận của gia sư.",
+  "Anh/chị cùng con mở phần {chủ đề} và chọn một bài cơ bản để xem lại."
+ ],
+ [
+  "Kiến thức và vận dụng",
+  "Động viên",
+  "Lịch sử",
+  "Con vừa nắm vững {chủ đề}",
+  "Mức công bố chuyển từ Đang củng cố lên Đã vững, giữ qua 2 ngày có thêm bài hoặc gia sư xác nhận.",
+  "Anh/chị hỏi “Nếu chỉ cho người khác cách làm bài này, con sẽ bắt đầu từ đâu?”"
+ ],
+ [
+  "Kiến thức và vận dụng",
+  "Nhắc việc",
+  "Lịch sử",
+  "Đã lâu con chưa luyện lại {chủ đề}",
+  "Từng đạt Đã vững, đã 21 ngày không luyện, chủ đề vẫn thuộc kế hoạch ôn tập, không có bài quá hạn ưu tiên hơn.",
+  "Anh/chị gợi ý con chọn lại một bài cũ về {chủ đề} và thử nhớ cách giải trước khi mở vở."
+ ],
+ [
+  "Kiến thức và vận dụng",
+  "Trao đổi",
+  "Gia sư",
+  "Con làm tốt bài quen và cần luyện thêm cách vận dụng",
+  "Trong cùng chủ đề có từ 5 bài chuẩn đúng ít nhất 80%, từ 3 bài nâng cao đúng dưới 40%, gia sư xác nhận cần vận dụng.",
+  "Anh/chị nhờ gia sư chọn hai bài cùng ý tưởng nhưng khác cách đặt câu hỏi để con thử sức."
+ ],
+ [
+  "Kiến thức và vận dụng",
+  "Động viên",
+  "Lịch sử",
+  "Con đã vận dụng được {chủ đề} ở bài nâng cao",
+  "Lần đầu đạt Thành thạo, có 2 bài nâng cao tự giải đúng, xác nhận bằng dữ liệu mới hoặc gia sư.",
+  "Anh/chị hãy động viên con tiếp tục phát huy và để con chọn chủ đề muốn khám phá tiếp theo."
+ ],
+ [
+  "Kết hợp thời gian và độ khó",
+  "Động viên",
+  "Đồng hồ",
+  "Con dành nhiều thời gian hơn cho các bài khó hơn",
+  "Trung vị chung tăng từ 20%, tỉ trọng bài khó tăng từ 20 điểm phần trăm, thời gian ở nhóm cùng mức thay đổi dưới 10% và kết quả không thấp hơn dự kiến.",
+  "Anh/chị hỏi con thích thử thách nào trong nhóm bài mới và để con chọn nhịp làm phù hợp."
+ ],
+ [
+  "Kết hợp thời gian và độ khó",
+  "Động viên",
+  "Đồng hồ",
+  "Con giải bài quen nhanh hơn và đã thử thêm dạng khó",
+  "Thời gian ở bài quen giảm từ 20%, độ chính xác giảm không quá 3 điểm phần trăm, kỳ này thử ít nhất 3 bài khó ở cùng chủ đề.",
+  "Anh/chị khen con đã thử sang dạng mới và hỏi phần kiến thức cũ nào giúp ích cho con."
+ ],
+ [
+  "Kết hợp thời gian và độ khó",
+  "Gỡ vướng",
+  "Đồng hồ",
+  "Con thường làm nhanh ở bài quen nhưng phải sửa nhiều hơn",
+  "Nhóm P từ 75%, thời gian giảm ít nhất 20%, trung vị số lần sai trước khi giải đúng tăng ít nhất 1 lần.",
+  "Anh/chị gợi ý con thử một trường hợp đặc biệt, chẳng hạn số 0, trước khi nộp nếu đề cho phép."
+ ],
+ [
+  "Kết hợp thời gian và độ khó",
+  "Động viên",
+  "Đồng hồ",
+  "Con giải được bài khó sau khi quay lại",
+  "Ít nhất 3 bài P không quá 40% có lần quay lại sau lần rời bài, sau đó tự giải đúng trong 28 ngày.",
+  "Anh/chị hỏi “Lúc quay lại, con đã nghĩ ra điều gì mới?” để con nhận ra cách hữu ích cho lần sau."
+ ],
+ [
+  "Kết hợp thời gian và độ khó",
+  "Trao đổi",
+  "Đồng hồ",
+  "Con đã dành nhiều thời gian cho một dạng bài còn vướng",
+  "Ít nhất 2 bài chưa đúng cùng chủ đề trong 7 ngày, mỗi bài có ít nhất 25 phút hoạt động hợp lệ, đã qua 24 giờ, không có lượt chờ chấm.",
+  "Anh/chị nhờ con chọn một chỗ đang mắc và gửi câu hỏi cho gia sư trước buổi tới."
+ ],
+ [
+  "Kết hợp thời gian và độ khó",
+  "Động viên",
+  "Đồng hồ",
+  "Con sửa được bài khó với ít lần thử hơn",
+  "Nhóm bài khó có trung vị lượt sai trước khi giải đúng giảm ít nhất 1, trung vị thời gian không tăng quá 10%, tỉ lệ đúng không giảm.",
+  "Anh/chị hỏi cách con phát hiện lỗi sớm hơn và khuyến khích con ghi lại cách kiểm tra ấy."
+ ],
+ [
+  "Chuyển biến theo từng chủ đề",
+  "Động viên",
+  "Lịch sử",
+  "Tỉ lệ giải đúng của con ở mức mục tiêu đã tăng",
+  "Hai kỳ có ít nhất 5 bài cùng mức mục tiêu trong {chủ đề}, tỉ lệ đúng tăng ít nhất 15 điểm phần trăm, không tăng tỉ lệ xem lời giải.",
+  "Anh/chị khen phần con vừa tiến bộ và hỏi con muốn giữ lại bài nào làm ví dụ cho lần ôn sau."
+ ],
+ [
+  "Chuyển biến theo từng chủ đề",
+  "Gỡ vướng",
+  "Lịch sử",
+  "Con làm tốt bài cơ bản, còn vướng ở mức mục tiêu",
+  "Hai kỳ cùng chủ đề, mỗi kỳ ít nhất 5 bài dưới mục tiêu đúng từ 80% và 5 bài ở mục tiêu đúng dưới 50%.",
+  "Anh/chị cùng con đặt hai đề cạnh nhau và nhờ con chỉ ra chỗ khác nhau đầu tiên."
+ ],
+ [
+  "Chuyển biến theo từng chủ đề",
+  "Động viên",
+  "Lịch sử",
+  "Con tự giải được bài khó hơn dù tỉ lệ đúng chung giảm",
+  "Tỉ lệ đúng chung giảm ít nhất 10 điểm phần trăm, thêm từ 2 bài khó tự giải đúng so với kỳ trước và chênh lệch so với kỳ vọng không giảm. Mỗi kỳ từ 10 bài.",
+  "Anh/chị ghi nhận những bài khó con vừa tự giải được và hỏi con đã thử cách gì mới."
+ ],
+ [
+  "Chuyển biến theo từng chủ đề",
+  "Gỡ vướng",
+  "V2",
+  "Con còn vướng một phần ở {chủ đề}",
+  "Ít nhất 3 bài có điểm thành phần trên 0 ở chủ đề này, kết quả thấp hơn kỳ vọng từ 15 điểm phần trăm mỗi bài và chưa đạt trọn điểm.",
+  "Anh/chị hỏi “Con muốn kiểm tra lại bước nào trước?” rồi để con chọn một bài để sửa."
+ ],
+ [
+  "Chuyển biến theo từng chủ đề",
+  "Động viên",
+  "Lịch sử",
+  "Con giữ được cách làm sau một thời gian không luyện",
+  "Sau ít nhất 14 ngày không luyện {chủ đề}, con tự giải đúng ít nhất 2 bài mới từ mức mục tiêu trong 7 ngày tiếp theo.",
+  "Anh/chị hỏi điều gì giúp con nhớ cách làm sau một thời gian và cùng con lưu lại mẹo ấy."
+ ],
+ [
+  "Chuyển biến theo từng chủ đề",
+  "Trao đổi",
+  "Gia sư",
+  "Con làm bài tốt hơn mức đã được xác nhận trước đây",
+  "Gia sư từng xác nhận Cần hỗ trợ hoặc Đang củng cố, sau đó có ít nhất 5 bài mới đúng ở mức mục tiêu và mức tự động đạt Đã vững trong 2 lần chốt. Gia sư duyệt trước khi hiển thị.",
+  "Anh/chị nhờ gia sư xem lại các bài mới và tư vấn xem con đã sẵn sàng học tiếp phần nào."
+ ],
+ [
+  "Bài tập về nhà",
+  "Theo dõi",
+  "Bổ sung",
+  "Đã nộp đủ, đang chờ chấm",
+  "Đủ lượt nộp bài bắt buộc, có bài chờ chấm.",
+  "Anh/chị cùng con chờ kết quả trước khi sửa bài."
+ ],
+ [
+  "Bài tập về nhà",
+  "Động viên",
+  "Bổ sung",
+  "Con đã sửa xong các bài còn vướng",
+  "Từng có bài chưa đúng, nay đúng cả đợt trước hạn và vừa hoàn tất trong 48 giờ.",
+  "Anh/chị hãy khen con đã quay lại sửa bài."
+ ],
+ [
+  "Bài tập về nhà",
+  "Động viên",
+  "Bổ sung",
+  "Con bắt đầu làm bài sớm hơn trước",
+  "Ba đợt tương đương, hai đợt trước nộp lần đầu trong 25% cuối, đợt này nộp trong nửa đầu.",
+  "Anh/chị khuyến khích con giữ khoảng thời gian để kiểm tra lại bài."
+ ],
+ [
+  "Tiến bộ",
+  "Động viên",
+  "Bổ sung",
+  "Con đã vững lại phần {chủ đề}",
+  "Cùng phiên bản, từng vững rồi giảm, nay đã vững lại qua hai mốc có thêm bài hoặc gia sư xác nhận.",
+  "Anh/chị hãy ghi nhận nỗ lực ôn lại của con."
+ ],
+ [
+  "Tiến bộ",
+  "Động viên",
+  "Bổ sung",
+  "Con tự vận dụng được vào bài mới ở {chủ đề}",
+  "Đúng ít nhất 3 bài mới tự giải từ mức mục tiêu, có ít nhất hai dạng bài đã xác định.",
+  "Anh/chị thử hỏi con đã áp dụng kiến thức vào hai dạng bài như thế nào."
+ ],
+ [
+  "Tiến bộ",
+  "Động viên",
+  "Bổ sung",
+  "Con luyện đều hơn trước",
+  "Tổng số ngày luyện chênh tối đa 1, từ tối đa 2 tuần có luyện lên ít nhất 3 tuần.",
+  "Anh/chị giúp con duy trì lịch luyện ngắn và đều mỗi tuần."
+ ]
+]

@@ -1,0 +1,227 @@
+<!doctype html><html lang="vi"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSAT · Mục tiêu thi</title>
+<style>
+*{box-sizing:border-box}body{background:#f1f6fa;color:#1b304d;font:15px/1.55 system-ui;max-width:1040px;padding:22px;margin:auto}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:20px}
+article{min-width:0;background:white;border:1px solid #d6e1ed;border-radius:18px;padding:20px}
+h1,h2,h3{line-height:1.3;margin:12px 0}h2{font-size:21px}h3{font-size:16px}small,summary{color:#45607d}a{color:#0e548a}
+input,select,button{font:inherit;color:inherit;background:white;padding:7px;border:1px solid #b6c8dd;border-radius:8px;min-width:0}
+input:not([type=checkbox]),select{display:block;width:100%}label{display:block;margin:7px 0;min-width:0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}button{cursor:pointer}button[type=submit]{background:#164a78;color:white}
+.trial{display:grid;grid-template-columns:2fr 1fr 1fr auto auto;gap:5px;align-items:center;margin:8px 0}
+@media(max-width:500px){.trial{grid-template-columns:1fr 1fr 1fr}.trial input[type=date]{grid-column:span 2}body{padding:10px}}
+output{display:block;font-weight:bold;padding:10px 0}
+#depth{margin:16px 0;overflow-wrap:anywhere}#depth .analysis,#depth .skills{background:white;border-radius:16px;padding:18px;min-width:0}
+#depth .skills{margin-bottom:14px}#depth h3{color:#065e52}#depth p{margin:6px 0;font-size:14px}
+#depth .matrix{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:12px}
+#depth .skill{background:#f4f8fb;padding:10px;border-radius:10px;font-size:14px}
+#depth .part{padding:8px 0;border-bottom:1px solid #e3edf1}#depth button{margin:10px 0;background:#12584e;color:white}
+#depth .trialScore{position:sticky;top:4px;background:#e6f4f1;border-radius:10px;padding:10px 14px;color:#154d42;font-weight:700;z-index:1}
+#depth input[type=checkbox]{accent-color:#14584e;width:16px;height:16px;vertical-align:middle;margin:0 6px 0 0}
+#depth label{cursor:pointer;font-size:14px}
+#depth strong{color:#124978}#depth small{display:block}#depth h2{font-size:19px}
+#teaching{background:#fff;border-radius:16px;margin:16px 0;padding:0 18px;overflow-wrap:anywhere}
+#teaching h2{padding-top:14px}#teaching details,.paper-info{padding:10px;margin:8px 0;background:#edf5f7;border-radius:10px}
+#teaching p{margin:9px 0}#teaching small{display:block}
+.paper-info select{width:100%;padding:4px}.pick{margin:8px 0}
+</style>
+<a href="/">← Thẻ đồng hành</a>
+<h1>Mục tiêu thi của Minh Anh</h1><p>Hồ sơ thử nghiệm · <a target="_blank" rel="noreferrer" href="http://127.0.0.1:3116/parents?preview=new#exam-goals">Xem phía phụ huynh</a></p>
+<details><summary>Kiểm tra thư viện đề và điểm tham khảo</summary><p id="catalog"></p>Đã kiểm tra cấu trúc dữ liệu cục bộ. Gia sư cần đối chiếu văn bản chính thức trước khi áp dụng cho học sinh thật.</details>
+<div id="teaching"></div><div id="depth"></div><form hidden><section></section><label>Lý do thay đổi (chỉ gia sư xem)<input id="reason" required maxlength="300"></label>
+<button type="submit">Lưu mục tiêu</button></form><output role="status"></output>
+<script>
+const secret=location.hash.slice(1)||sessionStorage.getItem('coach');
+if(location.hash){sessionStorage.setItem('coach',secret);history.replaceState(null,'','/muc-tieu')}
+const $=s=>document.querySelector(s),headers={Authorization:'Bearer '+secret,'Content-Type':'application/json'};
+let settings,templates=[],labels={};
+function showTeaching(data){
+ const box=$('#teaching');box.replaceChildren();
+ const add=(el,name,value)=>{const n=document.createElement(name);n.textContent=value;el.append(n);return n};
+ for(const g of data.teaching||[]){
+   if(!g.steps.length)continue;
+   add(box,'h2','Gợi ý cho gia sư · '+(g.ref===settings.goals[0].ref?'Thi chuyên':'HSG'));
+   add(box,'small','Chỉ để gia sư cân nhắc. Hệ thống giữ nguyên giáo án và không gửi lời nhắn.');
+   for(const [index,step] of [...g.steps].reverse().entries()){
+     const d=add(box,'details','');d.open=index===0;
+     const w=g.weights.find(x=>x.date===step.date);
+     add(d,'summary',step.date.split('-').reverse().join('/')+' · '+step.name+(w?' · trọng số '+(100*w.weight).toLocaleString('vi',{maximumFractionDigits:2})+'%':' · ngoài dự báo'));
+     for(const item of step.suggestions){
+       const row=add(d,'p','');add(row,'b',item.action+' · '+(labels[item.topic]||item.topic));
+       add(row,'span',' — '+item.skill);
+       add(row,'small',item.source+' · '+item.reason);
+       const prompt={
+         'Đánh dấu giá trị':'Thử dãy thiếu số 0 và dãy có phần tử trùng. Hướng dẫn đánh dấu để tìm số chính phương đầu tiên còn thiếu.',
+         'Duyệt cặp và cộng dồn':'Cho tính nhiều tổng đoạn có hai đầu bằng nhau. Nếu con cộng lại từng đoạn, hướng dẫn lấy hiệu hai tổng tiền tố.',
+         'Thử từng đoạn xóa':'Dùng 2001 để kiểm tra cách đếm theo vị trí, giữ nguyên và loại trường hợp xóa hết.',
+         'Dựng xâu và xét đoạn trùng':'Thử ghép aba hai lần để kiểm tra cặp ký tự tại chỗ nối.',
+         'Cập nhật số nam ở nửa đầu':'Cho đổi chỗ trong cùng nửa hàng rồi khác nửa. Yêu cầu giải thích khi nào số đếm thay đổi.'
+       }[item.skill];
+       if(prompt)add(row,'span',prompt);
+     }
+     if(!step.suggestions.length)add(d,'p','Không còn phần cần xử lý trong các đề đã nhập.');
+     add(d,'h3','Năng lực tích lũy từ bài thi thử');
+     for(const t of step.topics){
+       const pct=v=>(100*v).toLocaleString('vi',{maximumFractionDigits:2})+'%';
+       if(!t.attempted&&!t.untaught)continue;
+       add(d,'small',(labels[t.code]||t.code)+' · '+(t.before==null?'Chưa có mốc':pct(t.before)+' → '+pct(t.after))+
+        (t.attempted?' · Đúng '+t.earned+'/'+t.attempted+' phần đã xác định':'')+(t.late?' · '+t.late+' trễ giờ':'')+
+        (t.unknown?' · '+t.unknown+' chưa rõ':'')+(t.untaught?' · '+t.untaught+' chưa học':''));
+     }
+   }
+ }
+}
+const field=(id,t,type='number',attrs='required min="0" step=".01"')=>'<label>'+t+'<input data-id="'+id+'" type="'+type+'" '+attrs+'></label>';
+const award=['Nhất','Nhì','Ba','Khuyến khích'];
+function trial(el,t,max=10){
+ const row=document.createElement('div');row.className='trial';
+ row.innerHTML='<input aria-label="Ngày thi thử" type=date required><input aria-label="Điểm" type=number min=0 step=.01 required><input aria-label="Phút làm bài" type=number min=1 max=480 required><input type=checkbox aria-label="Cùng cấu trúc"><button type=button aria-label="Xóa lần thi">×</button>';
+ const [date,score,minutes,ok]=row.querySelectorAll('input');
+ date.value=t.date;score.value=t.score;minutes.value=t.minutes;ok.checked=t.comparable;
+ el.append(row);
+ const panel=document.createElement('details');
+ row.querySelector('button').onclick=()=>{panel.remove();row.remove()};
+ if(!t.paper)return;
+ const paper=structuredClone(t.paper);row.paper=paper;
+ panel.className='paper-info';panel.open=true;
+ const title=document.createElement('summary');title.textContent=paper.name+' · '+paper.minutes+' phút';panel.append(title);
+ const note=document.createElement('small');note.textContent='Chỉ phần đạt trong giờ được cộng điểm. Chọn “Đúng sau giờ” khi học sinh đã tự giải đúng sau khi hết thời gian.';panel.append(note);
+ score.readOnly=true;
+ const recalc=()=>{score.value=(paper.groups.reduce((n,g)=>n+(g.result==='pass'?g.points:0),0)*max/paper.max+1e-9).toFixed(2)};
+ for(const g of paper.groups){
+   const field=document.createElement('label');field.textContent='C'+g.task+' S'+g.stage+' · '+g.skill+' ('+g.points+' đ)';
+   const select=document.createElement('select');
+   for(const [v,name] of Object.entries({unknown:'Chưa rõ nguyên nhân',pass:'Đạt trong giờ',untaught:'Chưa học',wrong:'Đã học, làm sai',late:'Đúng sau giờ'}))
+     select.add(new Option(name,v));
+   select.value=g.result;select.onchange=()=>{g.result=select.value;recalc()};
+   field.append(select);panel.append(field);
+ }
+ recalc();el.append(panel);
+}
+function render(g,i){
+ const el=document.createElement('article');
+ el.innerHTML='<h2>'+(i?'HSG tỉnh · 20 điểm':'Chuyên Tin · 10 điểm')+'</h2>'+field('visible','Hiện dự báo cho phụ huynh ','checkbox','')+
+ '<div class=row>'+field('due','Ngày thi','date','required')+field('minutes','Thời lượng (phút)','number','min=1 max=480 required')+'</div>'+
+ (i?'<div class=row>'+award.map((a,j)=>field('a'+j,'Giải '+a)).join('')+'</div><label>Mục tiêu<select data-id="award">'+award.map((a,j)=>'<option value="'+j+'">'+a+'</option>').join('')+'</select></label>':
+ '<div class=row>'+field('weight','Hệ số Tin')+field('other','Tổng môn khác','number','min=0 step=.01')+'</div>'+field('cutoff','Mốc tổng xét tuyển'))+
+ field('year','Năm tham khảo','number','min=2000 required')+field('source','Nguồn mốc điểm','text','required maxlength=240')+
+ '<h3>Thi thử</h3><small>Ngày · điểm · phút làm · chọn ô nếu đề có thể dùng để dự báo</small><div class="trials"></div><button type="button" class="add">+ Thêm lần thi</button>'+
+ field('note','Lời nhắn cho gia đình','text','maxlength=350');
+ el.querySelectorAll('[data-id]').forEach(input=>{
+  const key=input.dataset.id;if(key==='visible')input.checked=g.visible;
+  else input.value=(/^a\d$/.test(key)?g.levels[Number(key[1])]:g[key])??'';
+ });
+ const list=el.querySelector('.trials');
+ g.trials.forEach(t=>trial(list,t,i?20:10));
+ if(!i){
+   const select=document.createElement('select');select.className='pick';
+   select.add(new Option('Thêm đề có subtask…',''));
+   templates.forEach((t,index)=>select.add(new Option(t.name,String(index))));
+   select.onchange=()=>{
+     if(select.value==='')return;
+     const paper=templates[Number(select.value)];
+     trial(list,{date:'',minutes:Math.min(paper.minutes,+el.querySelector('[data-id=minutes]').value),comparable:false,paper});
+     select.value='';list.lastElementChild.previousElementSibling.querySelector('input').focus();
+   };
+   list.before(select);
+ }
+ el.querySelector('.add').onclick=()=>trial(list,{date:'',score:'',minutes:g.minutes,comparable:false});
+ $('section').append(el);
+}
+function collect(el,i){
+ const g=structuredClone(settings.goals[i]);
+ el.querySelectorAll('[data-id]').forEach(input=>{
+  const k=input.dataset.id;
+  if(/^a\d$/.test(k))g.levels[Number(k[1])]=+input.value;
+  else g[k]=input.type==='checkbox'?input.checked:k==='other'&&!input.value?null:input.type==='number'||k==='award'?+input.value:input.value;
+ });
+ g.trials=Array.from(el.querySelectorAll('.trial'),row=>{
+  const [d,s,m,c]=row.querySelectorAll('input');return {date:d.value,score:+s.value,minutes:+m.value,comparable:c.checked,...(row.paper?{paper:row.paper}:{})}
+ });
+ return g;
+}
+$('form').onsubmit=async e=>{
+ e.preventDefault();
+ const goals=Array.from(document.querySelectorAll('article'),collect);
+ const res=await fetch('/exams',{method:'POST',headers,body:JSON.stringify({version:settings.version,goals,reason:$('#reason').value})});
+ if(!res.ok){$('output').textContent=res.status===409?'Có bản cập nhật khác. Hãy tải lại trang.':'Kiểm tra ngày, thang điểm và mốc giải giảm dần. Mỗi ngày chỉ nhập một kết quả cho mỗi đề.';return}
+ settings=await res.json();
+ const fresh=await fetch('/exams',{headers});
+ if(fresh.ok)showTeaching(await fresh.json());$('#depth').textContent='Tải lại hồ sơ phụ huynh và trang này để cập nhật phân tích.';$('#reason').value='';$('output').textContent='Đã lưu. Tải lại hồ sơ để xem dự báo mới.';
+};
+function showDepth(review){
+ const panel=$('#depth');
+ const add=(parent,tag,text,cls='')=>{
+   const n=document.createElement(tag);n.textContent=text;n.className=cls;parent.append(n);return n;
+ };
+ if(!review?.exams?.length)return add(panel,'p','Mở hồ sơ phụ huynh để cập nhật phân tích.');
+ const top=add(panel,'div','','skills');
+ add(top,'h2','Minh Anh · Phân tích bài làm ngày '+review.date.split('-').reverse().join('/'));
+ const d=review.exams[0].depth.diagnosis;
+ const grid=add(top,'div','','matrix');
+ for(const [name,description] of d.skills){
+   const item=add(grid,'div','','skill');add(item,'strong',name);add(item,'p',description);
+ }
+ for(const line of d.findings)add(top,'p',line);
+ add(top,'small','Nhãn chuyên đề trong bộ bài thử có thể trùng nhau. Nguyên nhân sai cần gia sư xác nhận.');
+ const cards=add(panel,'section','');
+ for(const {title,depth,validation,version,ref} of review.exams){
+   const box=add(cards,'div','','analysis');
+   add(box,'h2',title);
+   add(box,'small',version+' · Mỗi phần kế tiếp dùng lại lời giải trước. Thời gian dưới đây là phần tăng thêm theo đề mẫu.');
+   const idx=settings.goals.findIndex(g=>g.ref===ref);
+   const goal=settings.goals[idx];
+   if(!goal)continue;
+   add(box,'small','Chọn nhóm test để thử cộng điểm trực tiếp. Kết quả này không lưu và không thay đổi dự báo.');
+   const score=add(box,'div','','trialScore');
+   score.setAttribute('aria-live','polite');
+   const fmt=n=>n.toLocaleString('vi',{maximumFractionDigits:2});
+   function update(){
+     const total=Array.from(box.querySelectorAll('input:checked')).reduce((v,n)=>v+Number(n.value),0);
+     const target=goal.format==='competition'?goal.levels[goal.award]:
+       goal.other===null?null:Math.max(0,Math.ceil((goal.cutoff-goal.other)*100/goal.weight-1e-8)/100);
+     const gap=target===null?null:target-total;
+     score.textContent='Thử cộng điểm · '+fmt(total)+' / '+(idx?20:10)+' · '+(gap===null?'Chưa có mốc':gap>.001?'Thiếu '+fmt(gap):gap<-.001?'Vượt '+fmt(-gap):'Vừa đủ mốc');
+   }
+   update();
+   for(const [i,group] of depth.groups.entries()){
+     const row=add(box,'div','','part');
+     const a=add(row,'a',(i+1)+'. '+group.name+' ↗');
+     a.href='http://127.0.0.1:19765/problem/'+encodeURIComponent(group.code);a.target='_blank';a.rel='noreferrer';
+     add(row,'small',group.method+' · '+group.cost+' · Đúng '+group.solved+'/'+group.count+' bài cùng nhãn');
+     for(const s of group.stages){
+       const label=add(row,'label','S'+s.batch+' · '+s.name+' · '+fmt(s.points)+' đ');
+       const checkbox=document.createElement('input');
+       checkbox.type='checkbox';checkbox.value=String(s.points);checkbox.onchange=update;
+       label.prepend(checkbox);
+       add(row,'small',s.level+' · '+s.limit+' · +'+s.minutes+' phút · '+(s.observed.length?s.observed.map(g=>g.earned+'/'+g.possible+' '+g.verdict+(g.seconds?' sau '+g.seconds+' giây':'')).join(', '):'Chưa đo')+(s.samples?' · '+s.samples+' bài tự làm':''));
+     }
+   }
+   add(box,'h3','Ưu tiên ôn trong hai tuần');
+   add(box,'small','Xếp theo điểm còn thiếu mỗi giờ học giả định, có xét thứ tự. Đây là dư địa tối đa theo dự báo, không đảm bảo mức tăng.');
+   for(const s of depth.study)add(box,'p','Bài '+(s.i+1)+' · '+s.name+' · '+s.cost+' giờ · còn '+s.value.toLocaleString('vi')+' đ');
+   if(validation)add(box,'p','Điểm Brier trên tập kiểm tra '+validation.brier.toFixed(3)+' · mốc so sánh '+validation.baseline.toFixed(3));
+   if(depth.study.length){
+     const button=add(box,'button','Duyệt bài luyện và soạn lời nhắn');
+     button.type='button';button.onclick=()=>{
+       const note=document.querySelectorAll('[data-id=note]')[idx];
+       const tasks=[...new Set(depth.study.map(s=>s.task+' ('+s.code+')'))];
+       const text='Trong hai tuần tới, con luyện theo thứ tự '+tasks.join(', ')+'. Con thử tự làm trước khi xem gợi ý.';
+       if(note.value&&!confirm('Thay lời nhắn hiện tại trong bản nháp?'))return;
+       note.value=text;note.focus();note.scrollIntoView({block:'center'});
+       $('output').textContent='Kiểm tra lời nhắn, ghi lý do rồi lưu để gia đình xem.';
+     };
+   }
+ }
+}
+fetch('/exams',{headers}).then(async res=>{
+ if(!res.ok)throw Error();
+ const payload=await res.json();
+ const {settings:data,catalog:c}=payload;settings=data;templates=payload.templates||[];labels=payload.labels||{};
+ showTeaching(payload);
+ $('#catalog').textContent=c.asOf+' · '+c.records+' đề, gồm '+c.hsg+' đề HSG · '+c.scores+' mốc điểm · '+c.invalid+' dòng thiếu thông tin hoặc URL lỗi · '+c.duplicates+' URL trùng · '+c.conflicts+' mốc xung đột.';
+ settings.goals.forEach(render);$('form').hidden=false;
+ const response=await fetch('/controls',{headers});
+ if(response.ok)showDepth((await response.json()).review);
+}).catch(()=>$('output').textContent='Mở lại từ lối vào gia sư trên máy này.');
+</script></html>

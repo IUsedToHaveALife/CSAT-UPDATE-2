@@ -1,0 +1,6 @@
+{
+  "crons": [
+    { "path": "/api/cron/monthly-reviews", "schedule": "0 1 28 * *" },
+    { "path": "/api/cron/consultation-emails", "schedule": "0 0 * * *" }
+  ]
+}

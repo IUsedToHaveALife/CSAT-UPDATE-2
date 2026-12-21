@@ -1,0 +1,965 @@
+{
+  "version": 2,
+  "asOf": "2026-12-20T11:00:00Z",
+  "initial": 0.85,
+  "group": [
+    -2.5,
+    -2.25,
+    -2.0,
+    -1.75,
+    -1.5,
+    -1.25,
+    -1.0,
+    -0.75,
+    -0.5,
+    -0.25,
+    0.0,
+    0.25,
+    0.5,
+    0.75,
+    1.0,
+    1.25,
+    1.5,
+    1.75,
+    2.0,
+    2.25,
+    2.5
+  ],
+  "comparison": {
+    "theta": -1,
+    "se": 0.36,
+    "n": 34
+  },
+  "fourWeeksAgo": {
+    "asOf": "2026-11-22T11:00:00Z",
+    "theta": -2,
+    "se": 0.4,
+    "n": 32
+  },
+  "tasks": [
+    {
+      "id": "P003",
+      "tags": [
+        "A05",
+        "A06"
+      ],
+      "max": 100,
+      "opened": "2026-11-23T07:00:00Z",
+      "difficulty": 1.65,
+      "difficultyIndex": 25,
+      "submissions": [
+        {
+          "at": "2026-11-23T07:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-11-23T07:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-11-23T07:10:00Z",
+          "score": 40,
+          "verdict": "WA"
+        }
+      ],
+      "reference": {
+        "abilities": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "full": 8,
+        "meanFraction": 0.55,
+        "prior": {
+          "mean": 0.4,
+          "variance": 0.03
+        },
+        "subtasks": [
+          12,
+          8
+        ]
+      },
+      "process": [
+        {
+          "metric": "attempts",
+          "best": 40,
+          "values": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "fallback": [
+            2,
+            3,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P004",
+      "tags": [
+        "A05"
+      ],
+      "max": 100,
+      "opened": "2026-11-24T03:00:00Z",
+      "difficulty": 0.52,
+      "difficultyIndex": 37,
+      "submissions": [
+        {
+          "at": "2026-11-24T03:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-11-24T03:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-11-24T03:10:00Z",
+          "score": 100,
+          "verdict": "AC"
+        }
+      ]
+    },
+    {
+      "id": "P005",
+      "tags": [
+        "A06"
+      ],
+      "max": 100,
+      "opened": "2026-11-24T23:00:00Z",
+      "difficulty": 0.74,
+      "difficultyIndex": 49,
+      "submissions": [
+        {
+          "at": "2026-11-24T23:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-11-24T23:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-11-24T23:10:00Z",
+          "score": 100,
+          "verdict": "AC"
+        }
+      ]
+    },
+    {
+      "id": "P006",
+      "tags": [
+        "A05"
+      ],
+      "max": 100,
+      "opened": "2026-11-25T19:00:00Z",
+      "difficulty": 0.96,
+      "difficultyIndex": 61,
+      "submissions": [
+        {
+          "at": "2026-11-25T19:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-11-25T19:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-11-25T19:10:00Z",
+          "score": 40,
+          "verdict": "WA"
+        }
+      ]
+    },
+    {
+      "id": "P007",
+      "tags": [
+        "A05",
+        "A06"
+      ],
+      "max": 100,
+      "opened": "2026-11-26T15:00:00Z",
+      "difficulty": 1.18,
+      "difficultyIndex": 73,
+      "submissions": [
+        {
+          "at": "2026-11-26T15:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-11-26T15:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-11-26T15:10:00Z",
+          "score": 100,
+          "verdict": "AC"
+        }
+      ]
+    },
+    {
+      "id": "P008",
+      "tags": [
+        "A05"
+      ],
+      "max": 100,
+      "opened": "2026-11-27T11:00:00Z",
+      "difficulty": 1.4000000000000001,
+      "difficultyIndex": 85,
+      "submissions": [
+        {
+          "at": "2026-11-27T11:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-11-27T11:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-11-27T11:10:00Z",
+          "score": 100,
+          "verdict": "AC"
+        }
+      ]
+    },
+    {
+      "id": "P009",
+      "tags": [
+        "A06"
+      ],
+      "max": 100,
+      "opened": "2026-11-28T07:00:00Z",
+      "difficulty": 0.3,
+      "difficultyIndex": 25,
+      "submissions": [
+        {
+          "at": "2026-11-28T07:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-11-28T07:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-11-28T07:10:00Z",
+          "score": 40,
+          "verdict": "WA"
+        }
+      ]
+    },
+    {
+      "id": "P010",
+      "tags": [
+        "A05"
+      ],
+      "max": 100,
+      "opened": "2026-11-29T03:00:00Z",
+      "difficulty": 0.52,
+      "difficultyIndex": 37,
+      "submissions": [
+        {
+          "at": "2026-11-29T03:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-11-29T03:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-11-29T03:10:00Z",
+          "score": 100,
+          "verdict": "AC"
+        }
+      ]
+    },
+    {
+      "id": "P011",
+      "tags": [
+        "A05",
+        "A06"
+      ],
+      "max": 100,
+      "opened": "2026-11-29T23:00:00Z",
+      "difficulty": 0.74,
+      "difficultyIndex": 49,
+      "submissions": [
+        {
+          "at": "2026-11-29T23:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-11-29T23:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-11-29T23:10:00Z",
+          "score": 100,
+          "verdict": "AC"
+        }
+      ]
+    },
+    {
+      "id": "P012",
+      "tags": [
+        "A05"
+      ],
+      "max": 100,
+      "opened": "2026-11-30T19:00:00Z",
+      "difficulty": 0.96,
+      "difficultyIndex": 61,
+      "submissions": [
+        {
+          "at": "2026-11-30T19:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-11-30T19:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-11-30T19:10:00Z",
+          "score": 40,
+          "verdict": "WA"
+        }
+      ]
+    },
+    {
+      "id": "P013",
+      "tags": [
+        "A06"
+      ],
+      "max": 100,
+      "opened": "2026-12-01T15:00:00Z",
+      "difficulty": 1.18,
+      "difficultyIndex": 73,
+      "submissions": [
+        {
+          "at": "2026-12-01T15:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-01T15:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-01T15:10:00Z",
+          "score": 100,
+          "verdict": "AC"
+        }
+      ]
+    },
+    {
+      "id": "P014",
+      "tags": [
+        "A05"
+      ],
+      "max": 100,
+      "opened": "2026-12-02T11:00:00Z",
+      "difficulty": 1.4000000000000001,
+      "difficultyIndex": 85,
+      "submissions": [
+        {
+          "at": "2026-12-02T11:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-02T11:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-02T11:10:00Z",
+          "score": 100,
+          "verdict": "AC"
+        }
+      ]
+    },
+    {
+      "id": "P015",
+      "tags": [
+        "A05",
+        "A06"
+      ],
+      "max": 100,
+      "opened": "2026-12-03T07:00:00Z",
+      "difficulty": 0.3,
+      "difficultyIndex": 25,
+      "submissions": [
+        {
+          "at": "2026-12-03T07:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-03T07:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-03T07:10:00Z",
+          "score": 40,
+          "verdict": "WA"
+        }
+      ]
+    },
+    {
+      "id": "P016",
+      "tags": [
+        "A05"
+      ],
+      "max": 100,
+      "opened": "2026-12-04T03:00:00Z",
+      "difficulty": 0.52,
+      "difficultyIndex": 37,
+      "submissions": [
+        {
+          "at": "2026-12-04T03:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-04T03:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-04T03:10:00Z",
+          "score": 100,
+          "verdict": "AC"
+        }
+      ]
+    },
+    {
+      "id": "P017",
+      "tags": [
+        "A06"
+      ],
+      "max": 100,
+      "opened": "2026-12-04T23:00:00Z",
+      "difficulty": 0.74,
+      "difficultyIndex": 49,
+      "submissions": [
+        {
+          "at": "2026-12-04T23:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-04T23:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-04T23:10:00Z",
+          "score": 100,
+          "verdict": "AC"
+        }
+      ]
+    },
+    {
+      "id": "P018",
+      "tags": [
+        "A05"
+      ],
+      "max": 100,
+      "opened": "2026-12-05T19:00:00Z",
+      "difficulty": 0.96,
+      "difficultyIndex": 61,
+      "submissions": [
+        {
+          "at": "2026-12-05T19:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-05T19:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-05T19:10:00Z",
+          "score": 40,
+          "verdict": "WA"
+        }
+      ]
+    },
+    {
+      "id": "P019",
+      "tags": [
+        "A05",
+        "A06"
+      ],
+      "max": 100,
+      "opened": "2026-12-06T15:00:00Z",
+      "difficulty": 1.18,
+      "difficultyIndex": 73,
+      "submissions": [
+        {
+          "at": "2026-12-06T15:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-06T15:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-06T15:10:00Z",
+          "score": 100,
+          "verdict": "AC"
+        }
+      ]
+    },
+    {
+      "id": "P020",
+      "tags": [
+        "A05"
+      ],
+      "max": 100,
+      "opened": "2026-12-07T11:00:00Z",
+      "difficulty": 1.4000000000000001,
+      "difficultyIndex": 85,
+      "submissions": [
+        {
+          "at": "2026-12-07T11:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-07T11:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-07T11:10:00Z",
+          "score": 100,
+          "verdict": "AC"
+        }
+      ]
+    },
+    {
+      "id": "P021",
+      "tags": [
+        "A06"
+      ],
+      "max": 100,
+      "opened": "2026-12-08T07:00:00Z",
+      "difficulty": 0.3,
+      "difficultyIndex": 25,
+      "submissions": [
+        {
+          "at": "2026-12-08T07:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-08T07:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-08T07:10:00Z",
+          "score": 40,
+          "verdict": "WA"
+        }
+      ]
+    },
+    {
+      "id": "P022",
+      "tags": [
+        "A05"
+      ],
+      "max": 100,
+      "opened": "2026-12-09T03:00:00Z",
+      "difficulty": 0.52,
+      "difficultyIndex": 37,
+      "submissions": [
+        {
+          "at": "2026-12-09T03:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-09T03:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-09T03:10:00Z",
+          "score": 100,
+          "verdict": "AC"
+        }
+      ]
+    },
+    {
+      "id": "P023",
+      "tags": [
+        "A05",
+        "A06"
+      ],
+      "max": 100,
+      "opened": "2026-12-09T23:00:00Z",
+      "difficulty": 0.74,
+      "difficultyIndex": 49,
+      "submissions": [
+        {
+          "at": "2026-12-09T23:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-09T23:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-09T23:10:00Z",
+          "score": 100,
+          "verdict": "AC"
+        }
+      ]
+    },
+    {
+      "id": "P024",
+      "tags": [
+        "A05"
+      ],
+      "max": 100,
+      "opened": "2026-12-10T19:00:00Z",
+      "difficulty": 0.96,
+      "difficultyIndex": 61,
+      "submissions": [
+        {
+          "at": "2026-12-10T19:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-10T19:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-10T19:10:00Z",
+          "score": 40,
+          "verdict": "WA"
+        }
+      ]
+    },
+    {
+      "id": "P025",
+      "tags": [
+        "A06"
+      ],
+      "max": 100,
+      "opened": "2026-12-11T15:00:00Z",
+      "difficulty": 1.18,
+      "difficultyIndex": 73,
+      "submissions": [
+        {
+          "at": "2026-12-11T15:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-11T15:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-11T15:10:00Z",
+          "score": 100,
+          "verdict": "AC"
+        }
+      ]
+    },
+    {
+      "id": "P026",
+      "tags": [
+        "A05"
+      ],
+      "max": 100,
+      "opened": "2026-12-12T11:00:00Z",
+      "difficulty": 1.4000000000000001,
+      "difficultyIndex": 85,
+      "submissions": [
+        {
+          "at": "2026-12-12T11:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-12T11:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-12T11:10:00Z",
+          "score": 100,
+          "verdict": "AC"
+        }
+      ]
+    },
+    {
+      "id": "P027",
+      "tags": [
+        "A05",
+        "A06"
+      ],
+      "max": 100,
+      "opened": "2026-12-13T07:00:00Z",
+      "difficulty": 0.3,
+      "difficultyIndex": 25,
+      "submissions": [
+        {
+          "at": "2026-12-13T07:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-13T07:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-13T07:10:00Z",
+          "score": 40,
+          "verdict": "WA"
+        }
+      ]
+    },
+    {
+      "id": "P028",
+      "tags": [
+        "A05"
+      ],
+      "max": 100,
+      "opened": "2026-12-14T03:00:00Z",
+      "difficulty": 0.52,
+      "difficultyIndex": 37,
+      "submissions": [
+        {
+          "at": "2026-12-14T03:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-14T03:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-14T03:10:00Z",
+          "score": 100,
+          "verdict": "AC"
+        }
+      ]
+    },
+    {
+      "id": "P029",
+      "tags": [
+        "A06"
+      ],
+      "max": 100,
+      "opened": "2026-12-14T23:00:00Z",
+      "difficulty": 0.74,
+      "difficultyIndex": 49,
+      "submissions": [
+        {
+          "at": "2026-12-14T23:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-14T23:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-14T23:10:00Z",
+          "score": 100,
+          "verdict": "AC"
+        }
+      ]
+    },
+    {
+      "id": "P030",
+      "tags": [
+        "A05"
+      ],
+      "max": 100,
+      "opened": "2026-12-15T19:00:00Z",
+      "difficulty": 0.96,
+      "difficultyIndex": 61,
+      "submissions": [
+        {
+          "at": "2026-12-15T19:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-15T19:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-15T19:10:00Z",
+          "score": 40,
+          "verdict": "WA"
+        }
+      ]
+    },
+    {
+      "id": "P031",
+      "tags": [
+        "A05",
+        "A06"
+      ],
+      "max": 100,
+      "opened": "2026-12-16T15:00:00Z",
+      "difficulty": 1.18,
+      "difficultyIndex": 73,
+      "submissions": [
+        {
+          "at": "2026-12-16T15:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-16T15:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-16T15:10:00Z",
+          "score": 100,
+          "verdict": "AC"
+        }
+      ]
+    },
+    {
+      "id": "P032",
+      "tags": [
+        "A05"
+      ],
+      "max": 100,
+      "opened": "2026-12-17T11:00:00Z",
+      "difficulty": 1.4000000000000001,
+      "difficultyIndex": 85,
+      "submissions": [
+        {
+          "at": "2026-12-17T11:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-17T11:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-17T11:10:00Z",
+          "score": 100,
+          "verdict": "AC"
+        }
+      ]
+    },
+    {
+      "id": "P033",
+      "tags": [
+        "A06"
+      ],
+      "max": 100,
+      "opened": "2026-12-18T07:00:00Z",
+      "difficulty": 0.3,
+      "difficultyIndex": 25,
+      "submissions": [
+        {
+          "at": "2026-12-18T07:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-18T07:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-18T07:10:00Z",
+          "score": 40,
+          "verdict": "WA"
+        }
+      ]
+    },
+    {
+      "id": "P034",
+      "tags": [
+        "A05"
+      ],
+      "max": 100,
+      "opened": "2026-12-19T03:00:00Z",
+      "difficulty": 0.52,
+      "difficultyIndex": 37,
+      "submissions": [
+        {
+          "at": "2026-12-19T03:01:40Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-19T03:02:10Z",
+          "score": 0,
+          "verdict": "WA"
+        },
+        {
+          "at": "2026-12-19T03:10:00Z",
+          "score": 100,
+          "verdict": "AC"
+        }
+      ]
+    }
+  ]
+}

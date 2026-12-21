@@ -1,0 +1,31 @@
+name: Báo lỗi
+description: Hành vi không đúng hoặc hồi quy cần kiểm tra.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: "Dùng dữ liệu giả và lược thông tin cá nhân. Lỗ hổng/secret báo riêng theo .github/SECURITY.md."
+  - type: textarea
+    id: environment
+    attributes:
+      label: Môi trường
+      description: Commit, Node, hệ điều hành, trình duyệt và local/CI; không ghi giá trị secret.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Bước tái hiện
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Kết quả thực tế và mong muốn
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Bằng chứng và tác động
+      description: Log/ảnh đã lược; chức năng và dữ liệu bị ảnh hưởng.

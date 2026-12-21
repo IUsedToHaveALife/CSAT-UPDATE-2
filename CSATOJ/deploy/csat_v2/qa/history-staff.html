@@ -1,0 +1,56 @@
+<!doctype html><html lang="vi"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CSAT · Nhận xét cuộc thi</title>
+<style>*{box-sizing:border-box}body{color:#183251;background:#f2f5fa;font:15px/1.55 system-ui;max-width:780px;margin:auto;padding:20px}h1{font-size:26px}form{border:1px solid #d8e1ef;border-radius:18px;padding:22px;background:white}input,select,textarea,button{font:inherit;color:inherit;border:1px solid #bccadc;border-radius:8px;padding:8px;max-width:100%}label{display:block;margin:12px 0}textarea,select{width:100%;display:block}button{background:#144997;color:#fff;cursor:pointer}output{display:block;font-weight:bold;margin:12px 0}a{color:#1e4b92}fieldset{border-radius:10px;border:1px solid #d8e1ef}small{display:block;color:#556584}</style>
+<a href="/">← Đồng hành</a> · <a href="http://127.0.0.1:3116/parents?preview=new#oj" target="_blank" rel="noreferrer">Xem phía phụ huynh</a>
+<h1>Nhận xét cuộc thi của Minh Anh</h1><small>Hồ sơ mẫu · Chỉ nhãn có đủ bằng chứng mới được công bố. Thay đổi chuẩn điểm sẽ có hiệu lực ở lần cập nhật hồ sơ tiếp theo.</small>
+<form hidden><label>Cuộc thi<select id="contest"></select></label>
+<label>Mục tiêu điểm trên thang 100 <input id="goal" type="number" min="1" max="100" placeholder="Tùy chọn"></label>
+<label>Ưu tiên nhãn đã xác nhận<select id="approved"></select></label>
+<label>Chỉnh lời cho nhãn đã xác nhận<input id="wording" style="width:100%" maxlength="95" placeholder="Để trống để giữ nguyên câu gốc"></label>
+<fieldset><legend>Chọn nhãn muốn ẩn</legend><div id="choices"></div></fieldset>
+<label>Nhận xét bổ sung cho gia đình<textarea id="note" maxlength="350"></textarea></label>
+<label>Lý do điều chỉnh (chỉ gia sư xem)<textarea id="reason" required maxlength="300"></textarea></label>
+<button type="submit">Lưu nhận xét</button></form><output role="status"></output>
+<script>
+const $=s=>document.querySelector(s),secret=location.hash.slice(1)||sessionStorage.getItem('coach');
+if(location.hash){sessionStorage.setItem('coach',secret);history.replaceState(null,'','/cuoc-thi')}
+const headers={Authorization:'Bearer '+secret,'Content-Type':'application/json'};
+let settings,review;
+function render(){
+ const item=review.find(c=>c.key===$('#contest').value),rule=settings.items[item.key]||{};
+ $('#choices').replaceChildren();$('#approved').replaceChildren(new Option('Hệ thống chọn',''));
+ for(const {id,text,proof} of item.options){
+   const input=document.createElement('input'),label=document.createElement('label'),detail=document.createElement('small');
+   input.type='checkbox';input.checked=rule.hidden?.includes(id)||false;input.value=id;
+   detail.textContent=proof;label.append(input,' '+text,detail);$('#choices').append(label);
+   $('#approved').add(new Option(text,id));
+ }
+ if(!item.options.length)$('#choices').textContent='Chưa có nhãn phù hợp.';
+ $('#approved').value=rule.approved??'';$('#wording').value=$('#approved').value?rule.wording||'':'';$('#note').value=rule.note||'';$('#goal').value=rule.threshold??'';$('#reason').value='';
+}
+$('#approved').onchange=()=>{$('#wording').value=''};
+$('#contest').onchange=()=>{render();$('output').textContent=''};
+$('form').onsubmit=async e=>{
+ e.preventDefault();
+ const body={version:settings.version,key:$('#contest').value,wording:$('#wording').value,reason:$('#reason').value,note:$('#note').value,
+   threshold:+$('#goal').value||null,approved:+$('#approved').value||null,
+   hidden:[...document.querySelectorAll('#choices input:checked')].map(n=>Number(n.value))};
+ const res=await fetch('/history',{method:'POST',headers,body:JSON.stringify(body)});
+ if(!res.ok){$('output').textContent=res.status===409?'Có thay đổi mới, vui lòng tải lại trang.':'Kiểm tra lý do và nhãn. Không thể vừa ẩn vừa xác nhận cùng một nhãn.';return}
+ settings=await res.json();render();$('output').textContent='Đã lưu. Chọn Cập nhật trong hồ sơ để xem thay đổi.';
+};
+fetch('/history',{headers}).then(async r=>{
+ if(!r.ok)throw Error();
+ ({settings,review}=await r.json());
+ if(!review.length){$('output').textContent='Hãy mở hồ sơ phụ huynh để cập nhật kết quả, rồi tải lại trang này.';return}
+ for(const other of [false,true]){
+   const group=document.createElement('optgroup');
+   group.label=other?'Cuộc thi khác':'Buổi học';
+   for(const c of review.filter(x=>(x.category==='Khác')===other)){
+     group.append(new Option(c.date.split('-').reverse().join('/')+' · '+(other?'':c.category+' · ')+c.name,c.key));
+   }
+   if(group.children.length)$('#contest').append(group);
+ }
+ render();$('form').hidden=false;
+}).catch(()=>$('output').textContent='Mở lại qua lối vào gia sư trên máy này.');
+</script></html>

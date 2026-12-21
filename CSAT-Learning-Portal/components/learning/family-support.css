@@ -1,0 +1,13 @@
+#family-support{border-color:#116650;background:#f3fcf7;color:#163a35;box-shadow:4px 4px #99cbc0}
+#family-support header,#family-heading{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#family-support header{justify-content:space-between}
+#family-heading{font-weight:850;font-size:clamp(18px,2vw,22px);line-height:1.25}
+#family-support small,#family-support details{font-size:13px;color:#305a52}
+.family-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:16px}
+.family-tip{margin-top:14px;padding:12px 15px;border-radius:10px;border:1px solid #b9dcd2;background:white}
+.family-tip b{font-size:13px;color:#12604c}
+.family-tip p{font-size:16px;line-height:1.55;margin:4px 0 8px;font-weight:550}
+#family-support summary{cursor:pointer;font-weight:650}
+.family-tasks{margin-top:12px}
+.family-tasks li{margin:6px 0}
+@media(max-width:600px){.family-grid{gap:0}.family-tip{padding:12px}.family-tip p{font-size:15px}}

@@ -1,0 +1,77 @@
+{% if request.user.is_authenticated and problem %}
+<div id="csat-assistance" data-url="{{ url('csat_clock', problem.id) }}" style="margin:12px 0">
+    {% csrf_token %}
+    <label>Em đã làm bài bằng cách nào?
+        <select disabled style="width:100%;max-width:19rem">
+            <option value="" disabled selected>Chưa chọn</option>
+            <option value="solo">Tự làm</option><option value="hint">Xem gợi ý</option>
+            <option value="tutor">Nhờ gia sư</option><option value="solution">Xem lời giải</option>
+        </select>
+    </label>
+    <small role="status"></small>
+</div>
+<script>
+(() => {
+  const el = document.getElementById('csat-assistance');
+  const choice = el.querySelector('select'), status = el.querySelector('small');
+  const tab = Array.from(crypto.getRandomValues(new Uint8Array(16)), n=>n.toString(16).padStart(2,'0')).join('');
+  const token = el.querySelector('input').value;
+  const visible = () => !document.hidden && document.hasFocus();
+  let state = 'paused', seq = 0, touched = performance.now(), active = false, waiting = false;
+  async function send(action) {
+    const id = ++seq;
+    if(action==='start') state='starting';
+    if(action==='leave'||action==='pause') state='paused';
+    if(action==='help') choice.disabled=true;
+    const body = new URLSearchParams({action,tab,seq:String(id),active:active?'1':'0',csrfmiddlewaretoken:token});
+    if(action==='help') body.set('help',choice.value);
+    active=false;
+    try {
+      const r=await fetch(el.dataset.url,{method:'POST',keepalive:true,body,cache:'no-store',redirect:'error'});
+      if(!r.ok) throw Error();
+      const v=await r.json();
+      if(id!==seq) return;
+      state=v.state;
+      choice.disabled=state==='other';
+      choice.value=v.help||'';
+      if(action==='help') status.textContent='Đã lưu.';
+    } catch {
+      if(id!==seq)return;
+      state='retry';
+      if(action==='help') status.textContent='Chưa lưu được. Em hãy chọn lại.';
+      choice.disabled=false;
+    }
+  }
+  function resume() {
+    if(!visible()||state==='starting'||state==='running'||state==='pending')return;
+    touched=performance.now();
+    void send('start');
+  }
+  function leave() {
+    if(['starting','running','pending','retry'].includes(state))void send('leave');
+  }
+  choice.onchange=()=>void send('help');
+  function activity() {
+    if(!visible())return;
+    touched=performance.now();active=true;
+    if(['paused','other','retry'].includes(state))resume();
+  }
+  for(const name of ['pointerdown','keydown','scroll','touchstart','pointermove'])
+    window.addEventListener(name,activity,{passive:true});
+  document.addEventListener('visibilitychange',()=>document.hidden?leave():resume());
+  window.addEventListener('pagehide',leave);
+  window.addEventListener('blur',leave);
+  window.addEventListener('focus',resume);
+  window.addEventListener('pageshow',resume);
+  setInterval(async()=>{
+    if(!visible()||waiting||choice.disabled&&state!=='retry')return;
+    if(state==='retry'){resume();return;}
+    if(state!=='running'&&state!=='pending')return;
+    waiting=true;
+    try { await send(performance.now()-touched>=900000?'pause':'beat'); }
+    finally { waiting=false; }
+  },10000);
+  resume();
+})();
+</script>
+{% endif %}

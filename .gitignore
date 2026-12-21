@@ -1,0 +1,11 @@
+.local/
+.env*
+!.env.example
+node_modules/
+.next/
+__pycache__/
+*.pyc
+*.pem
+*.key
+*.sqlite*
+outputs/

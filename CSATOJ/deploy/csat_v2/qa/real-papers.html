@@ -1,0 +1,17 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Minh Anh · Thi chuyên</title>
+<style>body{font:16px/1.55 system-ui;color:#162e44;background:#f1f5f7;margin:3% auto;padding:0 16px;max-width:1080px}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,410px),1fr));gap:18px}article,header{background:white;padding:20px;border-radius:16px}header{background:#123453;color:white;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}strong{display:block;font-size:27px;color:#8fe6cc}h2{font-size:20px;margin:0}a{color:#126958}label{display:flex;gap:9px;padding:8px 0;cursor:pointer;border-bottom:1px solid #edf1f3;font-size:14px}label:has(:checked){background:#effbf6}input{accent-color:#087863}small{display:block;color:#537082}b{margin-left:auto;white-space:nowrap}button{padding:8px 14px;border:0;background:#134960;color:white;border-radius:8px;cursor:pointer}p{margin:14px 0}output{font-weight:700;color:#086754}</style>
+<small>CSAT · HỒ SƠ THỬ NGHIỆM / 21.12.2026</small><h1>Minh Anh làm thử hai đề chuyên Tin</h1>
+<header></header><p>Hai đề gốc dài 150 phút. Mô phỏng dừng ở phút 120 theo mục tiêu hiện tại. Dấu tích là giả định lấy trọn nhóm, chưa có bài nộp. Bấm để thử phương án khác.</p>
+<section></section><p><button onclick="location.reload()">Đặt lại mô phỏng</button></p>
+<p>Giả định Minh Anh làm được các phần duyệt trực tiếp đầu tiên của ba câu đầu mỗi đề. Hồ sơ có 13/24 bài đúng nhưng đều là biến thể so sánh hai số. Chưa có bằng chứng trực tiếp về số học, xâu hay tối ưu hóa. Thời gian và cách giải là đề xuất.</p>
+<p>Điểm quy đổi theo thang 10. Bắc Giang dùng tỷ lệ test làm trọng số ở các câu không ghi riêng tỷ lệ điểm. Lào Cai chỉ xét test, bỏ qua chấm mã nguồn bổ sung. Các khoảng giới hạn giữ theo bản đăng lại.</p>
+<p>Dự báo nếu chấp nhận cả hai đề dùng 70% điểm luyện và 10% mỗi lượt trong ba lần gần nhất, giữ lượt cũ 6 điểm. Nếu chưa xác nhận tương đương, dự báo vẫn là 5,47. Mốc 6 là mục tiêu mẫu chung.</p>
+<script>
+const {papers,base,prior,target,trials}=/*DATA*/;
+const fmt=x=>x.toFixed(2).replace('.',',');
+document.querySelector('section').innerHTML=papers.map(([name,url,max,tasks])=>`<article><h2><a href="${url}">${name} ↗</a></h2><output></output>`+tasks.map(([title,min,n,...stages],i)=>`<p><b>${i+1}. ${title}</b> · ${min}′</p>`+stages.map(([v,l,m],j)=>`<label><input type=checkbox value="${v}" ${j<n?'checked':''}><span>S${j+1} · ${m}<small>${l}</small></span><b>${fmt(v)} đ</b></label>`).join('')).join('')+'</article>').join('');
+function update(){let x=base*.7+trials.at(-1).score*.1;let results=[prior];
+document.querySelectorAll('article').forEach((a,i)=>{const v=[...a.querySelectorAll(':checked')].reduce((n,c)=>n+Number(c.value),0),max=papers[i][2];a.querySelector('output').textContent=fmt(v)+' / '+max+' · Quy đổi '+fmt(v*10/max)+'/10';x+=v/max;results.push(x+(i?0:trials.at(-2).score*.1))});
+document.querySelector('header').innerHTML=['Hiện tại','Nếu tính Lào Cai','Nếu tính cả hai',x<target?'Còn thiếu':'Đạt hoặc vượt'].map((t,i)=>'<div>'+t+'<strong>'+fmt(i===3?Math.abs(target-x):results[i])+'</strong></div>').join('')}
+onchange=update;update()
+</script>

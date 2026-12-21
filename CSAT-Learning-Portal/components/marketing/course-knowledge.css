@@ -1,0 +1,22 @@
+.csat-public .course-knowledge{margin-block:26px}
+.csat-public .rm-enrollment-link{display:flex;width:fit-content;font-size:13px;margin-top:14px}
+.csat-public .course-knowledge>ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;list-style:none;padding:0;margin:0}
+.csat-public .course-knowledge>ol>li{border:1px solid var(--line);background:var(--glass-bg,var(--surface));padding:17px;min-width:0;position:relative}
+.csat-public .course-knowledge h3{font-size:15px;font-weight:750;line-height:1.4;letter-spacing:-.02em}
+.csat-public .knowledge-index{display:flex;justify-content:space-between;gap:8px;font-size:10px;line-height:1.5;font-weight:700;color:var(--blue);margin-bottom:13px}
+.csat-public .knowledge-range{font-weight:500;color:var(--muted)}
+.csat-public .knowledge-tags{display:flex;flex-wrap:wrap;list-style:none;gap:6px;margin:13px 0 0;padding:0}
+.csat-public .knowledge-tags>li{font-size:11px;line-height:1.5;border:1px solid var(--line);background:var(--soft);padding:5px 7px}
+.csat-public .course-knowledge>ol>li>p{font-size:13px;line-height:1.6;color:var(--muted);margin-top:10px}
+.csat-public .rm-advanced .course-knowledge{--line:#ffffff42;--glass-bg:#ffffff12;--soft:#ffffff12;--muted:#e5eaff}
+.csat-public .rm-advanced .knowledge-index{color:var(--lime)}
+.csat-public .rm-editorial-class .course-knowledge>ol>li{border-top:3px solid var(--course-accent);background:var(--surface);padding:20px;display:flex;flex-direction:column}
+.csat-public .rm-editorial-class .course-knowledge h3{font:750 18px/1.35 var(--font);letter-spacing:-.025em}
+.csat-public .rm-editorial-class .knowledge-index{color:var(--course-accent);font-size:11px}
+.csat-public .rm-editorial-class .knowledge-tags>li{font-size:12px;background:var(--course-tint)}
+.csat-public .rm-class-a .course-knowledge>ol,.csat-public .rm-class-c .course-knowledge>ol{grid-template-columns:repeat(3,minmax(0,1fr))}
+.csat-public .rm-class-k .course-knowledge>ol{grid-template-columns:repeat(3,minmax(0,1fr))}
+.csat-public .rm-flagship .course-knowledge>ol{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:1100px){.csat-public .rm-class-a .course-knowledge>ol,.csat-public .rm-class-c .course-knowledge>ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.csat-public .rm-class-a .course-knowledge>ol,.csat-public .rm-class-c .course-knowledge>ol,.csat-public .rm-class-k .course-knowledge>ol{grid-template-columns:1fr}.csat-public .rm-editorial-class .course-knowledge>ol>li{padding:18px}}
+@media(max-width:520px){.csat-public .course-knowledge>ol{grid-template-columns:1fr}.csat-public .course-knowledge>ol>li{padding:15px}}

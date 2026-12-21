@@ -1,0 +1,123 @@
+.fb-board{margin-bottom:22px;scroll-margin-top:100px;font-size:14px;line-height:1.5;color:#202e3d}
+.fb-ribbon,.fb-money{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.fb-ribbon a,.fb-content{background:#fff;border:1px solid #d9e0dc;border-radius:18px}
+.parent-portal .fb-ribbon a{color:#202e3d;text-decoration:none}
+.fb-ribbon a{position:relative;display:flex;align-items:center;gap:15px;text-align:left;padding:16px 20px;cursor:pointer}
+.fb-ribbon a>svg{color:#214bad;flex:none}
+.fb-ribbon a:nth-child(2)>svg{color:#04765e}
+.fb-ribbon a:nth-child(3)>svg{color:#a4530b}
+.fb-ribbon a strong{font-size:16px}
+.fb-ribbon a small{display:block;font-size:14px;color:#4e5e6b}
+.fb-ribbon a i{position:absolute;right:16px;top:16px;width:9px;height:9px;background:#e56231;border-radius:50%}
+.fb-ribbon a[aria-expanded=true],.fb-ribbon a:hover{background:#eef4ff;border-color:#5075c8}
+.fb-content{margin-top:12px;padding:20px 24px}
+.fb-header,.fb-month,.fb-content button,.fb-estimate,.fb-notice,.fb-invoice{display:flex;align-items:center;gap:10px}
+.fb-header,.fb-estimate,.fb-invoice{justify-content:space-between;flex-wrap:wrap}
+.fb-header{margin-bottom:14px}
+.parent-portal .fb-content h2{font-size:18px;line-height:1.4;font-weight:750;color:#1d3040;margin:0}
+.fb-content button,.fb-content select,.fb-month a{color:#214ba8;border:1px solid #ced9ef;cursor:pointer;font-weight:600;background:white;min-height:37px;padding:6px 11px;border-radius:10px;display:inline-flex;align-items:center;max-width:100%}
+.fb-month{gap:6px;flex-wrap:wrap}
+.fb-month a{padding:6px 9px}
+.fb-header button:hover,.fb-notice button:hover,.fb-month a:hover{background:#f0f5ff}
+.fb-board button:focus-visible,.fb-board a:focus-visible{outline:3px solid #467add;outline-offset:2px}
+.fb-day,.fb-lesson{display:grid;grid-template-columns:140px 1fr;gap:12px;align-items:center}
+.fb-day,.fb-account,.fb-notice{border-top:1px solid #e6ecee;padding:12px 0}
+.fb-day:last-child{padding-bottom:2px}
+.fb-lesson{grid-template-columns:120px 1fr 1.6fr 100px}
+.fb-lesson+.fb-lesson{margin-top:12px}
+.fb-lesson small,.fb-notice small{font-size:13px;color:#4e5e6b;text-align:right}
+.fb-lesson small[data-state=absent]{color:#a13614}
+.fb-lesson small[data-state=attended]{color:#007253}
+.fb-green{color:#007253}
+.fb-blue{color:#2548ac}
+.fb-money{grid-template-columns:repeat(4,1fr);background:#eff5ff;border-radius:14px;padding:16px}
+.fb-money dd,.fb-estimate strong{font-size:18px;font-weight:750;font-variant-numeric:tabular-nums}
+.fb-money div:nth-child(3){color:#1744ab}
+.fb-content p,.fb-notice a span{color:#576571;font-size:13px;margin:10px 0 15px}
+.fb-account summary{cursor:pointer;padding:3px 0}
+.fb-account summary strong,.fb-account summary span{display:inline-block;width:31%;vertical-align:top}
+.fb-invoice,.fb-account>a{font-size:13px;margin:10px 0}
+.fb-estimate{background:#f2f7f3;padding:14px 16px;border-radius:12px}
+.fb-notice{gap:16px}
+.fb-notice>svg{flex:none;color:#2548ac}
+.fb-notice[data-kind=absence]>svg{color:#b7510e}
+.fb-notice[data-kind=homework]>svg{color:#078565}
+.parent-portal .fb-notice a{flex:1;color:#293849;text-decoration:none}
+.fb-notice a:hover strong{text-decoration:underline}
+.fb-notice a span{display:block;margin:3px 0 0}
+.fb-notice[data-new=false] strong{font-weight:500}
+.fb-notice[data-new=true] strong:before{content:'';width:7px;height:7px;background:#2555bd;border-radius:50%;display:inline-block;margin:0 8px 2px 0}
+.fb-notice button{font-size:13px}
+.dark .family-home{color:#e7f1ed}
+.dark .family-intro p{color:#b0beb9}
+@media(max-width:800px){
+ .fb-money{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fb-day{display:block}.fb-lesson{margin-top:8px;grid-template-columns:1fr 1fr;gap:4px}
+ .fb-lesson b{text-align:right}
+ .fb-ribbon a{flex-direction:column;text-align:center;padding:12px 4px;gap:4px}
+ .fb-ribbon a strong{font-size:14px}.fb-ribbon a small{font-size:12px}
+ .fb-ribbon{gap:6px}.fb-content{padding:14px}
+ .fb-account summary strong{width:85%}.fb-account summary span{display:block;width:auto;padding:2px 0}
+ .fb-notice{gap:8px}.fb-notice button span{display:none}
+ .fb-month{gap:5px}.fb-content .fb-month h2{font-size:16px}
+ .fb-money dd,.fb-estimate strong{font-size:16px}
+ .fb-money{padding:11px;gap:10px}
+}
+@media(max-width:450px){
+ .fb-ribbon a{border-radius:12px}.fb-ribbon a i{right:9px;top:10px}
+ .fb-notice>svg{display:none}.fb-notice small{width:34px}
+ .fb-notice button,.fb-month a{min-height:42px}
+ .fb-money dd{font-size:14px}.fb-money dt{font-size:12px}
+ .fb-day,.fb-lesson{font-size:13px}
+}
+.fb-toggle,.fw-bar,.fw-bar h2,.fw-dots,.fw-caption,.fw-caption div,.fw-caption span,.fw-other,.fw-empty{display:flex;align-items:center;gap:8px}
+.fb-toggle{padding:3px;background:#eff3f9;border-radius:12px;gap:2px}
+.fb-content .fb-toggle button{background:none;border:none;color:#536379}
+.fb-content .fb-toggle button[aria-pressed=true]{background:white;color:#2449ac;box-shadow:0 1px 4px #243a631a}
+.fw{border:1px solid #dfe5ef;border-radius:16px;overflow:hidden}
+.fw-bar{padding:14px 18px}
+.fw-bar h2 svg{color:#5265db}
+.fw-now{margin-left:auto}
+.fw-dates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:#f8f9fc;border-block:1px solid #dfe5ef}
+.fb-content .fw-dates button{flex-direction:column;background:transparent;border:0;border-radius:0;gap:4px;padding:10px 0;color:#526075}
+.fw-dates button span{font-size:12px}
+.fw-dates strong{font-size:19px;line-height:30px;color:#1c2e48;min-width:30px;border-radius:50%}
+.fw-dates button[aria-current] strong{background:#294eb8;color:white}
+.fb-content .fw-dates button:hover,.fw-other button:hover,.fw-bar button:hover{background:#f0f4ff}
+.fb-content .fw-dates button[aria-pressed=true]{background:#e8efff;box-shadow:inset 0 -3px #4860d6;color:#2149be}
+.fw button:disabled{opacity:.5;cursor:default}
+.fw-dots{min-height:7px;gap:3px;flex-wrap:wrap;justify-content:center}
+.fw-dots i,.fw-caption i,.fw-other i{height:7px;width:7px;display:inline-block;border-radius:50%;flex:none}
+.fw-body{background:#f8f9fc;padding:18px}
+.fw-caption{justify-content:space-between;margin-bottom:14px}
+.fw-caption,.fw-caption div,.fw-other{flex-wrap:wrap}
+.fw-caption div{font-size:13px;gap:15px}
+.fw-session{display:grid;grid-template-columns:93px 1fr auto;align-items:center;background:white;border:1px solid #dde4ed;border-left:4px solid;border-radius:12px;padding-right:18px;gap:18px;margin-top:10px}
+.fw-session>div{display:flex;flex-direction:column;gap:4px}
+.fw-session>div:first-child{background:#f3f6fa;border-right:1px solid #e2e7ee;align-items:center;padding:14px 0;font-weight:650}
+.fw-session time:last-child{color:#596981}
+.fw-session i{height:10px;border-left:1px solid #afbdd0}
+.fw-session strong{font-size:17px}
+.fw-session span{border-radius:20px;background:#edf2ff;color:#2048b6;font-weight:600;padding:5px 12px;font-size:13px}
+.fw-session span[data-state=absent]{color:#993618;background:#fff2e7}
+.fw-session span[data-state=attended]{color:#087459;background:#dcf8f0}
+.fw-other{margin-top:16px;color:#57677f;font-size:13px}
+.fw-empty{padding:24px;justify-content:center;flex-direction:column;color:#5a6d84}
+@media(max-width:620px){
+ #family-calendar{padding:12px}
+ #family-calendar .fb-header{gap:8px;margin-bottom:10px}
+ #family-calendar select{width:100%}
+ .fw-bar,.fw-body{padding:10px}
+ .fw-bar{gap:4px}.fw-bar svg:not(button svg){display:none}
+ .parent-portal .fw-bar h2{font-size:14px}
+ .fw-bar button{padding:4px 6px;font-size:12px}
+ .fw-dates button span{font-size:10px}
+ .fw-dates strong{font-size:16px}
+ .fw-session{grid-template-columns:59px 1fr;gap:4px 10px;padding:0 6px 0 0}
+ .fw-session>div:first-child{grid-row:1/3;height:100%;justify-content:center;font-size:13px}
+ .fw-session>div+div{padding-top:9px;gap:0}
+ .fw-session strong{font-size:14px}
+ .fw-session span{justify-self:start;font-size:12px;margin-bottom:9px;padding:2px 8px}
+ .fw-other button{font-size:12px}
+}
+@media(max-width:380px){.fw-bar .fw-now svg{display:none}.fw-bar button{padding:4px}.parent-portal .fw-bar h2{font-size:12px}}

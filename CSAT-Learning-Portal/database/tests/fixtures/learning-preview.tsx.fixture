@@ -1,0 +1,34 @@
+import {notFound} from 'next/navigation';
+import {ParentPortalView} from '@/components/learning/ParentPortalView';
+import {TutorReviewWorkspace} from '@/components/reviews/TutorReviewWorkspace';
+import {LearningWorkspace} from '@/components/learning/LearningWorkspace';
+import seeds from '@/lib/learning-curriculum-20260922.json';
+import {emptyLearningBody,type LearningTemplate} from '@/lib/learning';
+import type {ParentLearningData} from '@/lib/parent-learning';
+export default async function Page({searchParams,params}:{searchParams:Promise<{view?:string;program?:string;fees?:string}>;params:Promise<{class_id:string}>}){
+ if(process.env.NODE_ENV!=='development')notFound();
+ const {view,program,fees}=await searchParams;const {class_id}=await params;
+ if(view==='review')return <main className="mx-auto max-w-6xl px-4 py-8"><TutorReviewWorkspace classId={class_id} studentId="20000000-0000-4000-8000-000000000010" initialMonth="2026-09"/></main>;
+ if(view==='learning')return <main className="mx-auto max-w-6xl px-4 py-8"><LearningWorkspace/></main>;
+ const template={...seeds[program==='advanced'?1:0],template_id:'30000000-0000-4000-8000-000000000001',version:2} as LearningTemplate;
+ const portal:ParentLearningData={
+ parent:{name:'Phụ huynh kiểm thử',phone:'+84900000000'},
+ student:{student_id:'20000000-0000-4000-8000-000000000010',name:'Học sinh minh họa — dữ liệu kiểm thử',date_of_birth:null,province:null,status:'Đang học',parent_name:'Phụ huynh kiểm thử',parent_number:'+84900000000'},
+ students:[{student_id:'20000000-0000-4000-8000-000000000010',name:'Học sinh minh họa'}],
+ enrolledClasses:[],attendanceCount:0,month:'2026-09',reviewCount:1,reviewPage:0,
+ recentActivity:{start:'2026-09-01',end:'2026-09-14',attended:2,absent:1,published:1},
+ reviewSummaries:[{review_id:'20000000-0000-4000-8000-000000000101',class_name:'Lớp kiểm thử Cơ bản',month_year:'2026-09',review_period:'week',period_start:'2026-09-07',summary_done:'Con tự duyệt mảng và tìm được số lớn nhất.',summary_blocker:'Con còn bỏ sót phần tử đầu tiên.',summary_next:'Thử lại với mảng chỉ có một phần tử.',corrections:[]}],
+ reviews:[{review_id:'20000000-0000-4000-8000-000000000101',month_year:'2026-09',review_period:'week',period_start:'2026-09-07',summary_done:'Con tự duyệt mảng và tìm được số lớn nhất.',summary_blocker:'Con còn bỏ sót phần tử đầu tiên.',summary_next:'Thử lại với mảng chỉ có một phần tử.',classes:{name:'Lớp kiểm thử Cơ bản'},tutors:{name:'Gia sư kiểm thử'},general_assessment:null,learning_attitude:null,logical_thinking:null}],
+ plans:[{class_id,class_name:'Lớp kiểm thử Cơ bản',kind:'class',body:{...emptyLearningBody(),program:'basic',format:'group',template_id:template.template_id,goal:'Dữ liệu kiểm thử bố cục: rèn nền tảng, đọc đề và kiểm tra chương trình.',stage_index:null,curriculum:{parts:['A','B'],excluded_stage_ids:[],excluded_topic_codes:[],current_stage_id:'basic-a-2'}},template,published_at:'2026-09-01T00:00:00Z'}],
+ attendance:[{session_id:'20000000-0000-4000-8000-000000000041',class_name:'Lớp kiểm thử',date:'2026-09-05',start_time:'18:00:00',end_time:'19:30:00',session_status:'completed',status:null,tuition_amount:null,billing_period:null,fee_adjusted:false,lesson:{...emptyLearningBody(),title:'Mảng một chiều',content:'Nội dung kiểm thử giao diện, không phải dữ liệu học sinh thật.'}}],
+ invoices:[{payment_id:'qa-only',class_name:'Lớp kiểm thử',period:'Kỳ kiểm thử',amount:400000,balance:100000}],
+ provisional:[{class_name:'Lớp kiểm thử',month:'2026-09',amount:null,unknown:1}],
+ tutors:[{class_name:'Lớp kiểm thử',name:'Gia sư minh họa',introduction:'Thông tin chỉ phục vụ kiểm thử.'}],
+ contact:{label:'Kênh kiểm thử',url:'https://example.com'}
+ };
+ if(program==='advanced'){portal.plans[0].body.program='advanced';portal.plans[0].body.curriculum!.current_stage_id=null;portal.plans[0].class_name='Lớp kiểm thử Nâng cao';}
+ if(program==='none')portal.plans=[];
+ if(fees==='known'){portal.attendance[0].status='attended';portal.attendance[0].tuition_amount=120000;portal.attendance[0].billing_period='Kỳ minh họa';portal.attendance[0].fee_adjusted=true;}
+ if(fees==='empty')portal.invoices=[];
+ return <ParentPortalView portal={portal}/>;
+}

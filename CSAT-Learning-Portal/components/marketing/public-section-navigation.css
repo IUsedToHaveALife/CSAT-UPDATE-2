@@ -1,0 +1,6 @@
+.csat-public .public-section-jump{position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:34;display:grid;gap:8px}
+.csat-public .public-section-jump button{display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--blue);box-shadow:2px 2px 0 color-mix(in srgb,var(--blue) 35%,transparent)}
+.csat-public .public-section-jump button:hover:not(:disabled){background:var(--blue);color:var(--paper)}
+.csat-public .public-section-jump button:disabled{opacity:.35;cursor:default}
+@media(max-width:900px){.csat-public .public-section-jump{right:8px;gap:6px}}
+@media print{.csat-public .public-section-jump{display:none!important}}

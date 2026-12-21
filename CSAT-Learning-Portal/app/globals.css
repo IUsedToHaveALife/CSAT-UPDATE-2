@@ -1,0 +1,344 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./styles/ui-primitives.css";
+
+/* ============================================================
+   CSAT Tutor Portal — Design System v3
+   Phong cách: csatoj.vn — Bold Editorial + Organic Cream
+   Font: Archivo (heading, body, menu and labels)
+   Palette: CSAT Cream #f2efe7 + Blue #2b50e0 + Lime #d9e64c
+   ============================================================ */
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-heading: var(--font-archivo), "Archivo", "Segoe UI", "Lucida Grande", Arial, sans-serif;
+  --font-sans:    var(--font-archivo), "Archivo", "Segoe UI", "Lucida Grande", Arial, sans-serif;
+  --font-mono:    var(--font-sans);
+
+  --radius-sm:  calc(var(--radius) * 0.5);
+  --radius-md:  var(--radius);
+  --radius-lg:  calc(var(--radius) * 2);
+  --radius-xl:  calc(var(--radius) * 3);
+  --radius-2xl: calc(var(--radius) * 4);
+  --radius-3xl: calc(var(--radius) * 6);
+
+  --color-background:             var(--background);
+  --color-foreground:             var(--foreground);
+  --color-card:                   var(--card);
+  --color-card-foreground:        var(--card-foreground);
+  --color-popover:                var(--popover);
+  --color-popover-foreground:     var(--popover-foreground);
+  --color-primary:                var(--primary);
+  --color-primary-foreground:     var(--primary-foreground);
+  --color-secondary:              var(--secondary);
+  --color-secondary-foreground:   var(--secondary-foreground);
+  --color-muted:                  var(--muted);
+  --color-muted-foreground:       var(--muted-foreground);
+  --color-accent:                 var(--accent);
+  --color-accent-foreground:      var(--accent-foreground);
+  --color-destructive:            var(--destructive);
+  --color-border:                 var(--border);
+  --color-input:                  var(--input);
+  --color-ring:                   var(--ring);
+
+  --color-sidebar:                        var(--sidebar);
+  --color-sidebar-foreground:             var(--sidebar-foreground);
+  --color-sidebar-primary:                var(--sidebar-primary);
+  --color-sidebar-primary-foreground:     var(--sidebar-primary-foreground);
+  --color-sidebar-accent:                 var(--sidebar-accent);
+  --color-sidebar-accent-foreground:      var(--sidebar-accent-foreground);
+  --color-sidebar-border:                 var(--sidebar-border);
+  --color-sidebar-ring:                   var(--sidebar-ring);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-csat-blue: var(--csat-blue);
+  --color-csat-lime: var(--csat-lime);
+  --color-csat-cream: var(--csat-cream);
+
+  --shadow-neo: 3px 3px 0 var(--shadow-color);
+  --shadow-neo-md: 5px 5px 0 var(--shadow-color);
+  --shadow-neo-hover: 4px 4px 0 var(--shadow-color);
+  --shadow-neo-md-hover: 6px 6px 0 var(--shadow-color);
+}
+
+/* ============================================================
+   CSAT CREAM SYSTEM — Extracted from csatoj.vn style.css
+   ============================================================ */
+:root {
+  --radius: 0.5rem;
+
+  --background:         #f8f7f2;
+  --foreground:         #191917;
+  --card:               #ffffff;
+  --card-foreground:    #191917;
+  --popover:            #ffffff;
+  --popover-foreground: #191917;
+
+  --primary:            #2b50e0;
+  --primary-foreground: #ffffff;
+
+  --secondary:            #ece8df;
+  --secondary-foreground: #191917;
+
+  --muted:            #ece8df;
+  --muted-foreground: #7d786c;
+
+  --accent:            #d9e64c;
+  --accent-foreground: #191917;
+
+  --destructive:            #ee4f2e;
+  --destructive-foreground: #ffffff;
+
+  --border: rgba(25,25,23,0.06);
+  --input:  rgba(25,25,23,0.14);
+  --ring:   #2b50e0;
+
+  --chart-1: #2b50e0;
+  --chart-2: #108a51;
+  --chart-3: #d9e64c;
+  --chart-4: #ee4f2e;
+  --chart-5: #7d786c;
+
+  --sidebar:                    #ffffff;
+  --sidebar-foreground:         #191917;
+  --sidebar-primary:            #2b50e0;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent:             #f2efe7;
+  --sidebar-accent-foreground:  #2b50e0;
+  --sidebar-border:             rgba(25,25,23,0.06);
+  --sidebar-ring:               #2b50e0;
+
+  /* ── CSAT Brand Tokens ── */
+  --csat-blue:       #2b50e0;
+  --csat-blue-hover: #1d3cb8;
+  --csat-lime:       #d9e64c;
+  --csat-mint:       rgba(13,127,110,0.16);
+  --csat-cream:      #f8f7f2;
+  --csat-fg:         #191917;
+  --csat-fg-muted:   #38352f;
+  --csat-fg-lighter: #7d786c;
+  --csat-border:     rgba(25,25,23,0.06);
+  --csat-shadow:     0 1px 2px rgba(25,25,23,0.04), 0 8px 24px rgba(25,25,23,0.06);
+  --csat-shadow-retro: 3px 3px 0 rgba(25,25,23,0.85);
+  --shadow-color: rgba(25,25,23,0.85);
+  --csat-dot-color: rgba(25,25,23,0.055);
+  --csat-watermark-stroke: rgba(25,25,23,0.07);
+}
+
+/* ============================================================
+   DARK MODE — Warm dark
+   ============================================================ */
+.dark {
+  --background:         #1c1a17;
+  --foreground:         #f2efe7;
+  --card:               #272420;
+  --card-foreground:    #f2efe7;
+  --popover:            #272420;
+  --popover-foreground: #f2efe7;
+
+  --primary:            #4a6de8;
+  --primary-foreground: #ffffff;
+
+  --secondary:            #2e2a24;
+  --secondary-foreground: #f2efe7;
+
+  --muted:            #2e2a24;
+  --muted-foreground: #9b9490;
+
+  --accent:            #d9e64c;
+  --accent-foreground: #191917;
+
+  --destructive:            #ef4444;
+  --destructive-foreground: #ffffff;
+
+  --border: #3d3830;
+  --input:  #3d3830;
+  --ring:   #4a6de8;
+
+  --chart-1: #4a6de8;
+  --chart-2: #4ade80;
+  --chart-3: #d9e64c;
+  --chart-4: #f87171;
+  --chart-5: #9b9490;
+
+  --sidebar:                    #1f1d1a;
+  --sidebar-foreground:         #f2efe7;
+  --sidebar-primary:            #4a6de8;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent:             #2e2a24;
+  --sidebar-accent-foreground:  #d9e64c;
+  --sidebar-border:             #3d3830;
+  --sidebar-ring:               #4a6de8;
+  --shadow-color: rgba(0,0,0,0.85);
+
+  --csat-shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.4);
+  --csat-border: #3d3830;
+  --csat-cream:  #1c1a17;
+  --csat-fg:     #f2efe7;
+  --csat-fg-muted: #9b9490;
+  --csat-fg-lighter: #7d786c;
+  --csat-dot-color: rgba(255,255,255,0.06);
+  --csat-watermark-stroke: rgba(255,255,255,0.04);
+}
+
+/* ============================================================
+   BASE LAYER
+   ============================================================ */
+@layer base {
+  * { @apply border-border outline-ring/50; }
+
+  html {
+    @apply font-sans;
+    background-color: var(--background);
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  body {
+    @apply text-foreground min-h-screen overflow-x-hidden bg-background;
+    /* ── Dot pattern grid — csatoj.vn match (stronger visibility) ── */
+    background-image: radial-gradient(var(--csat-dot-color) 1.5px, transparent 1.5px);
+    background-size: 15px 15px;
+    font-family: var(--font-sans), "Archivo", "Segoe UI", "Lucida Grande", Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.35;
+    font-feature-settings: "kern" 1, "liga" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading), "Archivo", system-ui, sans-serif;
+    font-weight: 700;
+  }
+  h1 { font-weight: 900; letter-spacing: -0.015em; line-height: 1.14; text-transform: uppercase; }
+  h2 { font-weight: 800; letter-spacing: -0.01em; }
+
+  /* ── Link colors — csatoj.vn exact ── */
+  a { color: #2443cb; transition: color 0.12s ease; }
+  a:hover { color: #1d3cb8; }
+  a:active { color: #ee4f2e; }
+}
+
+/* ============================================================
+   UTILITY LAYER
+   ============================================================ */
+@layer utilities {
+
+  /* ── Cards — csatoj.vn exact shadow + border ── */
+  .csat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--csat-shadow);
+    color: var(--card-foreground);
+  }
+
+  /* Note: .csat-kpi-card was removed in favor of React Component Composition */
+
+  /* ── Watermark — csatoj.vn body::before exact match ── */
+  .csat-watermark {
+    font-family: var(--font-heading), "Archivo", sans-serif;
+    font-weight: 900;
+    font-size: 17vw;
+    color: transparent;
+    -webkit-text-stroke: 2.5px var(--csat-watermark-stroke);
+    letter-spacing: -0.03em;
+    line-height: 1;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  /* ── Buttons — retro box-shadow style ── */
+  .csat-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    font-family: var(--font-heading), "Archivo", sans-serif;
+    font-weight: 700;
+    font-size: 1.05em;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 0.7em 1.3em;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+  }
+  .csat-btn--primary {
+    background: #2b50e0;
+    color: #fff;
+    box-shadow: var(--csat-shadow-retro);
+  }
+  .csat-btn--primary:hover {
+    background: #1d3cb8;
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 rgba(25,25,23,0.85);
+  }
+  .csat-btn--primary:active {
+    transform: translate(2px, 2px);
+    box-shadow: 0 0 0 rgba(25,25,23,0.85);
+  }
+  .csat-btn--ghost {
+    background: transparent;
+    color: var(--foreground);
+    border: 2px solid var(--foreground);
+  }
+  .csat-btn--ghost:hover {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+  .csat-btn--ghost:active {
+    transform: translate(1px, 1px);
+  }
+
+  .glass-subtle {
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .dark .glass-subtle {
+    background: rgba(31,29,26,0.92);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  .gradient-csat   { background: linear-gradient(135deg, #2b50e0 0%, #d9e64c 100%); }
+
+  .animate-fade-in  { animation: fadeIn  0.15s ease-out forwards; }
+  .animate-slide-up { animation: slideUp 0.20s ease-out forwards; }
+  .animate-float-1  { animation: float  8s  ease-in-out infinite; }
+  .animate-float-2  { animation: float  12s ease-in-out infinite reverse; }
+
+  @keyframes fadeIn  { from { opacity:0; } to { opacity:1; } }
+  @keyframes slideUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes float {
+    0%   { transform: translateY(0px)   rotate(0deg);  }
+    50%  { transform: translateY(-20px) rotate(10deg); }
+    100% { transform: translateY(0px)   rotate(0deg);  }
+  }
+
+  .shimmer {
+    background: linear-gradient(90deg, #ece8df 25%, #f2efe7 50%, #ece8df 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+  }
+  .dark .shimmer {
+    background: linear-gradient(90deg, #2e2a24 25%, #3d3830 50%, #2e2a24 75%);
+    background-size: 200% 100%;
+  }
+  @keyframes shimmer { 0% { background-position:200% 0; } 100% { background-position:-200% 0; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-fade-in, .animate-slide-up,
+    .animate-float-1, .animate-float-2,
+    .shimmer { animation: none !important; transition: none !important; }
+  }
+}
+.kvant-watermark.csat-watermark{width:70vw;height:auto;max-width:none;opacity:.085}
+.dark .kvant-watermark.csat-watermark{filter:invert(1);opacity:.18}

@@ -1,0 +1,24 @@
+/* The four Portal subjects surround one entry point; no consultation CTA here. */
+.csat-public .home-page .csat-parent-section {
+  text-align: center; color: var(--ink); position: relative; isolation: isolate;
+  &::before { content: ''; position: absolute; inset: 0 -2%; z-index: -1; pointer-events: none; background: radial-gradient(ellipse at 22% 38%, color-mix(in srgb, var(--blue) 11%, transparent), transparent 58%), radial-gradient(ellipse at 80% 65%, color-mix(in srgb, var(--lime) 18%, transparent), transparent 56%); }
+  > h2 { font-size: clamp(28px, 4vw, 44px); font-weight: 900; line-height: 1.1; margin: 0; }
+  .csat-parent-caption { font-size: 13px; font-weight: 700; text-transform: uppercase; margin: 24px 0; }
+  .csat-parent-map { display: grid; grid-template-columns: 1fr 1.25fr 1fr; grid-template-rows: repeat(2, auto); gap: 32px; align-items: center; position: relative; padding: 24px 0; }
+  .csat-parent-map::before { content: ''; position: absolute; inset: 25% 12%; border: 2px solid var(--ink); opacity: .3; z-index: -1; }
+  .csat-parent-node { min-width: 0; background: var(--surface); border: 2px solid var(--ink); padding: 20px; box-shadow: 5px 5px 0 var(--ink); }
+  .csat-parent-node h3 { font-size: 20px; font-weight: 750; line-height: 1.3; margin: 12px 0; }
+  .csat-parent-node p, .csat-parent-node > span { font-size: 14px; margin: 8px 0; }
+  .csat-parent-node > span { display: block; color: var(--muted); }
+  .csat-parent-core { grid-column: 2; grid-row: 1 / 3; min-width: 0; background: var(--surface); border: 3px solid var(--blue); padding: 32px 20px; display: flex; flex-direction: column; align-items: center; gap: 20px; box-shadow: 8px 8px 0 var(--lime); }
+  .csat-parent-core > .eyebrow { margin: 0; }
+  .csat-parent-core strong { font-size: clamp(24px, 3vw, 36px); font-weight: 900; line-height: 1.12; letter-spacing: -.035em; }
+  .csat-parent-core a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; background: var(--lime); color: #191917; padding: 12px; border: 2px solid #191917; font-size: 14px; font-weight: 700; text-decoration: none; }
+  .csat-parent-core a:hover { box-shadow: 3px 3px 0 var(--ink); }
+  .csat-parent-core a:focus-visible { outline: 3px solid var(--blue); outline-offset: 5px; }
+  .csat-parent-map > div > svg { width: 36px; height: 36px; color: var(--blue); margin-inline: auto; }
+  .csat-parent-core a svg { width: 20px; height: 20px; flex: none; }
+}
+@media (max-width: 760px) { .csat-public .home-page .csat-parent-section { .csat-parent-map { grid-template-columns: 1fr 1fr; gap: 16px; } .csat-parent-core { grid-column: 1 / -1; grid-row: 1; } .csat-parent-node { padding: 12px; } } }
+@media (max-width: 420px) { .csat-public .home-page .csat-parent-section .csat-parent-map { grid-template-columns: 1fr; } }
+@media print { .csat-public .home-page .csat-parent-section::before { display: none; } }

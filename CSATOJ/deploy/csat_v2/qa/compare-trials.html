@@ -1,0 +1,46 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minh Anh · So sánh dự báo chuyên Tin</title>
+<style>
+*{box-sizing:border-box}body{font:15px/1.5 "Segoe UI",sans-serif;color:#192f3c;margin:0;background:#f3f5f3;font-variant-numeric:tabular-nums}main{max-width:1060px;padding:28px 22px 42px;margin:auto}
+h1,h2,h3,p{margin:0 0 9px}h1{font-size:30px;line-height:1.25}h2{font-size:19px}h3{font-size:16px}small{display:block;font-size:13px;color:#536572}a{color:#046c63}header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}button{border:0;border-radius:9px;font:inherit;font-weight:600;padding:10px 17px;background:#e3e9e7;color:inherit;cursor:pointer}button[aria-pressed=true]{background:#16463f;color:white}nav{display:flex;gap:5px;flex-wrap:wrap;margin:16px 0}
+section{background:white;border:1px solid #dae4e1;border-radius:16px;padding:20px;min-width:0}aside{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}.hero{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;background:#143c3a;color:white;border-radius:15px;padding:19px;gap:12px}.hero small{color:#d6e5e1}.hero b{font-size:29px;line-height:1.2}.hero div:first-child b{color:#9ce8ce}
+.pill{background:#f9ecca;color:#7a4c0b;padding:5px 12px;border-radius:12px;font-weight:650;font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:8px 3px;text-align:right;border-bottom:1px solid #e5ece9}th:first-child,td:first-child{text-align:left}th{font-weight:500;color:#536572}tr.selected{background:#edf7f2;color:#09675b;font-weight:650}
+.hint{padding:12px 14px;background:#f0f5f4;border-radius:10px;margin:12px 0 0}.lesson{padding:11px 0;border-top:1px solid #e5ece9}.lesson b{color:#086358}.lesson p{margin:4px 0}.line{display:flex;justify-content:space-between;gap:8px;margin:14px 0 2px}.bar{height:7px;border-radius:6px;background:#e3e9e7;overflow:hidden;margin:6px 0 8px}.bar i{display:block;height:100%;background:#168470}.bar i span{display:block;background:#9ddec9;height:100%}
+details{margin:10px 0}summary{font-weight:600;cursor:pointer}.item{display:grid;grid-template-columns:62px 1fr auto;gap:9px;border-top:1px solid #eee;padding:8px 0}.pass{color:#076b55;font-weight:600}footer{margin-top:16px}strong{color:#006c5b}
+@media(max-width:710px){aside{grid-template-columns:1fr}.hero{grid-template-columns:1fr 1fr}main{padding:16px 10px}section{padding:14px}button{font-size:14px;padding:9px}h1{font-size:24px}table{font-size:13px}.item{font-size:13px;grid-template-columns:48px 1fr auto}}
+</style>
+<main>
+<header><div><small>CSAT · HỒ SƠ MÔ PHỎNG / 21.12.2026</small><h1>Minh Anh · Thi vào lớp 10 chuyên Tin</h1></div><span class="pill">Mục tiêu mẫu 6/10</span></header>
+<p>Giữ nguyên 6 phần đạt trong 21 subtask. Mỗi đề làm trong 120 phút trên tổng thời gian 150 phút.</p>
+<nav><button onclick="draw(0)">Sau Lào Cai</button><button onclick="draw(1)">Sau cả hai đề</button></nav>
+<div id="view"></div>
+<section><h2>Đối chiếu 21 subtask</h2><small>Điểm ở cột phải theo thang gốc của mỗi đề. Mở từng đề để xem giả định và nguồn.</small><div id="all"></div></section>
+<footer><details><summary>Cách đọc kết quả và giới hạn của mô phỏng</summary>
+<p>Đề mục tiêu là mẫu 3 bài của Minh Anh, gồm rẽ nhánh 3 điểm, vòng lặp 4 điểm và mảng một chiều 3 điểm. Trọng số mỗi đề chi tiết bằng 10% cộng 15% nhân độ giống. Độ giống gồm 65% phần điểm trùng chủ đề, 20% tỷ lệ số bài và 15% tỷ lệ thời lượng đề gốc. Mỗi tỷ lệ dùng số nhỏ chia số lớn. Tối đa ba lượt đủ điều kiện trong 56 ngày, tổng trọng số tối đa 60%. Lượt chỉ có điểm tổng giữ mức 10% trước khi áp trần.</p>
+<p>Mức chuyên đề sau thi lấy bốn lần ước lượng ban đầu cộng số phần tự giải được, chia cho bốn cộng số phần có bằng chứng. Đúng sau giờ vẫn là bằng chứng kiến thức nhưng không có điểm thi. Phần chưa học hoặc chưa rõ được loại khỏi phép cập nhật này. Khi thiếu mốc chỉ hiển thị số lần có bằng chứng. Để tránh tính trùng, dự báo tổng dùng điểm luyện gốc và điểm thi đã điều chỉnh trọng số.</p>
+<p>Các hệ số là giả định thử nghiệm. Nhãn kiến thức do người xây dựng mô phỏng gán. Bắc Giang quy đổi tỷ lệ test thành tỷ lệ điểm ở các phần chưa ghi riêng. Lào Cai không tính điểm chấm mã nguồn bổ sung. Chưa có bài làm thật hay kết quả tuyển sinh để hiệu chuẩn xác suất đỗ.</p></details></footer></main>
+<script>
+const {runs,trials,steps,links,labels,priors}=/*DATA*/;
+const fmt=v=>v.toFixed(2).replace('.',','),pct=v=>(v*100).toLocaleString('vi',{maximumFractionDigits:2})+'%';
+const prompts={B02:'Cho một dãy thiếu số 0, rồi một dãy có nhiều giá trị trùng. Nếu con còn dò từng số, dạy cách đánh dấu và tìm bình phương đầu tiên chưa gặp.',C01:'Cho con tính tổng vài đoạn có hai đầu bằng nhau. Nếu phải cộng lại, dạy cách lấy hiệu hai tổng tiền tố.',B01:'Với chuỗi 2001, yêu cầu liệt kê cách xóa theo vị trí. Kiểm tra hai trường hợp giữ nguyên và xóa hết trước khi dạy duyệt cặp chỉ số.',A09:'Thử xâu aba lặp hai lần. Nếu con bỏ sót cặp ký tự ở chỗ nối, dạy duyệt các đoạn ký tự giống nhau.',A05:'Cho đổi chỗ hai bạn ở cùng nửa hàng rồi khác nửa. Nếu con đếm lại từ đầu, dạy cập nhật số lượng theo hai vị trí.'};
+function draw(index){
+ const run=runs[index+1],a=run.after,s=steps[index],topics=s.topics.filter(t=>t.before!=null);
+ document.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===index));
+ document.getElementById('view').innerHTML=`<div class="hero">${[['Dự báo mới',fmt(a.score)+' / 10'],['So với bản cũ',fmt(a.score-run.before.score)],['Còn thiếu',fmt(a.gap)+' điểm'],['Đánh giá',a.level]].map(([l,v])=>'<div><small>'+l+'</small><b>'+v+'</b></div>').join('')}</div>
+ <aside><section><h2>Dự báo thay đổi thế nào?</h2>
+ <table><tr><th>Thời điểm</th><th>Bản cũ</th><th>Bản mới</th><th>Thay đổi</th></tr>${runs.map(({before:b,after:f},i)=>'<tr class="'+(i===index+1?'selected':'')+'"><td>'+['Ban đầu','Sau Lào Cai','Sau cả hai'][i]+'</td><td>'+fmt(b.score)+'</td><td>'+fmt(f.score)+'</td><td>'+fmt(f.score-b.score)+'</td></tr>').join('')}</table>
+ <div class="hint">Tổng xét tuyển mẫu <b>${fmt(a.total)} / 35</b> với Tin hệ số 2 và 23 điểm môn chung.</div>
+ </section><section><h2>Trọng số thi thử</h2>
+ <table><tr><th>Đề</th><th>Điểm / 10</th><th>Độ giống</th><th>Cũ → Mới</th></tr>${trials.slice(0,index+1).map(t=>{const w=a.weights.find(x=>x.date===t.date);return '<tr><td>'+t.paper.name.split(' ·')[0]+'</td><td>'+fmt(t.score)+'</td><td>'+pct(w.similarity)+'</td><td>10% → '+pct(w.weight)+'</td></tr>'}).join('')}</table>
+ <div class="hint">Tổng tỷ trọng cả ba lượt gần nhất tăng từ 30% lên <b>${pct(a.weights.reduce((n,w)=>n+w.weight,0))}</b>. Các đề mới đều có điểm thấp hơn điểm luyện.</div></section></aside>
+ <aside><section><h2>Gợi ý cho gia sư</h2><small>Kiểm tra trước khi quyết định dạy. Không tự sửa giáo án.</small>
+ ${s.suggestions.map((v,i)=>'<div class="lesson"><b>'+(i+1)+'. '+labels[v.topic]+'</b><p>'+(prompts[v.topic]||v.skill)+'</p><small>'+v.source+'</small></div>').join('')}</section>
+ <section><h2>Năng lực theo chuyên đề</h2><small>Ước lượng trước và sau các lượt mô phỏng</small>
+ ${topics.map(t=>'<div class="line"><b>'+labels[t.code]+'</b><span>'+pct(t.before)+' → <strong>'+pct(t.after)+'</strong></span></div><div class="bar"><i style="width:'+t.after*100+'%"><span style="width:'+100*t.before/t.after+'%"></span></i></div><small>'+t.earned+' phần đạt · '+t.unknown+' chưa rõ nguyên nhân</small>').join('')}
+ <div class="hint">Có bằng chứng đạt nhưng thiếu mốc ban đầu ở các chủ đề <b>${s.topics.filter(t=>t.before==null&&t.earned).map(t=>labels[t.code].toLowerCase()).join(', ')}</b>.</div>
+ <p style="margin-top:12px">${s.topics.reduce((n,t)=>n+t.unknown,0)} phần chưa đạt chưa có lý do xác nhận. Gia sư có thể phân loại thành chưa học, đã học nhưng làm sai hoặc đúng sau giờ.</p></section></aside>`;
+}
+document.getElementById('all').innerHTML=trials.map(({paper:p,score},i)=>'<details><summary>'+p.name+' · '+fmt(score*p.max/10)+' / '+p.max+'</summary><a href="'+links[i]+'">Xem bản đăng lại của đề</a>'+p.groups.map(s=>'<div class="item"><b>C'+s.task+' S'+s.stage+'</b><div>'+s.skill+'<small>'+s.topic+' · '+labels[s.topic]+'</small></div><span class="'+s.result+'">'+(s.result==='pass'?'Đạt ':'Chưa rõ · 0 / ')+fmt(s.points)+'</span></div>').join('')+'</details>').join('');
+draw(1)
+</script></html>

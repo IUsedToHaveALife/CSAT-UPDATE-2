@@ -1,0 +1,60 @@
+{
+  "registration_staff": {
+    "subject": "[CSAT Tutor] Đăng ký tư vấn mới · {{name}}",
+    "title": "Có đăng ký tư vấn mới",
+    "greeting": "Chào ae CSAT,",
+    "paragraphs": [
+      "CSAT Tutor vừa tiếp nhận một đăng ký quan tâm đến chương trình lập trình thi đấu. Vui lòng kiểm tra thông tin và liên hệ tư vấn sớm nhất.",
+      "{{details}}"
+    ],
+    "actionLabel": "Xem đơn đăng ký",
+    "footer": "Thông tin chỉ phục vụ tư vấn và hỗ trợ người đăng ký. Vui lòng không chuyển tiếp ngoài phạm vi phụ trách."
+  },
+  "registration_receipt": {
+    "subject": "CSAT Tutor đã nhận được đăng ký của Quý Phụ huynh",
+    "title": "Cảm ơn Quý Phụ huynh đã quan tâm",
+    "greeting": "Kính chào Quý Phụ huynh,",
+    "paragraphs": [
+      "Cảm ơn Quý Phụ huynh đã quan tâm đến lập trình thi đấu cùng CSAT Tutor.",
+      "Chúng tôi đã nhận được thông tin đăng ký và sẽ liên hệ sớm nhất để cung cấp tài liệu, trao đổi nhu cầu học tập và tư vấn lộ trình phù hợp.",
+      "Trân trọng,\nĐội ngũ CSAT Tutor"
+    ],
+    "actionLabel": "",
+    "footer": "Thư xác nhận được gửi tự động. Quý phụ huynh có thể liên hệ trực tiếp CSAT qua Zalo 0917791599 để được hỗ trợ nhanh nhất!"
+  },
+  "registration_student_receipt": {
+    "subject": "CSAT Tutor đã nhận được đăng ký của bạn",
+    "title": "Cảm ơn bạn đã quan tâm",
+    "greeting": "Xin chào bạn học thân mến,",
+    "paragraphs": [
+      "Cảm ơn bạn đã quan tâm đến lập trình thi đấu cùng CSAT Tutor.",
+      "Chúng tôi đã nhận được thông tin đăng ký và sẽ liên hệ sớm nhất để cung cấp tài liệu và tư vấn lộ trình học tập phù hợp.",
+      "Trân trọng,\nĐội ngũ CSAT Tutor"
+    ],
+    "actionLabel": "",
+    "footer": "Thư xác nhận được gửi tự động. Bạn có thể liên hệ trực tiếp CSAT qua Zalo 0917791599 để được hỗ trợ nhanh nhất!"
+  },
+  "monthly_tutor": {
+    "subject": "[CSAT Tutor] Công việc cuối tháng {{month}}",
+    "title": "Nhắc công việc cuối tháng {{month}}",
+    "greeting": "Helo đồng chí {{name}},",
+    "paragraphs": [
+      "Đã cuối tháng rồi, phiền bạn kiểm tra các lớp đang phụ trách:",
+      "1. Hoàn thiện điểm danh các buổi đã học; kiểm tra học sinh tham gia, nghỉ học và thông tin buổi học.\n2. Hoàn thiện, kiểm tra và gửi nhận xét tháng cho từng học sinh.\n3. Liên hệ phụ huynh để thông báo, đối chiếu và thu học phí theo số liệu đã được trung tâm xác nhận. Ghi nhận khoản thu đúng thực tế trên Portal.",
+      "Các lớp của bạn:\n{{details}}",
+      "Chỉ ghi điểm danh cho buổi đã diễn ra. Với buổi học từ ngày 29 đến cuối tháng, vui lòng cập nhật sau buổi học. Không tự chốt sổ hoặc ước tính khoản phải thu khi chưa có số liệu được xác nhận.",
+      "Nếu đã hoàn tất, bạn chỉ cần kiểm tra lại thông tin; không nhập hoặc thu trùng. Nếu có vướng mắc về học phí, phân công hoặc dữ liệu, vui lòng liên hệ trung tâm.",
+      "Cảm ơn đã đồng hành cùng CSAT Tutor!"
+    ],
+    "actionLabel": "Mở các lớp phụ trách",
+    "footer": "Danh sách được tổng hợp lúc {{snapshot_at}} (giờ Việt Nam). Đăng nhập bằng tài khoản gia sư để xem và cập nhật dữ liệu hiện tại."
+  },
+  "monthly_admin": {
+    "subject": "[CSAT Tutor] Tổng hợp công việc tháng {{month}}",
+    "title": "Tổng hợp cuối tháng {{month}}",
+    "greeting": "Kính gửi quản trị viên CSAT Tutor,",
+    "paragraphs": ["{{details}}"],
+    "actionLabel": "Xem tiến độ và nhật ký",
+    "footer": "Trạng thái nhà cung cấp tiếp nhận thư không đồng nghĩa người nhận đã đọc hoặc hoàn tất công việc."
+  }
+}

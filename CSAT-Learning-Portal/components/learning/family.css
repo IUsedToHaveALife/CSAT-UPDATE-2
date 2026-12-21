@@ -1,0 +1,66 @@
+.parent-portal .parent-shell-simple:has(.family-home){max-width:1140px;width:100%;margin-inline:auto}
+.family-home{padding:12px 0 48px;color:#232923;overflow-wrap:anywhere}
+.family-intro,.family-name,.family-next,.family-line,.family-open,.family-picker,.family-review div{display:flex;align-items:center;gap:12px}
+.family-intro,.family-picker{justify-content:space-between;flex-wrap:wrap;margin-bottom:24px}
+.family-intro h1{font-size:clamp(26px,3vw,36px);font-weight:800;letter-spacing:-.8px;margin:0}
+.family-intro p,.family-name p,.family-review p{font-size:15px;margin:5px 0 0;color:#545d54}
+.family-intro>span{border:1px solid #d4dbcf;border-radius:30px;padding:7px 15px;font-weight:600;font-size:14px}
+.family-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,385px),1fr));gap:22px}
+.family-child{--tone:#2548ac;--tint:#edf2ff;background:white;border:1px solid #d9e0d5;border-radius:23px;padding:24px;display:flex;flex-direction:column;min-width:0;color:inherit;text-decoration:none;transition:border-color .15s}
+.family-child:nth-child(even){--tone:#096451;--tint:#e4f6ef}
+.family-child:hover,.family-child:focus-visible{border-color:var(--tone)}
+.family-name b{background:var(--tint);color:var(--tone);width:54px;height:54px;display:grid;place-items:center;flex:none;border-radius:50%;font-size:20px}
+.family-name h2{font-size:21px;font-weight:750;line-height:1.25;margin:0}
+.family-next{align-items:flex-start;border-radius:15px;padding:16px;background:var(--tint);color:var(--tone);font-size:14px;margin:22px 0 9px}
+.family-next strong{font-size:20px;display:block;margin:2px 0}
+.family-line,.family-review{font-size:14px;border-bottom:1px solid #e9ece7;padding:15px 0}
+.family-line svg,.family-review svg{flex:none;color:var(--tone)}
+.family-line strong{text-align:right;margin-left:auto}
+.family-review{border:0;margin-bottom:15px}.family-review div{font-weight:650}
+.family-review p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.family-open{margin-top:auto;justify-content:center;background:var(--tone);color:white;border-radius:12px;padding:11px;font-weight:700}
+.family-picker{font-size:14px;padding:10px 0;gap:10px;margin-bottom:12px}
+.family-picker a{font-weight:700;color:#234b94}
+.family-picker>div{display:flex;flex-wrap:wrap;gap:6px}
+.parent-portal .family-picker>div a{background:#fff;border-radius:12px;padding:9px 14px;border:1px solid #d8ded4;color:#304837;text-decoration:none}
+.parent-portal .family-picker>div a[aria-current]{background:#1e493d;color:white;border-color:#1e493d}
+.parent-portal .family-home .family-child{color:#28302d;text-decoration:none}
+.parent-portal .family-home .family-grid{display:grid;gap:20px}
+.parent-portal .family-home .family-name h2{color:var(--tone)}
+.parent-portal .family-home .family-intro h1{text-transform:none}
+@media(max-width:540px){.family-child{padding:16px}.family-line{gap:7px;flex-wrap:wrap}.family-next strong{font-size:17px}.family-name h2{font-size:19px}.family-intro p{font-size:14px}}
+
+/* The family overview and the selected student's profile share the same colors. */
+.parent-portal .parent-report:has(.update-profile){gap:20px}
+.parent-portal .parent-report:has(.update-profile) .family-picker{padding:0;margin:0}
+.parent-portal .update-profile{--student:#2548ac;--light:#edf2ff;border:1px solid #d5ddec;border-radius:20px;box-shadow:none}
+.parent-portal .update-profile.update-green{--student:#096451;--light:#e4f6ef}
+.parent-portal .update-profile .parent-profile-main{align-items:center}
+.parent-portal .update-profile .parent-avatar{background:var(--light);color:var(--student);border:0;border-radius:50%;transform:none;aspect-ratio:1;height:auto;font-size:20px}
+.parent-portal .update-profile .parent-active-days{background:var(--student);border:none}
+.parent-portal .update-profile .parent-chips span{background:var(--light);color:var(--student);border:none}
+.update-label,.family-intro small{font-size:12px;letter-spacing:.055em;font-weight:700;color:var(--muted-foreground)}
+.update-goal-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));grid-column:1/-1;background:var(--light);gap:1px}
+.parent-portal .update-goal-links a{display:flex;align-items:center;gap:10px;padding:16px 22px;font-size:14px;font-weight:650;color:var(--student);flex-wrap:wrap;text-decoration:none}
+.parent-portal .update-goal-links a:hover{background:#dae7ff}
+.update-goal-links a+a{border-inline-start:1px solid #c9d8f3}
+.update-goal-links a strong{font-size:20px;line-height:1.25;letter-spacing:-.03em}
+.update-goal-links a span:last-child{font-size:13px;font-weight:500;margin-left:auto}
+.parent-portal .parent-report:has(.update-profile) .parent-card{border:1px solid var(--border);border-radius:18px;box-shadow:none}
+.parent-portal .parent-report:has(.update-profile) .parent-section-title{color:var(--foreground);background:transparent;padding:0;border:0;box-shadow:none;font-size:22px}
+.parent-portal .update-summary dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:16px;margin-top:16px}
+.parent-portal .update-summary dl div{margin:0;padding-left:14px;border-left:3px solid #32ac86}
+.parent-portal .update-summary dl div:nth-child(2){border-color:#edb24b}
+.parent-portal .update-summary dl div:nth-child(3){border-color:#5375cf}
+@media(max-width:780px){
+ .parent-portal .update-goal-links a{padding:12px 16px;gap:7px}
+ .update-goal-links a+a{border-inline-start:0;border-top:1px solid #c9d8f3}
+ .parent-portal .update-goal-links a span:last-child{font-size:12px}
+ .update-label{letter-spacing:0;font-size:11px}
+}
+
+.parent-portal .update-profile .parent-active-days dd.font-semibold{font-size:18px;font-weight:650;line-height:1.45}
+.parent-portal .parent-report:has(.update-profile:not(.update-green)) .family-picker>div a[aria-current]{background:#2548ac;border-color:#2548ac}
+
+.parent-portal .family-picker .family-alert-link{display:inline-flex;align-items:center;gap:6px;padding:8px 0}
+@media(min-width:760px){.parent-portal .family-picker .family-alert-link{margin-right:auto;margin-left:14px}}

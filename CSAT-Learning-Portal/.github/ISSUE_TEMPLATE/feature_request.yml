@@ -1,0 +1,23 @@
+name: Đề xuất tính năng
+description: Nêu nhu cầu nghiệp vụ và tiêu chí nghiệm thu.
+title: "[Feature] "
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: Nhu cầu và người sử dụng
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Hành vi đề xuất
+      description: Phạm vi, quyền và tác động dữ liệu; dùng ví dụ giả.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Tiêu chí nghiệm thu
+    validations:
+      required: true

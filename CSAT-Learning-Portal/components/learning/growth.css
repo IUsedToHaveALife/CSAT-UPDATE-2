@@ -1,0 +1,39 @@
+.parent-portal #growth{scroll-margin-top:112px;min-width:0;line-height:1.55;font-size:15px}
+.growth h2{font-size:clamp(22px,3vw,30px);font-weight:800;letter-spacing:-.04em}
+.growth h3{font-size:17px;font-weight:750;margin:0 0 5px}
+.growth table{width:100%;font-size:15px;font-variant-numeric:tabular-nums;margin:16px 0 8px}
+.growth caption{text-align:left;color:var(--muted-foreground);font-size:14px;padding-bottom:8px}
+.growth th,.growth td{text-align:right;padding:9px 12px;border-bottom:1px solid var(--border)}
+.growth th:first-child{text-align:left}
+.growth tbody th{font-weight:500}
+.growth tr>:last-child{font-weight:750;background:#edf3fc;color:#183d86}
+.growth thead{background:var(--secondary)}
+.growth thead th:not(:first-child){width:23%;white-space:nowrap}
+.growth-trials{margin-top:20px}
+.growth-trials a{display:flex;justify-content:space-between;gap:4px 16px;flex-wrap:wrap;color:#19449c;padding:7px 0;border-bottom:1px solid var(--border)}
+.growth-trials a:hover{text-decoration:underline}
+.growth-trials strong{white-space:nowrap}
+.growth-timing{padding:14px 16px;border-left:3px solid #3865af;background:#f0f5fc;border-radius:4px;color:#173464;margin-top:10px}
+.growth-timing h4{font-size:14px;font-weight:600}
+.growth-timing strong{font-size:17px}
+.growth .growth-note,.growth-timing .growth-note{color:#555d6a;font-size:13px;margin-top:6px}
+.growth-risk{border-color:#b36313;background:#fffaed;color:#683806}
+.growth-timing p,.growth-alerts p{margin:5px 0 0;line-height:1.5;font-size:14px}
+@media(max-width:600px){
+ .parent-portal #growth{padding:14px;font-size:14px}
+ .growth th,.growth td{padding:8px 3px;font-size:13px}
+ .growth thead th:not(:first-child){font-size:12px;letter-spacing:-.03em}
+ .growth-timing{padding:12px}
+}
+
+.growth-brief{margin:8px 0;line-height:1.75}
+.growth-brief:empty{display:none}
+.growth-more{margin-top:12px}
+.growth-more>summary{cursor:pointer;width:fit-content;color:#19449c;font-weight:650;font-size:14px}
+.growth-more>summary:hover{text-decoration:underline}
+
+.parent-portal .growth-alerts{padding:12px 16px;border:1px solid #e8c792;border-radius:10px;background:#fffaed;color:#683806;scroll-margin-top:112px}
+.growth-alerts h2{font-size:16px;font-weight:750}
+.growth-alerts summary{cursor:pointer;font-size:14px;font-weight:600;padding:5px 0}
+.growth-alerts details+details{border-top:1px solid #edd9b9}
+.growth-alerts details[open]{padding-bottom:8px}

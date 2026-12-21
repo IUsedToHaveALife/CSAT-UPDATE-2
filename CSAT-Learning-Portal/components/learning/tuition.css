@@ -1,0 +1,27 @@
+.tuition-panel{font-size:15px;line-height:1.5;overflow-wrap:anywhere;min-width:0;font-variant-numeric:tabular-nums}
+.tuition-panel header,.tuition-panel .fb-estimate{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.tuition-panel header{margin-bottom:16px}
+.tuition-panel h2{font-size:21px;font-weight:750;letter-spacing:-.025em}
+.tuition-panel select{border:1px solid #c3d1de;border-radius:9px;background:white;color:#183752;padding:7px 10px;font-size:14px}
+.tuition-panel .fb-money{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:16px;border-radius:12px;background:#eff5ff;margin:12px 0}
+.tuition-panel .fb-money dt{font-size:13px}
+.tuition-panel .fb-money dd,.tuition-panel .fb-estimate strong{font-size:18px;font-weight:750}
+.tuition-panel .fb-money div:nth-child(3){color:#1744ab}
+.tuition-panel .fb-estimate{padding:14px;background:#f0f6f2;border-radius:10px;margin-top:12px}
+.tuition-panel .tu-due{max-width:none;color:#84430c;background:#fff5e5;border-radius:8px;padding:9px 13px;font-weight:650;margin:10px 0}
+.tuition-panel .tu-note,.tu-bill p,.tu-line small{color:#4c6174;font-size:13px;margin:7px 0}
+.tuition-panel summary{cursor:pointer}
+.tuition-panel .tu-bill{border-top:1px solid #dae3ea;margin-top:8px;padding:10px 0}
+.tuition-panel .tu-bill summary{font-weight:600;font-size:14px}
+.tuition-panel .tu-bill summary strong{display:inline;width:auto;float:right;color:#184489}
+.tuition-panel .tu-bill summary small{display:block;margin:4px 0 0 18px;font-size:13px;color:#765023}
+.tu-line{display:grid;grid-template-columns:1fr 1.4fr auto;gap:8px;align-items:start;border-top:1px solid #e6ebef;padding:10px 0;font-size:14px}
+.tu-line small{display:block}
+.tuition-panel .tu-line small{margin:0}
+@media(max-width:760px){
+ .tuition-panel .fb-money{grid-template-columns:repeat(2,minmax(0,1fr));padding:11px}
+ .tuition-panel .fb-money dd,.tuition-panel .fb-estimate strong{font-size:15px}
+ .tuition-panel .tu-bill summary strong{display:block;float:none;padding-left:18px}
+ .tu-line{grid-template-columns:1fr auto;gap:3px;font-size:13px}
+ .tu-line span:nth-child(2){grid-column:1/-1;grid-row:2}
+}

@@ -1,0 +1,44 @@
+#exam-goals{margin-top:28px;padding:25px 0 4px;border-top:1px solid #dedfd6;scroll-margin-top:110px;color:#22251f;font-size:14px;line-height:1.5}
+.eg-heading,.eg-card header,.eg-card header div,.eg-card h4,.eg-result,.eg-bench>div,.eg-part{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.eg-heading,.eg-result,.eg-card header{flex-wrap:wrap}
+#exam-goals .eg-heading h2{font-size:25px;letter-spacing:-.6px;margin:0;font-weight:800}
+.eg-heading span,.eg-card header span{font-size:12px;font-weight:650}
+.eg-heading span{color:#555b53;background:#eeefe8;padding:5px 10px;border-radius:9px}
+#exam-goals>p,.eg-meta,.eg-result small,.eg-card details p{color:#596057}
+#exam-goals>p{margin:6px 0 18px}
+.eg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;align-items:start}
+.eg-card{--ink:#2341b3;--soft:#eef2ff;min-width:0;border:1px solid #dcded7;background:#fff;border-radius:18px;padding:20px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.eg-competition{--ink:#08604f;--soft:#e1f6ed}
+.eg-card header,.eg-comment h4,.eg-chart,.eg-card summary,.eg-card .eg-target{color:var(--ink)}
+#exam-goals h3{font-size:20px;font-weight:800;letter-spacing:-.4px;margin:0}
+.eg-meta{font-size:13px;margin:4px 0 18px}
+.eg-result{font-size:16px;color:#646961;align-items:flex-end}
+.eg-result small{display:block;font-size:13px}
+.eg-result b{font-size:35px;line-height:1.2;letter-spacing:-1.2px;color:#1d211c}
+.eg-level{border-radius:50px;font-size:12px;font-weight:750;background:#e1f6ed;color:#125740;padding:5px 10px;margin-bottom:4px}
+.eg-level.under{background:#fff1d4;color:#8b4b03}.eg-level.unknown{background:#eee;color:#484b50}
+.eg-track{background:#edece9;height:8px;border-radius:8px;position:relative;margin:14px 0 18px}
+.eg-track i{height:100%;display:block;background:var(--ink);border-radius:8px}
+.eg-track b{position:absolute;border-radius:2px;height:16px;width:3px;background:#20231d;top:-4px;transform:translateX(-50%)}
+.eg-bench>div,.eg-part{padding:7px 9px;border-radius:7px;font-size:13px;min-height:34px}
+.eg-bench span,.eg-part span{flex:1}.eg-bench strong{min-width:86px;text-align:right}
+.eg-target{background:var(--soft);font-weight:700}
+.eg-comment{margin:16px 0;padding-top:2px;border-top:1px solid #ebede6}
+.eg-card h4{justify-content:flex-start;margin:13px 0 4px;font-size:14px;font-weight:750}
+.eg-comment p{min-height:3em}
+.eg-card summary{cursor:pointer;font-weight:700;font-size:14px}.eg-card details{border-top:1px solid #ebede6;padding-top:13px}
+.eg-card details p{margin:10px 0;font-size:13px}.eg-part{background:#f6f7f5;margin:3px 0}
+.eg-chart{margin:16px 0;font-weight:700}.eg-chart svg{display:block;width:100%;margin:8px auto}
+@media(max-width:550px){.eg-card{padding:14px}.eg-bench>div{padding:6px;font-size:12px}.eg-bench strong{min-width:0}.eg-comment p{min-height:0}.eg-grid{grid-template-columns:1fr}.eg-result b{font-size:30px}}
+
+
+.eg-priority{margin:0 0 14px;font-size:14px}
+.eg-depth{margin-bottom:13px}
+.eg-task{margin:12px 0;padding:10px 12px;border-radius:12px;background:var(--soft)}
+.eg-task h4{margin:0 0 7px;color:var(--ink)}
+.eg-task>div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;padding:5px 0}
+.eg-task strong,.eg-depth .eg-part strong{flex:none;font-variant-numeric:tabular-nums}
+.eg-depth .eg-part{font-size:13px;flex-wrap:wrap}
+
+.eg-card .eg-goal-line{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:15px;margin:8px 0}
+.eg-card .eg-goal-line strong{font-weight:750}

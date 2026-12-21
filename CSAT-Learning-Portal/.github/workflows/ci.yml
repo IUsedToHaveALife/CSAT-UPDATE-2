@@ -1,0 +1,168 @@
+name: CI — Quality & Public UI
+
+on:
+  push:
+    branches: [main, testing, dev, 'codex/**']
+  pull_request:
+    branches: [main, testing, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: Quality (Node 24)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54329
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key-for-ci-build-only
+      SUPABASE_SERVICE_ROLE_KEY: placeholder-service-role-key-for-ci-build-only
+      CRON_SECRET: placeholder-cron-secret-for-ci-only
+      CONSULTATIONS_ENABLED: 'false'
+      CONSULTATIONS_EMAIL_ENABLED: 'false'
+      CONSULTATIONS_RECEIPT_ENABLED: 'false'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, verified 2026-10-01
+        with:
+          persist-credentials: false
+      - name: Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6, verified 2026-10-01
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            database/tests/package-lock.json
+      - name: Repository safety and documentation
+        run: node scripts/check-repository.cjs
+      - name: Install
+        run: |
+          npm ci
+          npm ci --prefix database/tests
+      - name: Reproducible self-study diagrams
+        run: |
+          node scripts/build-self-study-diagrams.cjs
+          git diff --exit-code -- lib/self-study-diagrams.json public/self-study/notebook
+      - name: Repository guard tests
+        run: npm run test:repo
+      - name: Database and API regressions
+        run: npm run test:db
+      - name: TypeScript
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint:strict
+      - name: Build with placeholders
+        env:
+          APP_ORIGIN: http://127.0.0.1:3100
+        run: npm run build
+      - name: Install Chromium for public smoke tests
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Login verification, tab session, cookie and retry (synthetic)
+        timeout-minutes: 4
+        env:
+          CSAT_BROWSER_CHANNEL: chromium
+        run: node scripts/run-login-captcha-ui.cjs
+      - name: Student profile and cookie preferences (synthetic)
+        timeout-minutes: 4
+        env:
+          CSAT_BROWSER_CHANNEL: chromium
+        run: node scripts/run-student-cookie-ui.cjs
+      - name: Preserve synthetic login, student and cookie failure reports
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4, verified 2026-11-05
+        with:
+          name: login-verification-diagnostics-${{ github.run_id }}
+          path: |
+            scratch/login-captcha-qa/*.png
+            scratch/student-cookie-ui/cookie-*.png
+            scratch/student-cookie-ui/student-*.png
+            scratch/student-cookie-ui/report.json
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Public pages, home carousel, navigation and no-JS smoke
+        timeout-minutes: 8
+        env:
+          APP_ORIGIN: http://127.0.0.1:3100
+          CSAT_BROWSER_CHANNEL: chromium
+          PUBLIC_QA_BASE_URL: http://127.0.0.1:3100
+          PUBLIC_QA_FILTER: '^layout no-preference/light/(375|1440)|^no-JS reading|^home course carousel|^navbar collapse|^roadmap disclosure|^selector submit|^new course chapters|^approved curriculum|^course stage reasoning|^enrollment catalog|^frontend forms'
+        run: |
+          node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3100 > "$RUNNER_TEMP/csat-public.log" 2>&1 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true; wait "$preview_pid" 2>/dev/null || true' EXIT
+          ready=false
+          for attempt in {1..60}; do
+            if curl --fail --silent --output /dev/null http://127.0.0.1:3100/; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != true ]; then
+            echo 'Public preview did not become ready.'
+            exit 1
+          fi
+          node scripts/tests/public-seo.http.cjs
+          node scripts/tests/portal-access.browser.cjs
+          npm run test:public
+          node scripts/tests/knowledge-map.browser.cjs
+          node scripts/tests/self-study-design.browser.cjs
+
+      - name: Private parent topics, access and reading experience
+        env:
+          CSAT_BROWSER_CHANNEL: chromium
+        run: node scripts/run-parent-topics-ui.cjs
+
+      - name: Parent Portal access, OJ loading and pagination
+        env:
+          CSAT_BROWSER_CHANNEL: chromium
+          CSAT_UI_PRODUCTION: '1'
+        run: node scripts/run-oj-ui.cjs
+
+      - name: Preserve synthetic parent-topic failure report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4, verified 2026-11-05
+        with:
+          name: parent-topic-diagnostics-${{ github.run_id }}
+          path: scratch/parent-topics-qa/report*.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+  postgres:
+    name: PostgreSQL 17 (Windows, Node 24)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, verified 2026-10-01
+        with:
+          persist-credentials: false
+      - name: Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6, verified 2026-10-01
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            database/tests/package-lock.json
+      - name: Install
+        run: |
+          npm ci
+          npm ci --prefix database/tests
+      - name: Fixture PostgreSQL concurrency, scoped reads and restore
+        run: >-
+          node --test --test-concurrency=2
+          database/tests/postgres-concurrency.test.cjs
+          database/tests/oj-concurrency.test.cjs
+          database/tests/portal-concurrency.test.cjs
+          database/tests/account-removal.test.cjs
+          database/tests/fresh-start.test.cjs
+          database/tests/student-detail.test.cjs
