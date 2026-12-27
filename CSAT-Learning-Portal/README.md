@@ -1,8 +1,7 @@
 # CSAT UPDATE 2
 
-Bản nâng cấp của [CSAT Learning Portal](https://github.com/thiennhan13/CSAT-Learning-Portal).
+Đây là Portal trong kho **CSAT-UPDATE-2**. Thư mục CSATOJ cùng kho cung cấp môi trường OJ cục bộ. Các tài liệu ghi mốc triển khai trước tháng 12/2026 thuộc lịch sử Portal gốc.
 
-[![CI](https://github.com/thiennhan13/CSAT-Learning-Portal/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/thiennhan13/CSAT-Learning-Portal/actions/workflows/ci.yml)
 ![Node.js 24](https://img.shields.io/badge/Node.js-24-43853D?logo=nodedotjs&logoColor=white)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-111111?logo=nextdotjs)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
@@ -18,24 +17,22 @@ Nền tảng tuyển sinh và quản lý việc học của CSAT, kết nối qu
 |---|---|
 | Công khai | Chương trình đào tạo, đăng ký/tư vấn, đội ngũ, thành tích và học liệu |
 | Quản trị | Hồ sơ, lớp học, đơn tiếp nhận, chương trình, học phí và lịch sử điều chỉnh |
-| Gia sư | Buổi học, điểm danh, giáo án, nhận xét, hồ sơ và nghiệp vụ được phân quyền |
+| Gia sư | Buổi học, điểm danh, giao bài, nhận xét, hồ sơ và nghiệp vụ được phân quyền |
 | Phụ huynh | Liên kết hồ sơ, kết quả luyện tập CSATOJ, lộ trình, chuyên đề và học phí |
 
 Tính năng trong mã không đồng nghĩa đã nghiệm thu production. Xem [hiện trạng và việc còn lại](docs/PROJECT_STATUS.md), [quyết định nghiệp vụ](docs/DECISIONS.md) và [kiến trúc](docs/ARCHITECTURE.md).
 
-## CSAT UPDATE 2 trên máy GDG
+## Chạy Portal và OJ cùng nhau
 
-Mở [Các con của tôi](http://127.0.0.1:3116/parents). Chọn Minh Anh để xem dự báo chuyên Tin và HSG, bấm từng mức điểm để xem các subtask. Chọn Đức Anh để xem đánh giá C++ nhập môn riêng của gia sư khi chưa liên kết OJ. Cả hai là học sinh mẫu. Điều chỉnh thi thử và xem đề xuất dạy học trong trang gia sư do phiên GDG tạo ở `.local/gia-su-muc-tieu.html` của dự án GDG.
+Trên Windows, chuẩn bị Node 24, PowerShell 7, QEMU, bộ chấm và mã site-vnoj như hướng dẫn trong `CSATOJ/deploy/csat_v2/README.md`. Trong thư mục Portal, chạy `npm ci`, `npm ci --prefix database/tests` một lần khi chưa có phụ thuộc, sau đó dùng `npm run dev:update2`. Không cài lại khi ứng dụng đang chạy. Bản thử dùng PGlite riêng và không nạp tệp môi trường thật.
 
-Trên máy Windows đã chuẩn bị QEMU, bộ chấm, bản sao OJ và thư mục `gdg heckathon` bên cạnh repo này, chạy `npm run dev:update2`. Lệnh kiểm tra phiên đang chạy hoặc gọi bộ khởi động GDG với hai con khi các cổng trống. Phiên này dùng Next.js từ chính repo này và PGlite tách biệt. Không cần tham số xem thử. Nếu cổng đang chạy phiên khác, lệnh dừng để giữ nguyên dữ liệu.
+Dùng các tệp đăng nhập riêng do máy thử tạo trong `CSATOJ/.local`. [Các con của tôi](http://127.0.0.1:3126/parents), [lịch](http://127.0.0.1:3126/parents?panel=calendar), [học phí](http://127.0.0.1:3126/parents?panel=fees) và [thông báo](http://127.0.0.1:3126/parents?panel=news) dùng chung phiên phụ huynh. Dữ liệu thử có thể mất khi dựng lại máy ảo.
 
-Trang gia đình có [lịch theo tháng](http://127.0.0.1:3116/parents?panel=calendar), [học phí](http://127.0.0.1:3116/parents?panel=fees) và [thông báo](http://127.0.0.1:3116/parents?panel=news). Cần migration 58 sau 57. Học phí cộng tất cả các kỳ, giữ riêng tiền dư và phí tạm tính. Thông báo trong Portal hiển thị nhận xét đã công bố, buổi nghỉ và bài tập bắt buộc chưa hoàn thành. Chỉ đọc bài tập khi có cấu hình giao bài và dữ liệu OJ hợp lệ. Trang tự cập nhật mỗi phút khi đang mở. Phiên PGlite mẫu được khởi tạo lại khi khởi động lại máy chủ thử.
-
-## Chạy local
+## Chạy riêng trang công khai
 
 ```sh
-git clone https://github.com/thiennhan13/CSAT-Learning-Portal.git
-cd CSAT-Learning-Portal
+git clone https://github.com/IUsedToHaveALife/CSAT-UPDATE-2.git
+cd CSAT-UPDATE-2/CSAT-Learning-Portal
 node --version
 npm ci
 node scripts/preview-public-site.cjs
@@ -54,6 +51,8 @@ npm run typecheck
 npm run lint:strict
 npm run build
 ```
+
+Sau khi build, chạy `npm start -- -p 3100` để xem trước tại `http://127.0.0.1:3100`. Khi chưa cấu hình Supabase và chưa có tệp môi trường, lệnh này chỉ mở trên máy hiện tại với cấu hình giả cho trang công khai. Dùng `npm run dev:update2` cho phiên ba vai trò có dữ liệu mẫu.
 
 Build và kiểm thử dùng môi trường thử/placeholder. UI cần thêm kiểm thử trình duyệt theo [CI](docs/CICD_SETUP.md): Edge ở local, Chromium trên GitHub Actions. [CONTRIBUTING](.github/CONTRIBUTING.md) quy định cách mở rộng tính năng, kiểm thử và gửi PR; [SECURITY](.github/SECURITY.md) quy định quyền truy cập và bảo vệ dữ liệu.
 

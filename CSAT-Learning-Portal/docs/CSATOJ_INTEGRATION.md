@@ -76,11 +76,9 @@ Học sinh có điểm danh ở buổi chưa hủy nhận bài theo ngày học,
 
 Kiểm thử cô lập dùng `node --test scripts/tests/oj-api.test.cjs` và `node --test database/tests/portal-grants.test.cjs database/tests/oj-concurrency.test.cjs`. Hai ca đồng thời cần Windows với PostgreSQL nhúng. Trước khi bật cờ trên môi trường thử, kiểm tra thêm một hồ sơ học hai lớp, hai contest trùng bài, một contest riêng tư và một lần thu hồi quyền.
 
-### Bảng điểm lớp và biểu đồ luyện tập
+### Xem điểm trên OJ và biểu đồ luyện tập
 
-Migration `20261220_51_oj_scoreboard.sql` bổ sung danh sách buổi qua `oj_session_roster`. Ở trang Kết nối CSATOJ của quản trị viên hoặc gia sư, chọn lớp và buổi đã gắn contest, bấm **Xem bảng điểm**. Gia sư chỉ xem học sinh còn ghi danh trong lớp đang phụ trách và có trong danh sách buổi. Quản trị viên đọc danh sách buổi, kể cả học sinh đã rời lớp, trừ hồ sơ đã xóa. Buổi đã hủy không có bảng điểm lớp. Phụ huynh không được đọc danh sách này.
-
-Mỗi trang tối đa 8 học sinh, đọc lần lượt khi người dùng yêu cầu. Mỗi tài khoản có quyền đọc riêng. Portal đối chiếu danh sách và phiên bản trước và sau khi tải trang. Thay đổi quyền hoặc liên kết trong lúc đọc có thể khiến cả trang cần tải lại. Bấm **Đồng bộ ngay** để lấy lại điểm, kể cả điểm đã giảm. Điểm tổng có thể xem với v2 hiện hành. Các cột theo bài cần phần mở rộng O1. Khi đang hiển thị bảng đã mở, trình duyệt tự tải lại mỗi phút và kiểm tra quyền từng lượt.
+Trong UPDATE 2, mở Lớp học → Buổi học → Xem trên OJ. Mỗi liên kết dẫn tới bảng xếp hạng của một contest. OJ kiểm tra phiên đăng nhập và quyền xem. Khi thiếu mã contest, Portal giữ tên hoặc ID và không tạo đường dẫn. API danh sách buổi và dịch vụ đồng bộ kết quả vẫn giữ nguyên.
 
 Với máy chủ Node chạy liên tục, áp dụng migration 53 rồi bật `CSAT_OJ_SYNC_ENABLED=true` cùng `CSAT_OJ_ENABLED=true`. Tác vụ nền chạy ngay khi khởi động và mỗi phút, tối đa 60 cặp học sinh và buổi học mỗi lượt, ưu tiên bản chưa đồng bộ hoặc cũ nhất. Tối đa bốn lượt đọc đồng thời và vẫn tuân thủ hạn ngạch OJ. Kết quả lưu riêng trong `csat_internal.oj_sync`, không chứa tên hay khóa. Khi mất quyền hoặc lỗi, tác vụ xóa kết quả tương ứng và không nhận phản hồi từ lượt đã cũ. Giao diện luôn đọc lại theo quyền hiện hành. Cờ mặc định tắt ở môi trường khác.
 

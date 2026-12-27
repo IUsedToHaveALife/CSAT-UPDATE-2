@@ -1,5 +1,7 @@
 # Phiên bản và gói phát hành CSAT Portal
 
+> Tài liệu kế thừa. Các mốc Git, phát hành và môi trường cũ chỉ dùng để đối chiếu. Khi làm CSAT UPDATE 2, xem [hướng dẫn hiện hành](../README.md).
+
 Repository chính thức: [thiennhan13/CSAT-Learning-Portal](https://github.com/thiennhan13/CSAT-Learning-Portal). Website: [portal.csatoj.vn](https://portal.csatoj.vn/). Định hướng public, quyền sử dụng nội bộ theo [LICENSE](../LICENSE.md); trạng thái thực tế ở PROJECT_STATUS. `private:true` trong package.json ngăn phát hành nhầm lên npm; không điều khiển visibility GitHub.
 
 ## Quy ước

@@ -1,5 +1,7 @@
 # Cải tiến quản lý lớp và học tập từ GDG
 
+> Tài liệu kế thừa. Các mốc Git, phát hành và môi trường cũ chỉ dùng để đối chiếu. Khi làm CSAT UPDATE 2, xem [hướng dẫn hiện hành](../README.md).
+
 Bản phát triển dựa trên Portal `73e4908`. Dùng lại giao diện, vai trò và dữ liệu Portal. Cơ sở dữ liệu thử mới dùng [hướng dẫn dựng schema](../database/README.md). Với bản đang ở 45, thử lần lượt các migration từ 46 đến 53 trên bản sao cô lập. Chạy kiểm tra trước khi phát hành ứng dụng. Không đưa hồ sơ học sinh hoặc thông tin đăng nhập GDG vào Portal.
 
 ## Các thay đổi theo màn hình
@@ -30,7 +32,7 @@ Ngay dưới tên con là **Đánh giá nhanh** và **Kiến thức của con**.
 - **Kho phiên bản đã duyệt** cho phép gia sư lưu mẫu đề từ một mục tiêu đã công bố trong lớp và quản trị viên lưu mẫu toàn trung tâm. Chỉ sao chép cấu trúc, nguồn và quy tắc chấm. Chủ động loại bỏ thông tin riêng khỏi tên các phần trước khi chia sẻ. Ngừng dùng mẫu sẽ ẩn các báo cáo liên kết khỏi trang phụ huynh, giữ lịch sử và mục tiêu gốc độc lập.
 - Trong một phần điểm, mọi chủ đề bắt buộc phải đạt mức yêu cầu. Nếu thiếu căn cứ thì tách điểm chưa rõ. Phần chưa gắn chủ đề cũng thuộc nhóm này. Điểm Tin chuyên nhân hệ số và cộng điểm các môn khác đã quy đổi khi có. Điểm HSG so trực tiếp với mốc cùng bảng. Chỉ dùng mốc đã có nguồn, năm và điều kiện. Ưu tiên luyện phần đã biết còn yếu, thu hẹp trọng tâm trong 14 ngày và 7 ngày cuối. Kết quả đối chiếu OJ là bản xem thử, điểm công bố dùng xác nhận của gia sư.
 - Để dùng Gemini tìm nguồn, tách đề công khai hoặc tạo nhận xét mục tiêu, đặt `CSAT_EXAM_AI_ENABLED=true` kèm khóa và tên mô hình trên máy chủ. Mỗi thao tác cần bấm nút, xem lại kết quả và xác nhận trước khi thay nội dung. Không đưa dữ liệu riêng vào ô tìm kiếm hay đề công khai.
-- **Bảng điểm buổi học** ở cổng quản trị và gia sư đọc tối đa tám học sinh mỗi trang. Bảng đang mở và hiển thị tự làm mới mỗi phút. Danh sách lớp và quyền đọc OJ được đối chiếu lại. Báo cáo luyện bài có hai lựa chọn riêng cho bài trên lớp và bài về nhà, kèm biểu đồ ngày, tuần hoặc tháng.
+- Trong chi tiết buổi học, mở từng contest bằng **Xem trên OJ**. CSATOJ kiểm tra quyền của tài khoản đang đăng nhập. Báo cáo luyện bài trên Portal vẫn phân biệt bài trên lớp và bài về nhà.
 
 ## Đánh giá kiến thức
 

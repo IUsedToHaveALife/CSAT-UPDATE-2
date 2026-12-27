@@ -10,6 +10,12 @@
 
 Từ migration 52, khi ghi chi nhập ngày thực chi theo giờ Việt Nam và có thể thêm ghi chú tối đa 160 ký tự. Ngày thực chi không được ở tương lai. Khoản cũ thiếu ngày giữ nguyên trạng thái chưa ghi ngày thực chi, không dùng thời điểm nhập sổ để thay thế.
 
+## Gia sư thu học phí từ migration 93
+
+Trong **Thu nhập → Thu học phí**, chọn lớp, kỳ hoặc tìm theo tên và mã HP. Gia sư có thể sao chép lời nhắc để tự gửi cho phụ huynh. Sau khi nhận đủ số tiền còn thiếu, chọn **Đánh dấu đã thu**, đối chiếu tên, lớp, kỳ, mã hóa đơn và số tiền rồi xác nhận. Nếu chỉ nhận một phần, chuyển thông tin cho Admin ghi nhận. Việc thu không thay đổi thù lao.
+
+Chỉ hiển thị hóa đơn đã chốt có dòng đối chiếu, thuộc lớp đang hoạt động và học sinh đang học trong chính lớp gia sư phụ trách. Kiểm tra lại phân công, ghi danh và số dư khi ghi sổ. Khi đã bàn giao lớp, gia sư cũ vẫn xem được lương các buổi mình dạy. Admin phụ trách chốt, điều chỉnh, hoàn và đảo giao dịch. Hồi quy ở `database/tests/tutor-receipts.test.cjs`.
+
 ## Luồng xử lý
 
 1. Admin xem báo cáo bằng RPC, kiểm tra dữ liệu/đơn giá và các trường hợp cần đối soát.

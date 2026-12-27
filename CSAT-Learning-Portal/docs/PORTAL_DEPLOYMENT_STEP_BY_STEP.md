@@ -84,7 +84,7 @@ Cloudflare Turnstile: tạo/chọn widget dành cho phát triển, cho phép hos
 1. Quản trị OJ chuẩn bị instance thử, read key và manage key riêng theo [hợp đồng OJ](CSATOJ_INTEGRATION.md). Không dùng global sync key.
 2. Đặt server env `CSAT_OJ_ORIGIN` (HTTPS origin), `CSAT_OJ_INSTANCE_ID`, `CSAT_OJ_READ_KEY`, `CSAT_OJ_MANAGE_KEY` cho local/Preview thử; sau khi đủ cấu hình đặt `CSAT_OJ_ENABLED=true`, khởi động lại ứng dụng.
 3. Admin tạo học sinh giả tại Portal. Admin OJ tạo mã kết nối của tài khoản học sinh thử đó.
-4. Portal → `/admin/oj` → chọn đúng học sinh → nhập mã43 ký tự và lý do → **Lưu kết nối**. Nút này đổi mã với OJ rồi lưu mapping vào Portal; không có bước lưu riêng. Nếu timeout, **Kiểm tra kết quả** đối soát receipt không cần mã; **Thử lại kết nối** dùng cùng mã/UUID. Không đổi mã/lặp yêu cầu mới để thử mù.
+4. Portal → `/admin/oj/access` → chọn đúng học sinh → nhập mã43 ký tự và lý do → **Lưu kết nối**. Nút này đổi mã với OJ rồi lưu mapping vào Portal; không có bước lưu riêng. Nếu timeout, **Kiểm tra kết quả** đối soát receipt không cần mã; **Thử lại kết nối** dùng cùng mã/UUID. Không đổi mã/lặp yêu cầu mới để thử mù.
 5. Gắn tổ chức bằng tên đầy đủ/slug (cần học sinh có grant và thuộc tổ chức), hai contest bằng mã hoặc ID số theo UI/quyền. [Cách mapping và giới hạn](CSATOJ_INTEGRATION.md#cách-mapping-hoạt-động). Dùng phụ huynh thử đã liên kết để xem số bài, contest, hạng và tình trạng grant.
 
 **Đạt khi:** admin/phụ huynh thấy cùng tài khoản; thu hồi grant làm mất dữ liệu OJ; OJ lỗi vẫn đọc được phần Portal. Không chạy test quota/thử lỗi bằng tài khoản học sinh thật.
@@ -105,7 +105,7 @@ Hai key32–512 ký tự và khác nhau. Giữ instance/key hiện có nếu h�
 
 Người vận hành OJ kiểm cấu hình đang chạy: `CSAT_PORTAL_ACCOUNT_ACCESS_MODE='grants'`, `CSAT_PORTAL_CONNECTIONS_ENABLED=True`, `CSAT_PORTAL_ACCOUNTS_ENABLED=True`; hai cờ cũ `CSAT_PORTAL_V2_ENABLED`/`CSAT_PORTAL_API_ENABLED` giữ `False`. Reload dịch vụ theo runbook OJ sau đổi cấu hình. Instance và key phải khớp hai phía. Không dùng global sync key/API cũ.
 
-Sau redeploy, mở lại `/admin/oj`. Banner cấu hình tắt/không hợp lệ phải hết; đây mới là kiểm hợp lệ biến, chưa chứng minh OJ truy cập được. Tạo mã mới trên OJ ngay trước khi nhập (dùng một lần/10 phút), chọn đúng học sinh, nhập mã/lý do rồi **Lưu kết nối**. Đạt khi thấy đúng username đã lưu và đọc được số liệu. Không cần chạy lại migration32 để chữa lỗi env.
+Sau redeploy, mở lại `/admin/oj/access`. Banner cấu hình tắt/không hợp lệ phải hết; đây mới là kiểm hợp lệ biến, chưa chứng minh OJ truy cập được. Tạo mã mới trên OJ ngay trước khi nhập (dùng một lần/10 phút), chọn đúng học sinh, nhập mã/lý do rồi **Lưu kết nối**. Đạt khi thấy đúng username đã lưu và đọc được số liệu. Không cần chạy lại migration32 để chữa lỗi env.
 
 ## Bước 7 — Nghiệm thu thử và chuẩn bị phát hành
 
