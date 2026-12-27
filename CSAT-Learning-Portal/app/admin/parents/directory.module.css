@@ -1,0 +1,4 @@
+/* Keep the fixed navbar below the page menus, side panel and nested confirmations. */
+body:has(.directory) nav:has(> :global(#nav-container)) {
+  z-index: 40 !important;
+}

@@ -14,40 +14,18 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { createClient } from '@/lib/supabase/client';
-import { ArrowLeft, User, Phone, MapPin, ExternalLink, Calendar, BookOpen, CreditCard, Activity, MessageSquare, Users } from 'lucide-react';
+import { ContactLink } from '@/components/ContactLink';
+import { ArrowLeft, User, MapPin, Calendar, BookOpen, CreditCard, Activity, MessageSquare, Users } from 'lucide-react';
 import { format } from 'date-fns';
 import { formatNumber, formatVND } from '@/lib/format';
 import { useAlert, useConfirm } from '@/components/ui/use-dialog';
 
 const related = <T,>(value: T | T[] | null | undefined): T | null => Array.isArray(value) ? value[0] ?? null : value ?? null;
 
-/** Tính tuổi từ date_of_birth */
-function calcAge(dob: string | null): number | null {
-  if (!dob) return null;
-  const today = new Date();
-  const birth = new Date(dob);
-  const age = today.getFullYear() - birth.getFullYear();
-  const m = today.getMonth() - birth.getMonth();
-  return (m < 0 || (m === 0 && today.getDate() < birth.getDate())) ? age - 1 : age;
-}
+import { calcAge } from '@/lib/calendar';
 
-/** Hiển thị liên lạc: link → <a>, số điện thoại/text → text */
-function ContactDetail({ value, fallbackText }: { value: string | null; fallbackText?: string }) {
-  if (!value) return <span className="text-muted-foreground/70">{fallbackText || '---'}</span>;
-  const isLink = value.startsWith('http://') || value.startsWith('https://');
-  if (isLink) {
-    return (
-      <a href={value} target="_blank" rel="noopener noreferrer"
-        className="text-primary hover:underline flex items-center gap-1 font-medium">
-        <ExternalLink className="h-3 w-3" /> Truy cập liên kết
-      </a>
-    );
-  }
-  return (
-    <span className="font-medium text-foreground flex items-center gap-1">
-      <Phone className="w-3 h-3 text-muted-foreground/70" /> {value}
-    </span>
-  );
+function ContactDetail({ value }: { value: string | null }) {
+  return value ? <ContactLink value={value} /> : <span>---</span>;
 }
 
 export function StudentDetailView({ studentId, scope, fromClass }: { fromClass?: string; studentId: string; scope: 'admin' | 'tutor' }) {
@@ -143,6 +121,7 @@ export function StudentDetailView({ studentId, scope, fromClass }: { fromClass?:
 
   const statusColor = (status: string) => {
     if (status === 'Đang học') return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20';
+    if (status === 'Hoàn thành') return 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/20';
     if (status === 'Đã nghỉ') return 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20';
     if (status === 'Tạm dừng') return 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20';
     return 'bg-secondary text-foreground';
@@ -164,7 +143,7 @@ export function StudentDetailView({ studentId, scope, fromClass }: { fromClass?:
         </Button>
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">Hồ sơ học sinh: {student?.name}</h1>
-          <p className="text-sm text-muted-foreground mt-1">{scope === 'tutor' ? 'Chỉ xem · Toàn bộ lịch sử của học sinh đang phụ trách' : student?.student_id}</p>
+          <p className="text-sm text-muted-foreground mt-1">{scope === 'tutor' ? 'Chỉ xem · Các lớp đang phụ trách' : student?.student_id}</p>
         </div>
       </div>
 
@@ -212,17 +191,19 @@ export function StudentDetailView({ studentId, scope, fromClass }: { fromClass?:
                          {/* Liên lạc phụ huynh */}
                          <div className="flex flex-col gap-1 pb-3 border-b border-border/60">
                              <span className="text-muted-foreground flex items-center gap-1"><Users className="w-3 h-3" /> Liên lạc phụ huynh</span>
-                             <span className="font-medium text-foreground">{student?.parent_name || '---'}</span>
-                             {student?.parent_number && <ContactDetail value={student?.parent_number} />}
-                             {student?.parent_link && <ContactDetail value={student?.parent_link} />}
-                             {!student?.parent_number && !student?.parent_link && <span className="text-sm font-medium">---</span>}
+                             {student?.parent_opt_out ? <span>Không có nhu cầu liên kết</span> : <>
+                               {student?.parent_name && <span className="font-medium text-foreground">{student.parent_name}</span>}
+                               {student?.parent_number && <ContactDetail value={student.parent_number} />}
+                               {student?.parent_link && <ContactDetail value={student.parent_link} />}
+                               {student?.parent_linked === false && <span>{student.parent_number ? 'Chờ xác minh phụ huynh' : 'Chưa liên kết'}</span>}
+                             </>}
                          </div>
 
                          {/* Ghi chú */}
-                         <div className="flex flex-col gap-1">
+                         {scope === 'admin' && <div className="flex flex-col gap-1">
                              <span className="text-muted-foreground">Ghi chú</span>
                              <span className="text-foreground whitespace-pre-wrap text-sm">{student?.notes || '---'}</span>
-                         </div>
+                         </div>}
                      </CardContent>
                  </Card>
           </div>
@@ -232,10 +213,10 @@ export function StudentDetailView({ studentId, scope, fromClass }: { fromClass?:
              <Card className="h-full">
                  <CardContent className="p-0">
                     <Tabs defaultValue="attendance" className="w-full">
-                        <TabsList className="grid w-full grid-cols-2 justify-start rounded-none border-b bg-transparent p-0 group-data-horizontal/tabs:h-auto sm:grid-cols-4">
+                        <TabsList className={`grid w-full justify-start rounded-none border-b bg-transparent p-0 group-data-horizontal/tabs:h-auto ${scope==='admin'?'grid-cols-2 sm:grid-cols-4':'grid-cols-3'}`}>
                             <TabsTrigger value="attendance" className="data-active:border-b-2 data-active:border-primary rounded-none h-14 data-active:shadow-none"><Activity className="w-4 h-4 mr-2"/>Điểm danh</TabsTrigger>
                             <TabsTrigger value="classes" className="data-active:border-b-2 data-active:border-primary rounded-none h-14 data-active:shadow-none"><BookOpen className="w-4 h-4 mr-2"/>Lớp học</TabsTrigger>
-                            <TabsTrigger value="payments" className="data-active:border-b-2 data-active:border-primary rounded-none h-14 data-active:shadow-none"><CreditCard className="w-4 h-4 mr-2"/>Học phí</TabsTrigger>
+                            {scope === 'admin' && <TabsTrigger value="payments" className="data-active:border-b-2 data-active:border-primary rounded-none h-14 data-active:shadow-none"><CreditCard className="w-4 h-4 mr-2"/>Học phí</TabsTrigger>}
                             <TabsTrigger value="reviews" className="data-active:border-b-2 data-active:border-primary rounded-none h-14 data-active:shadow-none"><MessageSquare className="w-4 h-4 mr-2"/>Nhận xét</TabsTrigger>
                         </TabsList>
 
@@ -303,10 +284,10 @@ export function StudentDetailView({ studentId, scope, fromClass }: { fromClass?:
                                                         </Badge>
                                                     </div>
                                                 </div>
-                                                <div className="text-right">
+                                                {scope === 'admin' && <div className="text-right">
                                                     <div className="text-xs uppercase font-semibold text-muted-foreground tracking-wider">Học phí tại lớp</div>
                                                     <div className="font-bold text-emerald-600 dark:text-emerald-400 mt-1">{c.tuition_fee_per_session == null ? '—' : formatNumber(c.tuition_fee_per_session) + 'đ/b'}</div>
-                                                </div>
+                                                </div>}
                                             </div>
                                             )
                                         })}
@@ -315,7 +296,7 @@ export function StudentDetailView({ studentId, scope, fromClass }: { fromClass?:
                             </div>
                         </TabsContent>
 
-                        <TabsContent value="payments" className="p-6 m-0 border-none outline-none">
+                        {scope === 'admin' && <TabsContent value="payments" className="p-6 m-0 border-none outline-none">
                             <div className="space-y-4">
                                 <h3 className="text-lg font-bold">Lịch sử thanh toán</h3>
                                 {payments.length === 0 ? (
@@ -360,7 +341,7 @@ export function StudentDetailView({ studentId, scope, fromClass }: { fromClass?:
                                     </div>
                                 )}
                             </div>
-                        </TabsContent>
+                        </TabsContent>}
 
                         <TabsContent value="reviews" className="p-6 m-0 border-none outline-none">
                             <div className="space-y-4">

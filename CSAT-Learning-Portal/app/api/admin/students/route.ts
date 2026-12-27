@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { studentStatuses } from '@/features/students/status';
+import { adminFamilySchema } from '@/lib/parents';
 import { z } from 'zod';
 import { businessSession, businessError } from '@/lib/business-api';
 import { readLoginBody } from '@/lib/login-security';
@@ -7,12 +9,13 @@ import { accountRemoval } from '@/lib/account-removal';
 const fields = z.object({
   name: z.string().trim().min(2, 'Tên phải có ít nhất 2 ký tự').max(200),
   date_of_birth: z.string().date().nullable().optional(),
+  family: adminFamilySchema.optional(),
   student_contact: z.string().max(2000).nullable().optional(),
   parent_number: z.string().max(30).nullable().optional(),
   parent_link: z.string().max(2000).nullable().optional(),
   province: z.string().max(200).nullable().optional(),
   parent_name: z.string().max(150).nullable().optional(),
-  status: z.string().max(100).optional(),
+  status: z.enum(studentStatuses).optional(),
   notes: z.string().max(2000).nullable().optional(),
 });
 const schema = z.discriminatedUnion('action', [

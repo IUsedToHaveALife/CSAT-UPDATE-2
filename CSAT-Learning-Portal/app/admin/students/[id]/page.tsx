@@ -1,7 +1,8 @@
 'use client';
+import { StudentAdmin } from '@/features/students/components/StudentAdmin';
 import { useParams } from 'next/navigation';
-import { StudentDetailView } from '@/features/students/components/StudentDetailView';
+
 export default function AdminStudentPage() {
   const { id } = useParams<{ id: string }>();
-  return <StudentDetailView studentId={id} scope="admin" />;
+  return <StudentAdmin key={id} studentId={id} />;
 }
