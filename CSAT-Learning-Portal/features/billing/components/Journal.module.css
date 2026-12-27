@@ -1,0 +1,289 @@
+.filters {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.filters label {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  flex: 1 1 145px;
+  min-width: 0;
+}
+.filters label:first-child {
+  flex-basis: 200px;
+}
+.filters input,
+.filters select {
+  width: 100%;
+}
+.record {
+  border-top: 1px solid var(--border);
+  padding: 4px 0;
+}
+.record summary {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+}
+.record summary > strong {
+  text-align: right;
+  margin-left: auto;
+}
+.record summary:after {
+  content: '+';
+  color: var(--accent);
+  font-size: 18px;
+}
+.record[open] summary:after {
+  content: '−';
+}
+.record[open] {
+  padding-bottom: 10px;
+}
+.record summary span {
+  min-width: 0;
+}
+.kpi {
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: 15px;
+  display: grid;
+  padding: 16px;
+  gap: 4px;
+  align-content: start;
+}
+.kpi > span {
+  font-size: 13px;
+  color: var(--muted-foreground);
+  font-weight: 550;
+}
+.kpi strong {
+  font-size: clamp(18px, 2vw, 24px);
+  letter-spacing: -0.025em;
+}
+.scroll {
+  overflow: auto;
+  max-height: 68vh;
+}
+.scroll table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  font-size: 13px;
+  white-space: nowrap;
+  text-align: right;
+}
+.scroll th,
+.scroll td {
+  border-bottom: 1px solid var(--border);
+  padding: 10px 13px;
+}
+.scroll th {
+  background: var(--secondary);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  font-weight: 600;
+}
+.scroll td {
+  background: var(--card);
+}
+.scroll th:first-child,
+.scroll td:first-child {
+  text-align: left;
+  position: sticky;
+  left: 0;
+  white-space: normal;
+  min-width: 118px;
+  max-width: 185px;
+  border-right: 1px solid var(--border);
+}
+.scroll th:first-child {
+  z-index: 2;
+}
+.scroll td details {
+  min-width: 160px;
+}
+.scroll td details small {
+  margin-top: 5px;
+}
+.chart {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  text-align: center;
+  padding: 12px 0;
+}
+.chart > div > div {
+  position: relative;
+  height: 136px;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 3px;
+  border-bottom: 1px solid var(--border);
+  background: repeating-linear-gradient(0deg, transparent 0 33px, var(--border) 33px 34px);
+}
+.zero {
+  position: absolute;
+  width: 100%;
+  border-top: 1px solid currentColor;
+}
+.chart i {
+  position: relative;
+  width: min(23%, 22px);
+  border-radius: 4px 4px 0 0;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+}
+.legend small:before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+  margin-right: 6px;
+}
+.chart i:first-of-type,
+.legend small:first-child:before {
+  background: #08796f;
+}
+.chart i:nth-of-type(2),
+.legend small:nth-child(2):before {
+  background: #5874d8;
+}
+.chart i:nth-of-type(3),
+.legend small:nth-child(3):before {
+  background: #de9233;
+}
+@media (max-width: 640px) {
+  .kpi {
+    padding: 10px;
+  }
+  .kpi strong {
+    font-size: 17px;
+  }
+  .chart {
+    gap: 3px;
+  }
+  .chart small {
+    font-size: 10px;
+  }
+  .chart i {
+    border-radius: 2px 2px 0 0;
+  }
+  .record summary {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .record summary span {
+    width: 100%;
+  }
+  .record summary > strong {
+    margin-left: 0;
+  }
+  .scroll th:first-child,
+  .scroll td:first-child {
+    position: static;
+    max-width: 135px;
+  }
+}
+
+.journal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.journal .desk {
+  gap: 10px;
+}
+.journal .desk > section {
+  padding: 12px 16px;
+  gap: 6px;
+}
+.journal .desk > header {
+  gap: 6px;
+}
+.journal .filters {
+  gap: 8px;
+}
+.journal .toggle {
+  display: none;
+}
+.journal .record {
+  overflow-wrap: anywhere;
+}
+.tablePanel {
+  scroll-margin-top: 80px;
+}
+.scroll[data-cash='true'] :is(td, th) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.scroll[data-cash='true'] :is(td, th):last-child {
+  display: none;
+}
+@media (max-width: 767px) {
+  .journal .desk > section {
+    padding: 10px 12px;
+  }
+  .journal .filters label:first-child {
+    flex-basis: 100%;
+  }
+  .journal .filters[data-open='false']:has(.toggle) label:nth-of-type(n + 3) {
+    display: none;
+  }
+  .journal .toggle {
+    display: inline-flex;
+  }
+  .journal .desk > header button {
+    min-height: 40px;
+    padding: 6px 9px;
+  }
+  .scroll[data-cash='true'] {
+    max-height: none;
+    overflow: visible;
+  }
+  .scroll[data-cash='true'] :is(table, tbody, tr) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .scroll[data-cash='true'] thead {
+    display: none;
+  }
+  .scroll[data-cash='true'] tr {
+    padding: 8px 0;
+    border-top: 1px solid var(--border);
+  }
+  .scroll[data-cash='true'] td,
+  .scroll[data-cash='true'] td:first-child {
+    position: static;
+    text-align: right;
+    min-width: 0;
+    max-width: none;
+    border: none;
+    padding: 4px 0;
+    display: grid;
+    grid-template-columns: 90px minmax(0, 1fr);
+    gap: 8px;
+    align-items: center;
+  }
+  .scroll[data-cash='true'] td::before {
+    content: attr(data-column);
+    color: var(--muted-foreground);
+    text-align: left;
+  }
+  .scroll[data-cash='true'] td a {
+    display: block;
+    padding: 10px 0;
+  }
+}

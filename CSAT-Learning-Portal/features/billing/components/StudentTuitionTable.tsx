@@ -1,5 +1,8 @@
 'use client';
+import { useAlert } from '@/components/ui/use-dialog';
 
+import s from './Period.module.css';
+import { simplify } from '../funds';
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -22,7 +25,7 @@ interface StudentTuitionTableProps {
 
 export function StudentTuitionTable({
   stats,
-  payments,
+  payments: allPayments,
   viewMode,
   loading,
   selectedHistoricalPeriod,
@@ -31,7 +34,11 @@ export function StudentTuitionTable({
   ITEMS_PER_PAGE,
   handleMarkAsPaid,
 }: StudentTuitionTableProps) {
-  const [paymentPage, setPaymentPage] = useState(1);
+  const compact = process.env.NEXT_PUBLIC_CSAT_LOCAL_LESSONS === '1' && viewMode === 'historical';
+  const [query, search] = useState('');
+  const term = simplify(query);
+  const { alert: showAlert, AlertDialog } = useAlert();
+  const [requestedPage, setPaymentPage] = useState(1);
   const [unpaidOnly, setUnpaidOnly] = useState(false);
 
   const sessionCountMap: Record<string, number> = {};
@@ -39,15 +46,23 @@ export function StudentTuitionTable({
     sessionCountMap[`${inv.student_id}|${inv.class_id}`] = inv.session_count || 0;
   });
 
-  const unpaidCount = payments.filter(p => p.balance > 0).length;
-  const paidCount   = payments.filter(p => p.balance === 0).length;
+  const unpaid = allPayments.filter(p => p.balance > 0);
+  const payments = (unpaidOnly ? unpaid : allPayments).filter(p =>
+    !term || simplify([p.students?.name, p.classes?.name, 'HP' + p.payment_id.replaceAll('-', '').slice(-12)].join(' ')).includes(term)
+  );
+  const pages = Math.max(1, Math.ceil(payments.length / ITEMS_PER_PAGE));
+  const paymentPage = Math.min(requestedPage, pages);
+  const counted = compact ? payments : allPayments;
+  const unpaidCount = counted.filter(p => p.balance > 0).length;
+  const paidCount = counted.filter(p => p.balance === 0).length;
+  const refundCount = counted.length - unpaidCount - paidCount;
 
   const exportCustomerPayments = async () => {
     try {
       const XLSX = await import('xlsx');
       if (viewMode === 'preview') {
         const list = stats?.studentInvoicePreview || [];
-        if (!list.length) { alert('Không có dữ liệu dự kiến hóa đơn để xuất!'); return; }
+        if (!list.length) { void showAlert({title: 'Xuất Excel', description: 'Không có dữ liệu dự kiến hóa đơn để xuất!', variant: 'error'}); return; }
         const ws = XLSX.utils.json_to_sheet(list.map((inv: any) => ({
           'Tên Học Sinh': inv.student_name || '---',
           'Lớp Học': inv.class_name || '---',
@@ -65,7 +80,7 @@ export function StudentTuitionTable({
         return;
       }
 
-      if (!payments.length) { alert('Không có dữ liệu học phí học viên để xuất!'); return; }
+      if (!payments.length) { void showAlert({title: 'Xuất Excel', description: 'Không có dữ liệu học phí học viên để xuất!', variant: 'error'}); return; }
       const ws = XLSX.utils.json_to_sheet(payments.map(p => {
         const key = `${p.student_id}|${p.class_id}`;
         const sessCount = sessionCountMap[key] ?? '---';
@@ -89,13 +104,27 @@ export function StudentTuitionTable({
       const safePeriod = String(selectedHistoricalPeriod || 'historical').replace(/[\[\]*?/\\:|<>"]/g, '_');
       XLSX.writeFile(wb, `hoc_phi_hoc_vien_${safePeriod}.xlsx`);
     } catch (err: any) {
-      alert('Lỗi khi xuất file Excel Hóa Đơn: ' + (err.message || String(err)));
+      void showAlert({title: 'Xuất Excel', description: 'Lỗi khi xuất file Excel Hóa Đơn: ' + (err.message || String(err)), variant: 'error'});
     }
   };
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-start justify-between">
+      <AlertDialog />
+      {compact ? (
+        <div className={s.toolbar}>
+          <input type="search" aria-label="Tìm hóa đơn" placeholder="Học viên, lớp, mã HP" value={query}
+            onChange={e => { search(e.target.value); setPaymentPage(1); }} />
+          <small>
+            {payments.length} dòng · {unpaidCount} chưa thu · {paidCount} đã thu
+            {refundCount > 0 && ' · ' + refundCount + ' cần hoàn'}
+          </small>
+          <button aria-pressed={unpaidOnly} onClick={() => { setUnpaidOnly(!unpaidOnly); setPaymentPage(1); }}>
+            {unpaidOnly ? 'Chỉ chưa thu' : 'Lọc chưa thu'}
+          </button>
+          <button disabled={loading || !payments.length} onClick={exportCustomerPayments}>Xuất Excel</button>
+        </div>
+      ) : <CardHeader className="flex flex-col items-start gap-3 md:flex-row md:flex-wrap md:justify-between">
         <div>
           <CardTitle className="flex items-center gap-2">
             <Users className="w-5 h-5 text-blue-500" />
@@ -107,7 +136,7 @@ export function StudentTuitionTable({
               : 'Các hóa đơn đã được tạo sau khi chốt sổ'}
           </CardDescription>
         </div>
-        <div className="flex items-center gap-2 ml-4">
+        <div className="flex max-w-full flex-wrap items-center gap-2">
           {viewMode === 'historical' && (
             <>
               {unpaidCount > 0 && <Badge variant="destructive" className="text-xs">{unpaidCount} chưa thu</Badge>}
@@ -126,7 +155,7 @@ export function StudentTuitionTable({
             <FileSpreadsheet className="w-4 h-4 text-emerald-600" /> Xuất Excel
           </Button>
         </div>
-      </CardHeader>
+      </CardHeader>}
       <CardContent>
         {loading ? <p className="text-muted-foreground/70 text-sm">Đang tải...</p> : (
           <>
@@ -197,11 +226,11 @@ export function StudentTuitionTable({
                       <TableHead className="text-right">Tổng Tiền</TableHead>
                       <TableHead className="text-right">TB/Buổi</TableHead>
                       <TableHead>Trạng Thái</TableHead>
-                      <TableHead className="text-right">Action</TableHead>
+                      <TableHead className="text-right">Thao tác</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {payments.filter(p => !unpaidOnly || p.balance > 0)
+                    {payments
                       .slice((paymentPage - 1) * ITEMS_PER_PAGE, paymentPage * ITEMS_PER_PAGE)
                       .map(p => {
                         const mapKey = `${p.student_id}|${p.class_id}`;
@@ -224,7 +253,7 @@ export function StudentTuitionTable({
                             </TableCell>
                             <TableCell className="text-right">
                               {p.balance !== 0 && (
-                                <Button variant="outline" size="sm" onClick={() => handleMarkAsPaid(p.payment_id)}>
+                                process.env.NEXT_PUBLIC_CSAT_LOCAL_LESSONS==='1'?<a href={'/admin/billing?view=fees&focus='+p.payment_id}>{p.balance<0?'Hoàn tiền':'Thu tiền'}</a>:<Button variant="outline" size="sm" onClick={() => handleMarkAsPaid(p.payment_id)}>
                                   {p.balance < 0 ? 'Ghi nhận đã hoàn' : 'Ghi nhận đã thu'}
                                 </Button>
                               )}
@@ -234,17 +263,17 @@ export function StudentTuitionTable({
                       })}
                     {payments.length === 0 && (
                       <TableRow>
-                        <TableCell colSpan={7} className="text-center py-4 text-muted-foreground/70">Chưa có dữ liệu học phí</TableCell>
+                        <TableCell colSpan={7} className="text-center py-4 text-muted-foreground/70">{term ? 'Không tìm thấy hóa đơn phù hợp' : unpaidOnly ? 'Không còn hóa đơn chưa thu' : 'Chưa có dữ liệu học phí'}</TableCell>
                       </TableRow>
                     )}
                   </TableBody>
                 </Table>
                 {payments.length > ITEMS_PER_PAGE && (
                   <div className="flex items-center justify-between mt-4">
-                    <span className="text-sm text-muted-foreground">Trang {paymentPage} / {Math.ceil(payments.length / ITEMS_PER_PAGE)}</span>
+                    <span className="text-sm text-muted-foreground">Trang {paymentPage} / {pages}</span>
                     <div className="flex gap-2">
-                      <Button variant="outline" size="sm" disabled={paymentPage === 1} onClick={() => setPaymentPage(p => Math.max(1, p - 1))}>Trước</Button>
-                      <Button variant="outline" size="sm" disabled={paymentPage >= Math.ceil(payments.length / ITEMS_PER_PAGE)} onClick={() => setPaymentPage(p => p + 1)}>Sau</Button>
+                      <Button variant="outline" size="sm" disabled={paymentPage === 1} onClick={() => setPaymentPage(paymentPage - 1)}>Trước</Button>
+                      <Button variant="outline" size="sm" disabled={paymentPage >= pages} onClick={() => setPaymentPage(paymentPage + 1)}>Sau</Button>
                     </div>
                   </div>
                 )}

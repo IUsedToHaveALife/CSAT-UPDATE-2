@@ -1,5 +1,8 @@
 'use client';
+import { useAlert } from '@/components/ui/use-dialog';
 
+import s from './Period.module.css';
+import { simplify } from '../funds';
 import { useState } from 'react';
 import { TutorPayoutLedger } from './TutorPayoutLedger';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -24,6 +27,10 @@ export function TutorSalaryTable({
   ITEMS_PER_PAGE,
   onUpdated,
 }: TutorSalaryTableProps) {
+  const compact = process.env.NEXT_PUBLIC_CSAT_LOCAL_LESSONS === '1' && viewMode === 'historical';
+  const [query, search] = useState('');
+  const term = simplify(query);
+  const { alert: showAlert, AlertDialog } = useAlert();
   const [salaryPage, setSalaryPage] = useState(1);
   const [expandedTutors, setExpandedTutors] = useState<Record<string, boolean>>({});
   const [expandedClasses, setExpandedClasses] = useState<Record<string, boolean>>({});
@@ -31,11 +38,15 @@ export function TutorSalaryTable({
   const toggleTutor = (id: string) => setExpandedTutors(p => ({ ...p, [id]: !p[id] }));
   const toggleClass = (id: string) => setExpandedClasses(p => ({ ...p, [id]: !p[id] }));
 
+  const dataList = (stats?.tutorSalaryDetail ?? stats?.tutorSalaries ?? []).filter((t: any) =>
+    !term || simplify([t.name, t.tutor_id, ...(t.classes ?? []).map((c: any) => c.class_name)].join(' ')).includes(term)
+  );
+
   const exportTutorSalaries = async () => {
     try {
-      const detail = stats?.tutorSalaryDetail ?? stats?.tutorSalaries;
+      const detail = dataList;
       if (!detail?.length) {
-        alert('Không có dữ liệu lương gia sư để xuất!');
+        void showAlert({title: 'Xuất Excel', description: 'Không có dữ liệu lương gia sư để xuất!', variant: 'error'});
         return;
       }
 
@@ -47,19 +58,19 @@ export function TutorSalaryTable({
       const summaryRows = detail.map((t: any) => ({
         'Tên Gia Sư': t.name || '---',
         'Số Buổi': t.classes ? t.classes.reduce((s: number, c: any) => s + (c.session_count || 0), 0) : '---',
-        'Học Phí Thu Vào (₫)': t.tuition_collected || 0,
+        [compact ? 'Học phí đã chốt (₫)' : 'Học Phí Thu Vào (₫)']: t.tuition_collected || 0,
         'Battle Pass CSAT (₫)': t.csat_deducted || 0,
-        'Thực Nhận (₫)': t.salary || 0,
+        [compact ? 'Thù lao đã chốt (₫)' : 'Thực Nhận (₫)']: t.salary || 0,
         ...(t.ledger && { 'Đã chi (₫)': t.ledger.paid, 'Còn phải trả (₫)': t.ledger.remaining }),
       }));
       const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
       XLSX.utils.book_append_sheet(wb, wsSummary, 'TỔNG HỢP CHUNG');
 
       detail.forEach((tutor: any) => {
-        const rawName = (tutor.name || 'Gia Su').replace(/[\[\]*?/\\:]/g, '').trim();
+        const rawName = String(tutor.name || 'Gia Su').replace(/[\[\]*?/\\:]/g, '').trim();
         let sheetName = rawName.slice(0, 30) || 'Gia Su';
         let count = 1;
-        while (wb.SheetNames.includes(sheetName)) {
+        while (wb.SheetNames.some(name => name.toLowerCase() === sheetName.toLowerCase())) {
           const suffix = ` (${count++})`;
           sheetName = rawName.slice(0, 30 - suffix.length) + suffix;
         }
@@ -67,7 +78,7 @@ export function TutorSalaryTable({
         const aoa: any[][] = [];
         aoa.push([`GIA SƯ: ${tutor.name || ''}`]);
         aoa.push([`Kỳ lương: ${period}`]);
-        aoa.push([`Tổng thực nhận: ${formatVND(tutor.salary || 0)}`]);
+        aoa.push([`${compact ? 'Thù lao đã chốt' : 'Tổng thực nhận'}: ${formatVND(tutor.salary || 0)}`]);
         aoa.push([]);
 
         const classes = tutor.classes ?? [];
@@ -82,9 +93,9 @@ export function TutorSalaryTable({
               `${cls.session_count || 0} buổi`,
               '',
               '',
-              `Thực nhận lớp: ${formatVND(clsTuition - clsCsat)}`,
+              `${compact ? 'Thù lao lớp' : 'Thực nhận lớp'}: ${formatVND(clsTuition - clsCsat)}`,
             ]);
-            aoa.push(['Ngày Dạy', 'Số HS Có Mặt', 'Học Phí Thu (₫)', 'Battle Pass CSAT (₫)', 'Thực Nhận Buổi (₫)']);
+            aoa.push(['Ngày Dạy', 'Số HS Có Mặt', compact ? 'Học phí đã chốt (₫)' : 'Học Phí Thu (₫)', 'Battle Pass CSAT (₫)', compact ? 'Thù lao buổi (₫)' : 'Thực Nhận Buổi (₫)']);
             const sortedSessions = (cls.sessions || []).slice().sort((a: any, b: any) => (a.date || '').localeCompare(b.date || ''));
             sortedSessions.forEach((sess: any) => {
               aoa.push([
@@ -108,15 +119,22 @@ export function TutorSalaryTable({
 
       XLSX.writeFile(wb, `luong_gia_su_${safePeriod}.xlsx`);
     } catch (err: any) {
-      alert('Lỗi khi xuất file Excel Lương Gia Sư: ' + (err.message || String(err)));
+      void showAlert({title: 'Xuất Excel', description: 'Lỗi khi xuất file Excel Lương Gia Sư: ' + (err.message || String(err)), variant: 'error'});
     }
   };
 
-  const dataList = stats?.tutorSalaryDetail ?? stats?.tutorSalaries ?? [];
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-start justify-between">
+      <AlertDialog />
+      {compact ? (
+        <div className={s.toolbar}>
+          <input type="search" aria-label="Tìm bảng lương" placeholder="Gia sư, mã hoặc lớp" value={query}
+            onChange={e => { search(e.target.value); setSalaryPage(1); }} />
+          <small>{dataList.length} gia sư · Lương cả kỳ</small>
+          <button disabled={loading || !dataList.length} onClick={exportTutorSalaries}>Xuất Excel</button>
+        </div>
+      ) : <CardHeader className="flex flex-row items-start justify-between">
         <div>
           <CardTitle className="flex items-center gap-2">
             <TrendingUp className="w-5 h-5 text-amber-500" />
@@ -129,12 +147,12 @@ export function TutorSalaryTable({
         <Button variant="outline" size="sm" onClick={exportTutorSalaries} className="ml-4 gap-2 border-border text-foreground">
           <FileSpreadsheet className="w-4 h-4 text-emerald-600" /> Xuất Excel
         </Button>
-      </CardHeader>
+      </CardHeader>}
       <CardContent>
         {loading ? <p className="text-muted-foreground/70 text-sm">Đang tải...</p> : (
           <>
             {dataList.length === 0 ? (
-              <p className="text-center py-6 text-muted-foreground/70 text-sm">Không có dữ liệu buổi dạy</p>
+              <p className="text-center py-6 text-muted-foreground/70 text-sm">{term ? 'Không tìm thấy bảng lương phù hợp' : 'Không có dữ liệu buổi dạy'}</p>
             ) : (
               <div className="space-y-2">
                 {dataList
@@ -144,8 +162,8 @@ export function TutorSalaryTable({
                     const hasDetail  = !!tutor.classes?.length;
                     return (
                       <div key={tutor.tutor_id} className="border border-border rounded-lg overflow-hidden">
-                        <div
-                          className={`flex items-center gap-3 px-4 py-3 ${hasDetail ? 'cursor-pointer hover:bg-secondary/50' : ''} bg-card`}
+                        <button type="button" aria-expanded={isExpanded} disabled={!hasDetail}
+                          className={compact ? s.tutor : `w-full text-left flex items-center gap-3 px-4 py-3 ${hasDetail ? 'cursor-pointer hover:bg-secondary/50' : ''} bg-card`}
                           onClick={() => hasDetail && toggleTutor(tutor.tutor_id)}
                         >
                           {hasDetail ? (
@@ -162,9 +180,9 @@ export function TutorSalaryTable({
                           </div>
                           <div className="text-right">
                             <div className="font-bold text-amber-600">{formatVND(tutor.salary)}</div>
-                            <div className="text-xs text-muted-foreground/70">Net nhận</div>
+                            <div className="text-xs text-muted-foreground/70">{compact ? 'Thù lao đã chốt' : 'Thực nhận'}</div>
                           </div>
-                        </div>
+                        </button>
 
                         {viewMode === 'historical' && tutor.ledger && stats.period?.label === selectedHistoricalPeriod &&
                           <TutorPayoutLedger key={stats.period.period_id} periodId={stats.period.period_id} tutorId={tutor.tutor_id}
@@ -178,8 +196,8 @@ export function TutorSalaryTable({
                               const hasSessions   = !!cls.sessions?.length;
                               return (
                                 <div key={cls.class_id} className="py-2">
-                                  <div
-                                    className={`flex items-center justify-between text-sm ${hasSessions ? 'cursor-pointer hover:text-primary' : ''}`}
+                                  <button type="button" aria-expanded={isClsExpanded} disabled={!hasSessions}
+                                    className={`w-full min-h-10 text-left flex flex-wrap items-center justify-between text-sm ${hasSessions ? 'cursor-pointer hover:text-primary' : ''}`}
                                     onClick={() => hasSessions && toggleClass(clsKey)}
                                   >
                                     <div className="flex items-center gap-1.5 min-w-0">
@@ -187,7 +205,7 @@ export function TutorSalaryTable({
                                         isClsExpanded ? <ChevronDown className="w-3.5 h-3.5 text-muted-foreground/70 shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/70 shrink-0" />
                                       ) : <span className="w-3.5" />}
                                       <BookOpen className="w-3.5 h-3.5 text-muted-foreground/70 shrink-0" />
-                                      <span className="font-medium text-foreground truncate">
+                                      <span className="font-medium text-foreground break-words">
                                         {cls.class_name || `Lớp #${cls.class_id}`}
                                       </span>
                                       <span className="text-xs text-muted-foreground/70 shrink-0">({cls.session_count} buổi)</span>
@@ -195,13 +213,13 @@ export function TutorSalaryTable({
                                     <div className="text-right shrink-0 ml-2">
                                       <span className="font-semibold text-foreground">{formatVND((cls.tuition || 0) - (cls.csat || 0))}</span>
                                     </div>
-                                  </div>
+                                  </button>
 
                                   {isClsExpanded && hasSessions && (
-                                    <div className="mt-1.5 ml-6 space-y-1 text-xs bg-card rounded border border-border p-2">
+                                    <div className={s.lessons + " mt-1.5 ml-6 space-y-1 text-xs bg-card rounded border border-border p-2"}>
                                       <div className="grid grid-cols-12 text-muted-foreground/70 font-medium pb-1 border-b border-border/60">
                                         <div className="col-span-3">Ngày học</div>
-                                        <div className="col-span-3 text-right">HP thu</div>
+                                        <div className="col-span-3 text-right">{compact ? 'Học phí' : 'HP thu'}</div>
                                         <div className="col-span-3 text-right">Battle Pass CSAT</div>
                                         <div className="col-span-3 text-right font-semibold">GS nhận</div>
                                       </div>
@@ -236,9 +254,9 @@ export function TutorSalaryTable({
 
                 <div className="hidden sm:flex text-xs text-muted-foreground/70 px-4 pt-2 gap-3">
                   <span className="flex-1"></span>
-                  <span className="w-36 text-right">Học phí thu</span>
+                  <span className="w-36 text-right">{compact ? 'Học phí đã chốt' : 'Học phí thu'}</span>
                   <span className="w-36 text-right">Battle Pass CSAT</span>
-                  <span className="w-40 text-right font-semibold">Thực nhận</span>
+                  <span className="w-40 text-right font-semibold">{compact ? 'Thù lao đã chốt' : 'Thực nhận'}</span>
                 </div>
               </div>
             )}
