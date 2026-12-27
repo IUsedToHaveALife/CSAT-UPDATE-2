@@ -26,7 +26,7 @@ export function FamilyGuard({id,contact,identity,ids}:{id?:string;contact?:numbe
  return null;
 }
 
-export function ChildPicker({list,current,month,preview}:{list:{student_id:string;name:string}[];current:string;month:string;preview?:string}){
+export function ChildPicker({list,current,month}:{list:{student_id:string;name:string}[];current:string;month:string}){
  const [hash,setHash]=useState('');
  useEffect(()=>{
    const update=()=>setHash(location.hash);
@@ -35,16 +35,35 @@ export function ChildPicker({list,current,month,preview}:{list:{student_id:strin
    return ()=>window.removeEventListener('hashchange',update);
  },[]);
  return <nav className="family-picker print:hidden" aria-label="Chọn con">
-   <a href={'/parents'+(preview?'?preview='+preview:'')}>← Các con của tôi</a>
+   <a href={'/parents'}>← Các con của tôi</a>
    <a className="family-alert-link" href="/parents?panel=news#family-center"><Bell size={16}/>Thông báo gia đình</a>
    <div>{list.map((c,i)=>{
      const params=new URLSearchParams({student:c.student_id});
      if(month)params.set('month',month);
-     if(preview)params.set('preview',preview);
      return <a key={c.student_id} href={'/parents?'+params.toString()+hash}
         aria-current={c.student_id===current?'page':undefined}>
        {c.name}{list.some((s,j)=>i!==j&&s.name===c.name)?' · '+(i+1):''}
      </a>;
    })}</div>
  </nav>;
+}
+
+export function ClassPicker({rooms,current,month}:{month?:string;rooms:{id:string;name:string}[];current:string}){
+ if(rooms.length<2)return null;
+ return <label className="mt-3 flex max-w-full flex-wrap items-center gap-2 text-sm font-semibold">
+   Chọn lớp
+   <select aria-label="Chọn lớp" className="min-h-11 min-w-0 max-w-full rounded-lg border bg-background px-3 text-foreground"
+    value={current} onChange={event=>{
+      const url=new URL(window.location.href);
+      url.searchParams.set('room',event.target.value);
+      url.searchParams.delete('page');
+      url.searchParams.delete('viewYear');
+      url.searchParams.delete('viewMonth');
+      if(month)url.searchParams.set('month',month);
+      url.hash='';
+      window.location.assign(url.href);
+    }}>
+    {rooms.map((r,i)=><option key={r.id} value={r.id}>{r.name}{rooms.some(s=>s.id!==r.id&&s.name===r.name)?' · '+(i+1):''}</option>)}
+   </select>
+ </label>;
 }

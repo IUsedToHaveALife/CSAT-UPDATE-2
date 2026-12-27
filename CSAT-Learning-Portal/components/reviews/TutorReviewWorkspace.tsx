@@ -1,5 +1,6 @@
 'use client';
 
+import { reviewParagraph } from '@/lib/review-paragraph';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { defaultProgram, monthSchema, PROGRAMS, type LearningWorkspace } from '@/lib/learning';
@@ -11,7 +12,7 @@ import { useConfirm } from '@/components/ui/use-dialog';
 import { getVietnamDate, getVietnamMonthRange } from '@/lib/calendar';
 import {
   saveReviewSchema, snapshotReviewTags, tagReadiness, suggestMonthlyTags,
-  reviewPeriodLabel, SUMMARY_FIELDS, weekStart, type ReviewScope, type ReviewSummary,
+  reviewPeriodLabel, weekStart, type ReviewScope, type ReviewSummary,
   type ReviewTagInput, type ReviewWorkspaceData, type StudentReview,
 } from '@/lib/student-reviews';
 import { ReviewTagEditor } from './ReviewTagEditor';
@@ -35,10 +36,10 @@ async function readResponse(response: Response) {
 function formFromReview(review: StudentReview): ReviewForm {
   return {
     review_period: review.review_period || 'month', period_start: review.period_start ?? null, session_id: review.session_id ?? null,
-    summary_done: review.summary_done || '', summary_blocker: review.summary_blocker || '', summary_next: review.summary_next || '',
+    summary_done:'',summary_blocker:'',summary_next:'',
     month_year: review.month_year || getVietnamMonthRange().startDate.slice(0, 7),
-    review_context: review.review_context || '', general_assessment: review.general_assessment || '',
-    learning_attitude: review.learning_attitude || '', logical_thinking: review.logical_thinking || '',
+    review_context: review.review_context || '', general_assessment: reviewParagraph(review.general_assessment,review.summary_done,review.summary_blocker,review.summary_next,review.learning_attitude,review.logical_thinking),
+    learning_attitude:'',logical_thinking:'',
     tags: (review.review_tags || []).map(tag => ({ tag_id: tag.tag_id, level: tag.level, evidence: tag.evidence, comparison: tag.comparison, next_step: tag.next_step, propose_focus: tag.propose_focus })),
   };
 }
@@ -57,6 +58,7 @@ export function TutorReviewWorkspace({ classId, studentId, initialMonth, fromPro
   const [reviewId, setReviewId] = useState(() => crypto.randomUUID());
   const [expectedUpdatedAt, setExpectedUpdatedAt] = useState<string | null>(null);
   const [published, setPublished] = useState(false);
+  const [editingPublished, setEditingPublished] = useState(false);
   const [busy, setBusy] = useState<'draft' | 'published' | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -64,9 +66,26 @@ export function TutorReviewWorkspace({ classId, studentId, initialMonth, fromPro
   const errorRef = useRef<HTMLDivElement>(null);
   const saving = useRef(false);
   const foreignDraft = !!data?.tutorId && data.reviews.some(r=>r.review_id===reviewId && r.review_status==='draft' && r.tutor_id!==data.tutorId);
-  const dirty = !published && !foreignDraft && JSON.stringify(form) !== baseline;
+  const existing=data?.reviews.find(review=>review.review_id===reviewId);
+  const ownPublished = published && !!data?.tutorId && existing?.tutor_id === data.tutorId;
+  const readOnly = foreignDraft || (published && !(ownPublished && editingPublished));
+  const dirty = !readOnly && JSON.stringify(form) !== baseline;
   const readyTags = form.review_context.trim() ? form.tags.filter(tag => !tagReadiness(tag).length) : [];
   const incomplete = form.tags.length - readyTags.length;
+
+  const canRefresh = useEffectEvent(() => !data || (!dirty && !busy && !saving.current));
+  useEffect(() => {
+    if (!expectedUpdatedAt || dirty || busy) return;
+    const refresh = () => {
+      if (!document.hidden && canRefresh()) setRetry(n => n + 1);
+    };
+    window.addEventListener('focus', refresh);
+    const timer = window.setInterval(refresh, 60000);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      window.clearInterval(timer);
+    };
+  }, [expectedUpdatedAt, dirty, busy]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -77,7 +96,7 @@ export function TutorReviewWorkspace({ classId, studentId, initialMonth, fromPro
       .then(async response => {
         const payload = await readResponse(response);
         if (!response.ok) throw new Error(payload.error || 'Không tải được nhận xét.');
-        if (!controller.signal.aborted) {
+        if (!controller.signal.aborted && canRefresh()) {
           setData(payload); setLoadError('');
           const existing = (payload.reviews as StudentReview[]).find(r => r.month_year === selectedMonth
             && (r.review_period ?? 'month') === scope.review_period && (r.period_start ?? null) === scope.period_start
@@ -86,6 +105,7 @@ export function TutorReviewWorkspace({ classId, studentId, initialMonth, fromPro
           setForm(next); setBaseline(JSON.stringify(next)); setReviewId(existing?.review_id || crypto.randomUUID());
           setExpectedUpdatedAt(existing?.updated_at || null);
           setPublished(existing?.review_status === 'published');
+          setEditingPublished(false);
         }
       }).catch((reason: Error) => { if (!controller.signal.aborted) setLoadError(reason.message); });
     return () => controller.abort();
@@ -159,7 +179,7 @@ export function TutorReviewWorkspace({ classId, studentId, initialMonth, fromPro
   function update(patch: Partial<ReviewForm>) { setForm(current => ({ ...current, ...patch })); setNotice(''); }
 
   async function save(status: 'draft' | 'published', advance=false) {
-    if (saving.current || published || foreignDraft) return;
+    if (saving.current || readOnly || (published && status === 'draft')) return;
     const parsed = saveReviewSchema.safeParse({ ...form, review_id: reviewId, student_id: studentId, class_id: classId, expected_updated_at: expectedUpdatedAt, review_status: status });
     if (!parsed.success) {
       setError('Kiểm tra nội dung trước khi tiếp tục.'); setValidation([...new Set(parsed.error.issues.map(issue => issue.message))]);
@@ -173,7 +193,7 @@ export function TutorReviewWorkspace({ classId, studentId, initialMonth, fromPro
       const saved = payload.review as StudentReview;
       if (!saved?.review_id || !saved.updated_at) throw new Error('Chưa xác nhận được kết quả lưu. Vui lòng thử lại để kiểm tra.');
       const next = formFromReview(saved); setForm(current=>current===form?next:current); setBaseline(JSON.stringify(next));
-      setExpectedUpdatedAt(saved.updated_at); setReviewId(saved.review_id); setPublished(saved.review_status === 'published');
+      setExpectedUpdatedAt(saved.updated_at); setReviewId(saved.review_id); setPublished(saved.review_status === 'published'); setEditingPublished(false);
       setData(current => current ? { ...current, reviews: [saved, ...current.reviews.filter(review => review.review_id !== saved.review_id)].slice(0, 30) } : current);
       setNotice(saved.review_status === 'published' ? 'Đã gửi nhận xét lên cổng phụ huynh.' : 'Đã lưu bản nháp. Phụ huynh chưa nhìn thấy nội dung này.');
       if(advance && saved.review_status==='published' && saved.review_period==='month'){
@@ -214,7 +234,7 @@ export function TutorReviewWorkspace({ classId, studentId, initialMonth, fromPro
   const sent=queue.filter(row=>row.student_id===studentId?published:row.status==='published').length;
   const following=pendingAfter(queue,studentId);
   const advanceLabel=inQueue && queue.length>1 ? following?'Gửi và chuyển tiếp →':'Gửi và về danh sách':undefined;
-  const existing=data.reviews.find(review=>review.review_id===reviewId);
+  const editButton = ownPublished && !editingPublished && <Button variant="outline" className="min-h-11" disabled={!!busy} onClick={() => setEditingPublished(true)}>Sửa nhận xét đã gửi</Button>;
   const legacy=!!(form.tags.length || form.summary_done || form.summary_next || form.summary_blocker ||
     form.learning_attitude || form.logical_thinking || form.review_context);
   const simple=monthMode && (!legacy || published || foreignDraft);
@@ -246,46 +266,37 @@ export function TutorReviewWorkspace({ classId, studentId, initialMonth, fromPro
         <summary className="cursor-pointer font-medium">{sessions.length} buổi học đã kết thúc trong tháng</summary>
         {sessions.map(session=><p key={session.session_id} className="mt-2">{session.date.split('-').reverse().join('/')} · {monthLessons.find(record=>record.session_id===session.session_id)?.draft.title||session.start_time?.slice(0,5)}</p>)}
       </details>}
-      {(published || foreignDraft) ? existing && <section className="space-y-4 rounded-xl border bg-card p-5">
+      {readOnly ? existing && <section className="space-y-4 rounded-xl border bg-card p-5">
         <h2 className="font-bold">{published?'Đã gửi nhận xét':'Bản nháp của gia sư trước'}</h2>
         <ReviewContent review={existing}/>
+        {editButton}
       </section> : <MonthEditor key={reviewId} classId={classId} studentId={studentId} month={selectedMonth}
         value={form.general_assessment} change={text=>update({general_assessment:text})} send={advance=>save('published',advance)} advanceLabel={advanceLabel}
-        busy={busy} dirty={dirty} saved={!!existing} failed={!!error} retry={()=>save('draft')}/>}
+        busy={busy} dirty={dirty} published={published} saved={!!existing} failed={!!error} retry={()=>save(published ? 'published' : 'draft')}/>}
     </>}
     <details open={!monthMode} className="text-sm">
-      <summary className="cursor-pointer py-2 font-medium">{monthMode?'Nhận xét theo tuần, ngày hoặc buổi học':'Đổi kỳ nhận xét'}</summary>
+      <summary className="cursor-pointer py-2 font-medium">{monthMode?'Nhận xét theo tuần hoặc ngày':'Đổi kỳ nhận xét'}</summary>
       <fieldset className="grid gap-4 py-3 text-sm font-semibold sm:grid-cols-2" disabled={!!busy}>
       <legend className="sr-only">Chọn kỳ nhận xét</legend>
       <label className="space-y-2">Kỳ nhận xét
         <select className="block min-h-10 w-full rounded-lg border bg-background px-3" value={scope.review_period} onChange={event => {
           const period = event.target.value;
           if (period === 'month') void openPeriod(selectedMonth, monthly);
-          else if (period === 'session' && sessions.length) {
-            const session = sessions[sessions.length - 1];
-            void openPeriod(selectedMonth, {review_period: 'session', period_start: session.date, session_id: session.session_id});
-          } else if (period === 'week' || period === 'day') {
+          else if (period === 'week' || period === 'day') {
             const today = getVietnamDate();
             openDate(scope.period_start || (today.startsWith(selectedMonth) ? today : selectedMonth + '-07'), period);
           }
         }}>
           <option value="month">Cả tháng</option><option value="week">Theo tuần</option>
-          <option value="day">Theo ngày</option><option value="session" disabled={!sessions.length}>Sau buổi học{!sessions.length ? ' (chưa có buổi đã kết thúc)' : ''}</option>
+          <option value="day">Theo ngày</option>
         </select>
       </label>
-      {scope.review_period === 'session' ? <label className="space-y-2">Buổi học
-        <select className="block min-h-10 w-full rounded-lg border bg-background px-3" value={scope.session_id || ''} onChange={event => {
-          const session = sessions.find(s => s.session_id === event.target.value);
-          if (session) void openPeriod(selectedMonth, {review_period:'session', period_start:session.date, session_id:session.session_id});
-        }}>
-          {sessions.map(s => <option key={s.session_id} value={s.session_id}>{s.date.split('-').reverse().join('/')} · {s.start_time?.slice(0,5)}</option>)}
-        </select>
-      </label> : scope.period_start && <label className="space-y-2">{scope.review_period === 'week' ? 'Chọn ngày trong tuần' : 'Ngày nhận xét'}
+      {scope.period_start && <label className="space-y-2">{scope.review_period === 'week' ? 'Chọn ngày trong tuần' : 'Ngày nhận xét'}
         <Input type="date" value={scope.period_start} onChange={event => openDate(event.target.value, scope.review_period === 'week' ? 'week' : 'day')} />
       </label>}
     </fieldset></details>
     {!simple && <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,.9fr)]">
-      <fieldset disabled={!!busy || published || foreignDraft} className="min-w-0 space-y-5">
+      <fieldset disabled={!!busy || readOnly} className="min-w-0 space-y-5">
         <legend className="sr-only">Soạn nhận xét cho {data.student.name}</legend>
         <section className="space-y-4 rounded-xl border border-foreground/15 bg-card p-4 sm:p-5">
           <h2 className="text-lg font-bold">{reviewPeriodLabel(form)}</h2>
@@ -293,23 +304,13 @@ export function TutorReviewWorkspace({ classId, studentId, initialMonth, fromPro
           <p className="text-xs text-muted-foreground">{scope.review_period === 'month' ? 'Mỗi tháng có một nhận xét tổng hợp cho từng lớp.' : 'Nhận xét này độc lập với nhận xét tháng và ghi chú điểm danh.'}</p>
           {monthLessons.length>0 && <details className="rounded-lg border p-3"><summary className="cursor-pointer text-xs font-semibold">Nội dung các buổi trong tháng · tham khảo khi viết</summary><ul className="mt-3 space-y-2 text-xs leading-6">{monthLessons.map(r=><li key={r.record_id}><strong>{learning?.sessions.find(s=>s.session_id===r.session_id)?.date}: {r.draft.title}</strong><p>{r.draft.content}</p>{r.draft.continuation && <p>Học tiếp: {r.draft.continuation}</p>}</li>)}</ul></details>}
         </section>
-        <section className="space-y-4 rounded-xl border border-foreground/15 bg-card p-4 sm:p-5">
-          <h2 className="text-lg font-extrabold">Tóm tắt cho phụ huynh</h2>
-          <p className="text-xs leading-5 text-muted-foreground">Bạn có thể lưu nháp từng ý. Khi gửi, hãy điền đủ ba ý hoặc để trống cả ba.</p>
-          {(Object.keys(SUMMARY_FIELDS) as (keyof ReviewSummary)[]).map(field => <div key={field}>
-            <label className="mb-2 block text-sm font-semibold" htmlFor={field}>{SUMMARY_FIELDS[field]}</label>
-            <Textarea id={field} rows={2} maxLength={240} value={form[field]} onChange={event => update({ [field]: event.target.value })}/>
-          </div>)}
-        </section>
-        <ReviewTagEditor suggestions={suggestions} value={form.tags} onChange={tags => update({ tags })} classType={program ? PROGRAMS[program] : data.class.class_type} disabled={!!busy || published || foreignDraft} />
+        <ReviewTagEditor suggestions={suggestions} value={form.tags} onChange={tags => update({ tags })} classType={program ? PROGRAMS[program] : data.class.class_type} disabled={!!busy || readOnly} />
         <section className="space-y-4 rounded-xl border border-foreground/15 bg-card p-4 sm:p-5">
           <h2 className="text-lg font-extrabold">Nhận xét bằng lời</h2><p className="text-xs text-muted-foreground">Bổ sung những điều cần trao đổi ngoài các thẻ đã chọn. Có thể gửi nhận xét bằng lời khi chưa cần dùng thẻ.</p>
-          {!published && !foreignDraft && <DraftSuggestion key={reviewId} tags={readyTags} general={form.general_assessment}
-            scope={form} studentId={studentId} classId={classId} apply={update} />}
+          {!readOnly && <DraftSuggestion key={reviewId} tags={readyTags} general={form.general_assessment}
+            scope={form} studentId={studentId} classId={classId} apply={patch=>update({general_assessment:patch.general_assessment ?? reviewParagraph(form.general_assessment,patch.summary_done,patch.summary_blocker,patch.summary_next)})} />}
           {([
             ['general_assessment', 'Đánh giá chung', 'Điều con đã thực hiện được và mục tiêu gần…'],
-            ['learning_attitude', 'Thái độ học tập', 'Hành vi học tập đã quan sát trong giai đoạn này…'],
-            ['logical_thinking', 'Tư duy logic / Giải quyết vấn đề', 'Cách phân tích, lựa chọn và giải thích lời giải…'],
           ] as const).map(([key, label, placeholder]) => <div key={key}><label className="mb-2 block text-xs font-semibold" htmlFor={`review-${key}`}>{label}</label><Textarea id={`review-${key}`} value={form[key]} onChange={event => update({ [key]: event.target.value })} maxLength={3000} placeholder={placeholder} className="min-h-24" /></div>)}
         </section>
       </fieldset>
@@ -322,11 +323,12 @@ export function TutorReviewWorkspace({ classId, studentId, initialMonth, fromPro
         </section>
         <p className="text-xs leading-relaxed text-muted-foreground" aria-live="polite">{form.tags.length ? `${readyTags.length}/${form.tags.length} thẻ đủ thông tin để xem trước. ${incomplete ? 'Các thẻ còn thiếu thông tin sẽ cần hoàn thiện trước khi gửi.' : ''}` : 'Có thể chọn thẻ hoặc viết nhận xét bằng lời.'}</p>
         <div className="grid gap-2 sm:grid-cols-2">
-          <Button variant="outline" className="min-h-11" disabled={!!busy || published || foreignDraft} onClick={() => save('draft')}>{busy === 'draft' ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" /> : <Save className="size-4" />}Lưu bản nháp</Button>
-          <Button className="min-h-11" disabled={!!busy || published || foreignDraft} onClick={() => save('published')}>{busy === 'published' ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" /> : <Send className="size-4" />}{published ? 'Đã gửi nhận xét' : 'Gửi nhận xét'}</Button>
+          {editButton}
+          {!published && <Button variant="outline" className="min-h-11" disabled={!!busy || readOnly} onClick={() => save('draft')}>{busy === 'draft' ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" /> : <Save className="size-4" />}Lưu bản nháp</Button>}
+          {(!published || !readOnly) && <Button className="min-h-11" disabled={!!busy || readOnly} onClick={() => save('published')}>{busy === 'published' ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" /> : <Send className="size-4" />}{published ? 'Cập nhật nhận xét đã gửi' : 'Gửi nhận xét'}</Button>}
         </div>
         <p className="text-[11px] leading-relaxed text-muted-foreground">Bản nháp chỉ dành cho gia sư và quản trị. Nhận xét đã gửi sẽ xuất hiện trên cổng phụ huynh.</p>
-        {dirty && <p className="text-xs font-medium text-primary">Có thay đổi; bản nháp sẽ tự lưu sau khi bạn ngừng nhập.</p>}
+        {dirty && <p className="text-xs font-medium text-primary">{published ? 'Các thay đổi chưa được gửi.' : 'Bản nháp sẽ tự lưu sau khi bạn ngừng nhập.'}</p>}
       </aside>
     </div>}
     <details><summary className="cursor-pointer py-2 text-sm font-medium">Lịch sử nhận xét ({data.reviews.length})</summary>

@@ -1,3 +1,4 @@
+import { classProgramLabel } from '@/lib/class-programs';
 import type { ParentLearningData } from '@/lib/parent-learning';
 
 const directions = {
@@ -37,7 +38,15 @@ const directions = {
   },
 } as const;
 
-export function ParentDevelopment({ plans }: { plans: ParentLearningData['plans'] }) {
+export function ParentDevelopment({ plans, entries }: { plans: ParentLearningData['plans']; entries?: ParentLearningData['directions'] }) {
+  if (entries) return <section id="development" className="parent-card" aria-labelledby="development-heading">
+    <h2 id="development-heading" className="parent-section-title parent-section-title--mint">Định hướng của lớp</h2>
+    {entries.map(item => <div className="parent-development-program [overflow-wrap:anywhere]" key={item.code}>
+      <h3>{classProgramLabel(item.code)}</h3>
+      <p className="parent-development-classes">{item.classes.join(' · ')}</p>
+      <p className="whitespace-pre-wrap leading-7">{item.description}</p>
+    </div>)}
+  </section>;
   // Only published class plans reach this view; never infer a goal from a class name or a student's grade.
   const groups = (['basic', 'advanced'] as const).map(program => ({
     program,

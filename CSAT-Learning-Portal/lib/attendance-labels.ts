@@ -4,7 +4,7 @@ export type FeedbackLabel={tone:'good'|'note'|'watch';text:string};
 import type {Period} from './growth';
 type Session=Pick<ParentLearningData['attendance'][number],'status'|'session_status'|'absence_reason'|'date'|'start_time'> & {session_id?:string;class_name?:string};
 
-export function attendanceLabels(sessions:Session[],periods?:Period[],makeups:string[]=[]):FeedbackLabel[]{
+export function attendanceLabels(sessions:Session[],periods?:Period[]):FeedbackLabel[]{
  const [past,current]=periods??[];
  const currentRoom=new Map(current?.lessons?.map(l=>[l.id,l.room]));
  const byRoom=new Map<string,Session[]>();
@@ -20,12 +20,6 @@ export function attendanceLabels(sessions:Session[],periods?:Period[],makeups:st
    const rate=(items:typeof now)=>items.filter(l=>l.status==='attended').length/items.length;
    if(before.length>=4&&now.length>=4&&[...before,...now].every(l=>!!l.status)&&rate(now)-rate(before)>=.2-1e-9)
      labels.unshift({tone:'good',text:'Chuyên cần hơn cùng kỳ tháng trước'});
-   const absent=list.filter(l=>l.session_status==='completed'&&l.status==='absent');
-   if(absent.length>=2&&absent.every(l=>l.session_id&&makeups.includes(l.session_id))){
-     const frequency=labels.findIndex(l=>l.text.startsWith('Vắng '));
-     if(frequency>=0)labels.splice(frequency,1);
-     labels.unshift({tone:'good',text:'Đã học bù đủ các buổi nghỉ'});
-   }
    for(const l of labels)all.push({...l,text:byRoom.size>1?list[0].class_name+' · '+l.text:l.text});
  }
  return all.sort((a,b)=>Number(b.tone==='watch')-Number(a.tone==='watch')).slice(0,3);

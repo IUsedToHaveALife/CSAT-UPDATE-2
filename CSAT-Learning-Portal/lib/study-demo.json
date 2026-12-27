@@ -1,0 +1,315 @@
+{
+  "lessons": [
+    {
+      "module": "A1",
+      "num": 1,
+      "title": "C++ đầu tiên: nhập xuất, biến và số nguyên",
+      "goals": []
+    },
+    {
+      "module": "A1",
+      "num": 2,
+      "title": "Chia dư, chu kỳ và chữ số cố định",
+      "goals": []
+    },
+    {
+      "module": "A1",
+      "num": 3,
+      "title": "Số thực, ép kiểu và độ chính xác",
+      "goals": []
+    },
+    {
+      "module": "A1",
+      "num": 4,
+      "title": "Logic và rẽ nhánh từ đơn đến nhiều trường hợp",
+      "goals": []
+    },
+    {
+      "module": "A1",
+      "num": 5,
+      "title": "Luyện rẽ nhánh: ưu tiên, ngưỡng và mô hình",
+      "goals": []
+    },
+    {
+      "module": "A1",
+      "num": 6,
+      "title": "Tổng hợp 1: công thức, chữ số và điều kiện",
+      "goals": []
+    },
+    {
+      "module": "A1",
+      "num": 7,
+      "title": "Vòng for: đếm, tổng, tích và lọc",
+      "goals": []
+    },
+    {
+      "module": "A1",
+      "num": 8,
+      "title": "Vòng while và mô phỏng trạng thái",
+      "goals": []
+    },
+    {
+      "module": "A1",
+      "num": 9,
+      "title": "Quay lại chữ số: độ dài thay đổi và số đảo",
+      "goals": []
+    },
+    {
+      "module": "A1",
+      "num": 10,
+      "title": "Vòng lặp lồng và liệt kê phương án",
+      "goals": []
+    },
+    {
+      "module": "A1",
+      "num": 11,
+      "title": "Luyện vòng lặp: chỉ số, bộ đếm và mô phỏng",
+      "goals": []
+    },
+    {
+      "module": "A1",
+      "num": 12,
+      "title": "Hàm tham trị, cặp ước và Euclid",
+      "goals": []
+    },
+    {
+      "module": "A1",
+      "num": 13,
+      "title": "Mảng một chiều: lưu, duyệt và vị trí",
+      "goals": []
+    },
+    {
+      "module": "A1",
+      "num": 14,
+      "title": "Luyện mảng: điều kiện, cực trị và truy vấn",
+      "goals": []
+    },
+    {
+      "module": "A1",
+      "num": 15,
+      "title": "Quay lại liệt kê: cặp và bộ ba trong mảng",
+      "goals": []
+    },
+    {
+      "module": "A1",
+      "num": 16,
+      "title": "Biến đổi mảng và bảo toàn thứ tự",
+      "goals": []
+    },
+    {
+      "module": "A1",
+      "num": 17,
+      "title": "Mảng hai chiều: hàng, cột, biên và chéo",
+      "goals": []
+    },
+    {
+      "module": "A1",
+      "num": 18,
+      "title": "Ký tự, xâu và số rất dài",
+      "goals": []
+    },
+    {
+      "module": "A1",
+      "num": 19,
+      "title": "Quay lại thống kê: tần suất và đánh dấu",
+      "goals": []
+    },
+    {
+      "module": "A1",
+      "num": 20,
+      "title": "Quay lại mảng: khối, xoay, nén và trộn",
+      "goals": []
+    },
+    {
+      "module": "A1",
+      "num": 21,
+      "title": "Xâu theo từ, trường dữ liệu và khối số",
+      "goals": []
+    },
+    {
+      "module": "A1",
+      "num": 22,
+      "title": "Luyện xâu: so khớp, chuẩn hóa và định dạng",
+      "goals": []
+    },
+    {
+      "module": "A1",
+      "num": 23,
+      "title": "Quay lại hàm: tham chiếu và nhiều kết quả",
+      "goals": []
+    },
+    {
+      "module": "A1",
+      "num": 24,
+      "title": "Quay lại ma trận: tọa độ, biến đổi và hình con",
+      "goals": []
+    },
+    {
+      "module": "A1",
+      "num": 25,
+      "title": "Tổng hợp cuối khóa: tự chọn cách giải",
+      "goals": []
+    }
+  ],
+  "snapshots": [
+    {
+      "dates": [
+        "2026-11-10",
+        "2026-11-12",
+        "2026-11-14",
+        "2026-11-14",
+        "2026-11-16",
+        "2026-11-18",
+        "2026-11-20",
+        "2026-11-20",
+        "2026-12-10",
+        "2026-12-12",
+        "2026-12-14",
+        "2026-12-14",
+        "2026-12-16",
+        "2026-12-18",
+        "2026-12-20",
+        "2026-12-20"
+      ],
+      "done": 16,
+      "exempt": 0,
+      "review": false,
+      "percent": 64,
+      "pace": "fast"
+    },
+    {
+      "dates": [
+        "2026-11-10",
+        "2026-11-12",
+        "2026-11-14",
+        "2026-11-16",
+        "2026-11-18",
+        "2026-11-20",
+        "2026-12-10",
+        "2026-12-12",
+        "2026-12-14",
+        "2026-12-16",
+        "2026-12-18",
+        "2026-12-20"
+      ],
+      "done": 12,
+      "exempt": 0,
+      "review": false,
+      "percent": 48,
+      "pace": "normal"
+    },
+    {
+      "dates": [
+        "2026-11-12",
+        "2026-11-16",
+        "2026-11-20",
+        "2026-12-10",
+        "2026-12-14",
+        "2026-12-18",
+        "2026-12-20"
+      ],
+      "done": 7,
+      "exempt": 0,
+      "review": false,
+      "percent": 28,
+      "pace": "slow"
+    },
+    {
+      "dates": [
+        "2026-11-10",
+        "2026-11-12",
+        "2026-11-14",
+        "2026-11-16",
+        "2026-11-18",
+        "2026-11-20",
+        "2026-12-10",
+        "2026-12-12",
+        "2026-12-14",
+        "2026-12-16",
+        "2026-12-18",
+        "2026-12-20"
+      ],
+      "done": 12,
+      "exempt": 7,
+      "review": false,
+      "percent": 66.7,
+      "pace": "normal"
+    },
+    {
+      "dates": [
+        "2026-11-10",
+        "2026-11-10",
+        "2026-11-12",
+        "2026-11-12",
+        "2026-11-14",
+        "2026-11-14",
+        "2026-11-16",
+        "2026-11-16",
+        "2026-11-18",
+        "2026-11-18",
+        "2026-11-20",
+        "2026-11-20",
+        "2026-12-10",
+        "2026-12-10",
+        "2026-12-12",
+        "2026-12-12",
+        "2026-12-14",
+        "2026-12-14",
+        "2026-12-16",
+        "2026-12-16",
+        "2026-12-18",
+        "2026-12-18",
+        "2026-12-20",
+        "2026-12-20",
+        "2026-12-20"
+      ],
+      "done": 25,
+      "exempt": 0,
+      "review": false,
+      "percent": 100,
+      "pace": "fast"
+    },
+    {
+      "dates": [
+        "2026-11-10",
+        "2026-11-10",
+        "2026-11-12",
+        "2026-11-12",
+        "2026-11-14",
+        "2026-11-14",
+        "2026-11-16",
+        "2026-11-16",
+        "2026-11-18",
+        "2026-11-18",
+        "2026-11-20",
+        "2026-11-20",
+        "2026-12-10",
+        "2026-12-10",
+        "2026-12-12",
+        "2026-12-12",
+        "2026-12-14",
+        "2026-12-14",
+        "2026-12-16",
+        "2026-12-16",
+        "2026-12-18",
+        "2026-12-18",
+        "2026-12-20",
+        "2026-12-20",
+        "2026-12-20"
+      ],
+      "done": 25,
+      "exempt": 0,
+      "review": true,
+      "percent": 100,
+      "pace": null
+    },
+    {
+      "dates": [],
+      "done": 0,
+      "exempt": 0,
+      "review": false,
+      "percent": 0,
+      "pace": null
+    }
+  ]
+}

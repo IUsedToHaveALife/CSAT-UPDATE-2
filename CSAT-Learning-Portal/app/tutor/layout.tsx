@@ -1,3 +1,4 @@
+import { ViewState } from '@/components/layout/ViewState';
 import { portalHome, portalRole } from '@/lib/auth-routing';
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
@@ -19,9 +20,11 @@ export default async function TutorLayout({ children }: { children: React.ReactN
   const initials = name.substring(0, 2).toUpperCase();
 
   return (
+    <ViewState key={user.id} owner={user.id}>
     <TutorLayoutClient user={{ name, role: 'Gia Sư', initials }}>
       {children}
     </TutorLayoutClient>
+    </ViewState>
   );
 }
 

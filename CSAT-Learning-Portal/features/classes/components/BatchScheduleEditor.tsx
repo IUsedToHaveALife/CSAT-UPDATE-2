@@ -55,7 +55,7 @@ export function BatchScheduleEditor({ classId, sessions, onSaved }: Props) {
               <textarea className="block min-h-16 w-full rounded-md border bg-background p-2" maxLength={2000} value={content} onChange={e => setContent(e.target.value)} />
             </label>
             <p className="font-medium">Xem trước thay đổi</p>
-            <ul className="max-h-52 divide-y overflow-auto rounded-md border">
+            <ul className="divide-y rounded-md border">
               {sessions.map(s => <li key={s.session_id} className="break-words p-2">
                 <strong>{s.date}</strong> · {s.start_time.slice(0,5)}–{s.end_time.slice(0,5)}
                 {start && end && <> → {start}–{end}</>}

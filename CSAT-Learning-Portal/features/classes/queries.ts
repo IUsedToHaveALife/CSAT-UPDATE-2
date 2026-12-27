@@ -1,12 +1,12 @@
 import { createClient } from '@/lib/supabase/server';
-import { CLASS_PROGRAMS, classProgramTags, classCodesMatchingTags } from '@/lib/class-programs';
+
 
 export async function getClasses(params: {
   page?: number;
   limit?: number;
   search?: string;
   status?: string;
-  classType?: string;
+  classType?: string; program?:string;
 }) {
   const supabase = await createClient();
   const page = params.page || 1;
@@ -19,12 +19,9 @@ export async function getClasses(params: {
   }
   
   if (params.classType && params.classType !== 'Tất cả') {
-    const tags = classProgramTags(params.classType);
-    query = tags.length ? query.in('program_code', classCodesMatchingTags(tags))
-      : Object.hasOwn(CLASS_PROGRAMS, params.classType) ? query.eq('program_code', params.classType)
-      : query.eq('class_type', params.classType);
+    query = query.eq('class_type',params.classType);
   }
-  
+  if(params.program)query=query.eq('program_code',params.program);
   if (params.search?.trim()) {
     const search = params.search.trim().replace(/[\\%_]/g, '\\$&');
     query = query.ilike('name', `%${search}%`);
@@ -40,5 +37,13 @@ export async function getClasses(params: {
     return { data: [], count: 0 };
   }
 
-  return { data, count: count || 0 };
+  if (!data?.length) return { data: [], count: count || 0 };
+  const { data: weeks, error: weekError } = await supabase.rpc('admin_class_weeks', {
+    p_rooms: data.map(c => c.class_id),
+  });
+  if (weekError) console.error('Lỗi khi lấy lịch cố định:', weekError);
+  return {
+    data: data.map(c => ({ ...c, fixedWeek: weekError ? undefined : weeks?.[c.class_id] ?? null })),
+    count: count || 0,
+  };
 }

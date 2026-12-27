@@ -143,7 +143,7 @@ export function AnnouncementsWidget({ initialAnnouncements }: AnnouncementsWidge
               </p>
             )}
           </DialogHeader>
-          <div className="max-h-[55vh] overflow-y-auto text-sm text-foreground whitespace-pre-wrap break-words leading-relaxed py-2">
+          <div className="text-sm text-foreground whitespace-pre-wrap break-words leading-relaxed py-2">
             {viewingAnnouncement?.content || ''}
           </div>
           {viewingAnnouncement?.link && (

@@ -141,7 +141,7 @@ export function KPICards({ kpis }: KPICardsProps) {
               Danh Sách Lớp Sắp Hết Hạn (≤ 14 ngày)
             </DialogTitle>
           </DialogHeader>
-          <div className="max-h-[60vh] overflow-y-auto space-y-3 py-2">
+          <div className="space-y-3 py-2">
             {expiringClasses.length === 0 ? (
               <p className="text-sm text-muted-foreground italic text-center py-4">Hiện không có lớp nào sắp hết hạn.</p>
             ) : (

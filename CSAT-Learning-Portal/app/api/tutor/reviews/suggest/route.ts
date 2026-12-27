@@ -7,7 +7,7 @@ import { authorize, databaseError, json } from '@/lib/review-access';
 import { isSameOrigin } from '@/lib/parents';
 import { getVietnamDate } from '@/lib/calendar';
 import { getReviewTag, REVIEW_LEVELS, scopeSchema, validReviewScope } from '@/lib/student-reviews';
-import { attendanceFacts, historyTopics, reviewRange, reviewReferences, shiftDay } from '@/lib/review-knowledge';
+import { attendanceFacts, historyTopics, reviewRange, reviewReferences } from '@/lib/review-knowledge';
 import { geminiDraft } from '@/lib/review-gemini';
 import { reviewOJ } from '@/lib/review-oj';
 
@@ -34,7 +34,7 @@ export async function POST(request:Request) {
   const parsed=schema.safeParse(await request.json().catch(()=>null));
   if(!parsed.success)return json({error:'Kiểm tra lại kỳ và thẻ nhận xét.'},400);
   const input=parsed.data;
-  const {class_id:classId,student_id:studentId,session_id:sessionId}=input;
+  const {class_id:classId,student_id:studentId}=input;
   try{
     const access=await authorize(classId,studentId);
     if(access.response)return access.response;
@@ -47,31 +47,25 @@ export async function POST(request:Request) {
     const notes=clean(input.notes??'');
     if(action && (input.review_period!=='month' || (action!=='suggest' && !notes)))return json({error:'Hãy nhập vài ý để AI hỗ trợ.'},400);
     const sessions=await db.from('sessions').select('session_id,date,start_time,end_time,status')
-      .eq('class_id',classId).gte('date',sessionId?shiftDay(range.end,-180):action==='suggest'?range.previousStart:range.start)
+      .eq('class_id',classId).gte('date',action==='suggest'?range.previousStart:range.start)
       .lte('date',range.end).order('date',{ascending:false}).order('start_time',{ascending:false}).limit(200);
     if(sessions.error)return databaseError(sessions.error);
     const ended=(sessions.data??[]).filter(s=>s.status!=='cancelled' && Date.parse(s.date+'T'+s.end_time+'+07:00')<=Date.now());
-    const index=ended.findIndex(s=>s.session_id===sessionId);
-    if(sessionId && index<0)return json({error:'Chưa thể nhận xét buổi này.'},400);
-    const ids=ended.slice(sessionId?index:0).map(s=>s.session_id);
+    const ids=ended.map(s=>s.session_id);
     const attendance=ids.length?await db.from('attendance_current').select('session_id,status,student_id')
       .in('session_id',ids).eq('student_id',studentId):{data:[],error:null};
     if(attendance.error)return databaseError(attendance.error);
     const marked=new Map((attendance.data??[]).map(a=>[a.session_id,a.status]));
-    if(sessionId && !marked.has(sessionId))return json({error:'Hãy điểm danh học sinh trước khi tạo gợi ý sau buổi học.'},422);
     const previousIds=action==='suggest'?ended.filter(s=>s.date<range.start&&marked.has(s.session_id)).map(s=>s.session_id):[];
     const priorSet=new Set(previousIds);
-    const selected=ids.filter(id=>marked.has(id)&&!priorSet.has(id)).slice(0,sessionId?8:ids.length);
+    const selected=ids.filter(id=>marked.has(id)&&!priorSet.has(id));
     const present=selected.filter(id=>marked.get(id)==='attended').length;
-    const periodIds=sessionId?[sessionId]:selected;
+    const periodIds=selected;
     if(action){
       const attended=selected.filter(id=>marked.get(id)==='attended');
-      const [lessons,sessionReviews,prior,practice,previousPractice,view]=await Promise.all([
+      const [lessons,prior,practice,previousPractice,view]=await Promise.all([
         attended.length?db.from('learning_records').select('published').eq('class_id',classId)
           .eq('kind','session').in('session_id',attended):{data:[]},
-        db.from('student_reviews').select('general_assessment,learning_attitude,logical_thinking,summary_done,summary_blocker,summary_next,session_id')
-          .eq('class_id',classId).eq('student_id',studentId).eq('review_status','published')
-          .eq('review_period','session').eq('month_year',input.month).order('period_start',{ascending:false}).limit(30),
         db.from('student_reviews').select('general_assessment,summary_done,summary_blocker,summary_next')
           .eq('class_id',classId).eq('student_id',studentId).eq('review_status','published')
           .eq('review_period','month').eq('month_year',range.previousStart.slice(0,7)).limit(1),
@@ -89,13 +83,6 @@ export async function POST(request:Request) {
       }
       evidence.topics=(lessons.data??[]).map(r=>r.published?.title).filter(t=>typeof t==='string'&&t.trim()).slice(0,5).map(t=>clean(t).slice(0,100));
       if(evidence.topics.length)facts.push('Nội dung buổi đã tham gia: '+evidence.topics.join(', '));
-      for(const row of (sessionReviews.data??[]).filter(r=>attended.includes(r.session_id)).slice(0,4)){
-        const line=clean([row.general_assessment,row.learning_attitude,row.logical_thinking,row.summary_done,row.summary_blocker,row.summary_next].filter(Boolean).join(' '));
-        if(line){
-          facts.push('Nhận xét buổi học đã gửi: '+line.slice(0,320));
-          if(line.length<=320&&!line.includes('[đã ẩn]'))evidence.observations.push(line);
-        }
-      }
       if(practice){
         const {homework,classwork,practiceDays}=practice;
         if(homework)facts.push('Bài về nhà của lớp trên OJ: đã nộp '+homework.attempted+'/'+homework.total+', làm đúng '+homework.done+'/'+homework.total+'.');
@@ -153,8 +140,8 @@ export async function POST(request:Request) {
       .in('session_id',periodIds).limit(1000):{data:[],error:null};
     const group=marks.error?[]:marks.data??[];
     const enough=group.length<1000 && new Set(group.map(row=>row.student_id)).size>=5;
-    const {facts,guidance}=attendanceFacts({present,absent:selected.length-present,current:sessionId?marked.get(sessionId):undefined,
-      groupPresent:group.filter(row=>row.status==='attended').length,groupTotal:enough?group.length:0},!!sessionId);
+    const {facts,guidance}=attendanceFacts({present,absent:selected.length-present,
+      groupPresent:group.filter(row=>row.status==='attended').length,groupTotal:enough?group.length:0},false);
     const current=labels(input.tags);
     facts.unshift(...current);
     if(input.tags.some(t=>t.level==='guided'||t.level==='consolidate'))guidance.push('Nêu phần cần hỗ trợ và một cách tự kiểm tra.');
@@ -162,7 +149,6 @@ export async function POST(request:Request) {
       .eq('class_id',classId).eq('student_id',studentId).eq('review_status','published')
       .lte('month_year',input.month).order('updated_at',{ascending:false}).limit(40);
     const history=(previous.data??[]).filter(r=>{
-      if(r.review_period==='session')return r.period_start>=range.previousStart && r.period_start<=(sessionId?range.previousEnd:range.end);
       return r.review_period===input.review_period && (r.period_start??r.month_year+'-01')===range.previousStart;
     }).flatMap(r=>[...historyTopics(r),...labels(r.review_tags)]).slice(0,10);
     const lessons=periodIds.length?await db.from('learning_records').select('published').eq('class_id',classId)
@@ -170,7 +156,7 @@ export async function POST(request:Request) {
     const titles=(lessons.data??[]).map(r=>r.published?.title).filter(Boolean);
     let note='';
     if(input.use_oj){
-      const oj=await reviewOJ(studentId,sessionId,range).catch(()=>null);
+      const oj=await reviewOJ(studentId,null,range).catch(()=>null);
       if(oj?.facts.length){facts.push(...oj.facts);guidance.push(...oj.guidance);}
       else note='Chưa đủ dữ liệu CSATOJ để đưa vào gợi ý.';
     }

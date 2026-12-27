@@ -1,3 +1,5 @@
+import './dialogs.css';
+import { ViewState } from '@/components/layout/ViewState';
 import { portalRole, portalHome } from '@/lib/auth-routing';
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
@@ -18,7 +20,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <AdminLayoutClient user={{ name, role: 'Admin', initials }}>
-      {children}
+      <ViewState key={user.id}>{children}</ViewState>
     </AdminLayoutClient>
   );
 }

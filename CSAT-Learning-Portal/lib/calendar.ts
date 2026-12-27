@@ -18,3 +18,8 @@ export function getVietnamMonthRange(now: Date = new Date()): CalendarRange {
   const lastDay = new Date(Date.UTC(Number(year), Number(month), 0)).getUTCDate();
   return { startDate: `${year}-${month}-01`, endDate: `${year}-${month}-${lastDay}` };
 }
+
+export function calcAge(dob: string | null, today = getVietnamDate()): number | null {
+  if (!dob || dob > today) return null;
+  return Number(today.slice(0, 4)) - Number(dob.slice(0, 4)) - Number(today.slice(5) < dob.slice(5));
+}

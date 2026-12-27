@@ -1,7 +1,9 @@
 'use client';
+import {useConfirm} from '@/components/ui/use-dialog';
 
 import Link from 'next/link';
-import {useState} from 'react';
+import {useState,useEffect} from 'react';
+import {classCourse} from '@/lib/class-course';
 import {Button} from '@/components/ui/button';
 import {Card,CardContent,CardHeader,CardTitle} from '@/components/ui/card';
 import {ReviewContent} from '@/components/reviews/ReviewContent';
@@ -151,25 +153,22 @@ function Goal({saved,pending,editor,family,data,studentId,classId}:Props & {save
 }
 
 function PeerSettings({data,editor}:Props){
+ const {confirm,ConfirmDialog}=useConfirm();
  const profile=data.peerProfile!;
- const [grade,setGrade]=useState(String(profile.grade??''));
+ const grade=profile.grade;
  const [started,setStarted]=useState(profile.started??'');
  const [year,month]=started.split('-');
  const monthMax=Number(profile.month.slice(5));
  const invalid=!grade||!year||!month||started>profile.month;
  return <CardContent className="pt-3 text-sm">
+  <ConfirmDialog/>
   <details>
    <summary className="cursor-pointer font-semibold text-primary">
-    {profile.grade?'Khối '+profile.grade+' · Học lập trình từ '+profile.started?.split('-').reverse().join('/'):'Bổ sung khối lớp và thời gian học lập trình'}
+    {profile.grade?'Khối '+profile.grade+(profile.started?' · Học lập trình từ '+profile.started.split('-').reverse().join('/'):' · Bổ sung thời gian học lập trình'):'Chưa xác định khối lớp từ ngày sinh'}
    </summary>
    <p className="mt-3">Tính từ khi con bắt đầu học lập trình, kể cả trước khi vào CSAT. Để trống nếu chưa xác nhận được.</p>
    <div className="mt-2 flex flex-wrap items-end gap-3">
-    <label>Khối lớp ({profile.year}–{profile.year+1})
-     <select className={field} aria-label="Khối lớp" value={grade} onChange={e=>setGrade(e.target.value)}>
-      <option value="">Chọn khối</option>
-      {Array.from({length:12},(_,i)=><option key={i} value={i+1}>Lớp {i+1}</option>)}
-     </select>
-    </label>
+    <p>Khối lớp ({profile.year}–{profile.year+1}) · {grade ? 'Khối '+grade+' theo ngày sinh' : 'Chưa xác định được từ ngày sinh'}</p>
     <label>Tháng bắt đầu
      <select className={field} value={month??''} onChange={e=>setStarted((year||'')+'-'+e.target.value)}>
       <option value="">Chọn tháng</option>
@@ -182,13 +181,43 @@ function PeerSettings({data,editor}:Props){
       {Array.from({length:Number(profile.month.slice(0,4))-1999},(_,i)=>Number(profile.month.slice(0,4))-i).map(y=><option key={y}>{y}</option>)}
      </select>
     </label>
-    <Button disabled={invalid||(Number(grade)===profile.grade&&started===profile.started)}
+    <Button disabled={invalid||started===profile.started}
      onClick={()=>editor.saveProfile({action:'save',grade:Number(grade),started})}>Lưu thông tin</Button>
-    {profile.started&&<button className="min-h-11 underline" onClick={()=>{if(window.confirm('Xóa thông tin đối chiếu của học sinh này ở tất cả các lớp?'))void editor.saveProfile({action:'clear'})}}>Xóa thông tin</button>}
+    {profile.started&&<button className="min-h-11 underline" onClick={async()=>{if(await confirm({title:'Xóa',description:'Xóa thời gian bắt đầu học lập trình ở tất cả các lớp?',confirmText:'Xóa',variant:'destructive'}))void editor.saveProfile({action:'clear'})}}>Xóa thời gian bắt đầu</button>}
    </div>
    <p className="mt-2 text-muted-foreground">Dùng chung cho các lớp của học sinh. Lưu riêng và có hiệu lực ngay. Nhóm đối chiếu cập nhật cuối tuần. Khi nhóm còn ít bạn, hệ thống tham khảo lộ trình và tiến bộ cá nhân.</p>
   </details>
  </CardContent>;
+}
+
+type Baseline={options:string[];selected:string[];revision:number};
+function EntryCheck({classId,studentId}:Pick<Props,'classId'|'studentId'>){
+ const [row,setRow]=useState<Baseline>(),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
+ useEffect(()=>{
+  let active=true;
+  classCourse<Baseline>(classId,'baseline',{student:studentId}).then(r=>{if(active)setRow(r)})
+   .catch(e=>{if(active)setMessage(e.message)});
+  return ()=>{active=false};
+ },[classId,studentId]);
+ if(!row?.options.length)return message?<p role="alert">{message}</p>:null;
+ async function save(){
+  if(!row||busy)return;
+  setBusy(true);
+  try{
+   setRow(await classCourse<Baseline>(classId,'save_baseline',{student:studentId,revision:row.revision,topics:row.selected}));
+   setMessage('Đã lưu kết quả đầu vào.');
+  }catch(e){setMessage((e as Error).message)}finally{setBusy(false)}
+ }
+ return <details className="rounded-xl border bg-card p-4">
+  <summary className="cursor-pointer font-semibold">Kiến thức nền · Đã nắm {row.selected.length}/{row.options.length}</summary>
+  <p className="my-2 text-sm">Chỉ chọn nội dung đã kiểm tra đầu vào. Phụ huynh xem được kết quả ngay sau khi lưu.</p>
+  <fieldset disabled={busy} className="grid gap-2 sm:grid-cols-2">{row.options.map(ref=>
+   <label key={ref}><input type="checkbox" checked={row.selected.includes(ref)} onChange={e=>{
+    setMessage('');setRow({...row,selected:e.target.checked?[...row.selected,ref]:row.selected.filter(x=>x!==ref)});
+   }}/> {ref} · {topicName(ref)}</label>)}</fieldset>
+  <Button type="button" disabled={busy} className="mt-3" onClick={save}>Lưu kết quả đầu vào</Button>
+  <p role="status">{message}</p>
+ </details>;
 }
 
 export function PersonalLearning(props:Props){
@@ -204,8 +233,9 @@ export function PersonalLearning(props:Props){
   }});
  }
  return <>
+  <EntryCheck key={classId+studentId} classId={classId} studentId={studentId}/>
   <Card><CardHeader><CardTitle>Đánh giá nhanh</CardTitle></CardHeader>
-   <CardContent className="flex flex-wrap gap-2">{family?.items?.length?family.items.map(i=><span key={i.code} className="rounded-lg bg-accent px-3 py-2">{i.title}</span>):family?'Chưa có đánh giá tự động.':'Đang đối chiếu với phụ huynh…'}</CardContent>
+   <CardContent className="flex flex-wrap gap-2">{family?.items?.length?family.items.map(i=><div key={i.code} className="flex-1 basis-60 rounded-xl border p-3"><strong>{i.title}</strong><p className="mt-1 text-sm text-muted-foreground">{i.detail}</p></div>):family?'Chưa có đánh giá tự động.':'Đang đối chiếu với phụ huynh…'}</CardContent>
    {data.peerProfile&&<PeerSettings key={data.peerProfile.version} {...props}/>}
   </Card>
   <Card><CardHeader className="flex flex-wrap items-center justify-between"><CardTitle>Kiến thức</CardTitle><Link className={textButton} href={base+'/knowledge'}>Kiến thức của lớp</Link></CardHeader>

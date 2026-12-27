@@ -5,7 +5,7 @@ export const dynamic='force-dynamic';
 export async function GET(req:Request){
  const secret=process.env.CSAT_COMPANION_WORKER;
  if(process.env.NODE_ENV!=='development'||!secret||!process.env.CSAT_COMPANION_DIR||
-    req.headers.get('x-family-job')!==secret||req.headers.get('host')!=='127.0.0.1:3116')return new Response(null,{status:404});
+    req.headers.get('x-family-job')!==secret||req.headers.get('host')!=='127.0.0.1:3126')return new Response(null,{status:404});
  const session=await parentSession();
  const query=new URL(req.url).searchParams,student=query.get('student'),date=query.get('date'),phase=query.get('phase');
  if(!student||session?.access.state!=='active'||(session.access.student_id!==student&&!session.access.children?.some(c=>c.student_id===student)))return new Response(null,{status:403});

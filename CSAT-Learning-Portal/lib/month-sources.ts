@@ -53,8 +53,5 @@ export function learningSignals(progress:Progress,report:LearningAssessment|unde
       if(reason.length<=320&&!reason.includes('[đã ẩn]')&&!e.observations.includes(reason))e.observations.push(reason);
     }
   }
-  if(current?.items.length){
-    e.quickCodes=current.items.map(x=>x.code);
-    facts.push('Đánh giá nhanh hiện tại, chỉ dùng để chọn cách luyện: '+current.items.slice(0,3).map(i=>i.title).join(' · '));
-  }
+
 }

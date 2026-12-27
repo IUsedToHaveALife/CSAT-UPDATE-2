@@ -8,7 +8,7 @@ const cache=new Map<string,{at:number;index:number}>();
 const pending=new Map<string,Promise<number>>();
 async function localRank(texts:string[]){
  const dir=process.env.CSAT_COMPANION_DIR;
- if(!dir||process.env.NODE_ENV!=='development'||process.env.APP_ORIGIN!=='http://127.0.0.1:3116')return -1;
+ if(!dir||process.env.NODE_ENV!=='development'||process.env.APP_ORIGIN!=='http://127.0.0.1:3126')return -1;
  const root=resolve(dir,'../..');
  if(!existsSync(join(root,'exam-coach','model_quantized.onnx')))return -1;
  const data=JSON.stringify(texts),key='offline:'+data;

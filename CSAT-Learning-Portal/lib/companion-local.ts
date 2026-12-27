@@ -26,7 +26,7 @@ import {day,eligible,pickCards,quickLabels,taskState,vnDay,type Card,type Settin
 type Mapping=NonNullable<z.infer<typeof ojContext>['mapping']>;
 type Insight=LearningAssessment['items'][number];
 type Batch={key:string;start:number;due:number;late:boolean;contests:number[];exempt:number[];optional:number[]};
-type Config=Settings&{makeups?:Record<string,{date:string;start:string;state:'assigned'|'done'}>;approvedWarnings?:string[];student:string;room:string;batches:Batch[];version:number};
+type Config=Settings&{approvedWarnings?:string[];student:string;room:string;batches:Batch[];version:number};
 export type ExamCard=Forecast & {nearTopic?:string;skills?:{solid:number;total:number;unknown:number};validation?:ReturnType<typeof calibrate>;trend:Point[];advice:Awaited<ReturnType<typeof coach>>};
 type RecordDay=Close & {date:string;at:string;topics:Record<string,TopicState>;cards:Card[];quick:Insight[];signature:string;phase:string;version:number;weekly?:string};
 const digest=(input:unknown)=>createHash('sha256').update(JSON.stringify(input)).digest('hex');
@@ -102,7 +102,13 @@ export async function liveHomework(student:string,actor:string,now:number){
  if(!practice||digest(await context(student,actor,date))!==digest(ctx)||
    digest(await read<Config>(join(root,'settings.json')))!==digest(config))return null;
  const alerts=practiceAlerts(date,practice.work,[...practice.submissions.values()].flat(),config.rest||config.exam);
- return {...homeworkSummary(practice.work,now),alerts};
+ const summary=homeworkSummary(practice.work,now);
+ const reminders=summary.reminders.map(r=>{
+   const batch=config.batches.find(b=>b.key===r.batch&&b.start===r.start);
+   const lesson=practice.lessons.find(l=>l.contest_groups.some(g=>g.category==='homework'&&batch?.contests.includes(g.contest_id)));
+   return {...r,month:(lesson?.date??vnDay(r.start)).slice(0,7)};
+ });
+ return {...summary,reminders,alerts,room:config.room};
 }
 
 export async function familyUpdate(input:Input){
@@ -150,12 +156,7 @@ export async function familyUpdate(input:Input){
  const saved=past.find(d=>d.date===date);
  
  const history=earlier.flatMap(d=>d.cards.map(c=>({day:d.date,key:c.key,evidence:c.detail})));
- const absences=(input.periods??[]).flatMap(p=>p.lessons??[]).filter(l=>l.room===config.room&&l.status==='absent'&&l.date<=date);
- const makeups=absences.flatMap(l=>{
-   const mark=config.makeups?.[l.id];
-   return mark?.date===l.date&&mark.start===l.start?[{id:l.id,date:l.date,done:mark.state==='done'}]:[];
- });
- const choices=eligible({rows:expanded,history:earlier.map(d=>d.topics),makeups,topics,prior:earlier[0]?.topics,older:earlier[1]?.topics,now,work,
+ const choices=eligible({rows:expanded,history:earlier.map(d=>d.topics),topics,prior:earlier[0]?.topics,older:earlier[1]?.topics,now,work,
    codes:next?.choices.map(x=>x.code)??[],settings:config});
  const exams:ExamCard[]=[];
  const reviews:unknown[]=[];
@@ -231,9 +232,9 @@ export async function familyUpdate(input:Input){
  }).sort((a,b)=>b.solved/b.total-a.solved/a.total);
  const knowledge={solid:assessed.filter(t=>['solid','master'].includes(t.level)).length,total:assessed.length,
    best:byTopic[0],review:byTopic.findLast(t=>t!==byTopic[0]&&t.solved*2<=t.total)};
- const growth={completedMakeups:makeups.filter(m=>m.done).map(m=>m.id),...signals,knowledge,months:monthlyActivity(date,attempts,practice.work,practiceFrom,now),
+ const growth={room:config.room,...signals,knowledge,months:monthlyActivity(date,attempts,practice.work,practiceFrom,now),
    alerts:parentAlerts(signals.alerts,warnings,config.approvedWarnings)};
- const signature=digest(['labels-v3',makeups,choices.map(c=>c.key),topics,expanded,work,config.version,shadow.items,choices,forecasts]);
+ const signature=digest(['labels-v4',choices.map(c=>c.key),topics,expanded,work,config.version,shadow.items,choices,forecasts]);
  const previous=saved??earlier[0];
  const reusable=previous?.signature===signature;
  const cached=reusable?previous.cards.map(c=>c.id):[];
@@ -251,7 +252,7 @@ export async function familyUpdate(input:Input){
  const commit=async()=>{
     await mkdir(dir,{recursive:true});
     if(phase&&(!saved||!reusable||saved.phase!==phase))await put(join(dir,date+'.json'),current);
-    if(date===vnDay(Date.now()))await put(join(root,'review.json'),{version:config.version,date,absences:absences.map(({id,date,start})=>({id,date,start})),warnings,exams:reviews,available:choices.map(c=>({id:c.id,title:c.title,topic:c.topic})),topics:Object.keys(topics),work:work.map(w=>({key:w.key,tasks:w.tasks.map(t=>({id:t.id,state:t.state}))}))});
+    if(date===vnDay(Date.now()))await put(join(root,'review.json'),{version:config.version,date,warnings,exams:reviews,available:choices.map(c=>({id:c.id,title:c.title,topic:c.topic})),topics:Object.keys(topics),work:work.map(w=>({key:w.key,tasks:w.tasks.map(t=>({id:t.id,state:t.state}))}))});
  };
  return {commit,adjustedTopics,exams,examRefs,quick:result.quick,view:{growth,cards:result.cards.map(({title,detail,intent,action})=>({title,detail,intent,action})),weekly,
    at:!fresh&&previous?previous.at:at,closed:!!phase||!fresh,

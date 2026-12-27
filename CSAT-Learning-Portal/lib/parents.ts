@@ -13,6 +13,18 @@ export function normalizeParentPhone(value: string): string | null {
 export const parentPhoneSchema = z.string().max(30).transform(normalizeParentPhone)
   .refine((phone): phone is string => phone !== null, 'Số điện thoại di động Việt Nam không hợp lệ.');
 
+const familyContact = z.object({
+  mode: z.literal('link'), phone: parentPhoneSchema,
+  name: z.string().trim().max(150).optional(),
+  link: z.url({protocol:/^https?$/}).max(2000).optional(),
+}).strict();
+const deferredFamily = z.object({mode:z.enum(['later','none'])}).strict();
+export const adminFamilySchema = z.union([deferredFamily,familyContact.extend({
+  reason:z.string().trim().min(1).max(300),
+  parentId:z.uuid().optional(),revision:z.number().int().positive().optional(),
+}).refine(v=>!!v.parentId===!!v.revision)]);
+export type StudentFamily = z.infer<typeof adminFamilySchema>;
+
 export interface ParentStudent { student_id: string; name: string; }
 export interface ParentPortalData {
   parent: { name: string; phone: string };

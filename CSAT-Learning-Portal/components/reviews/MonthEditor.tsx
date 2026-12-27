@@ -18,11 +18,12 @@ interface Props {
   busy:'draft'|'published'|null;
   dirty:boolean;
   saved:boolean;
+  published?:boolean;
   retry:()=>void;
   failed:boolean;
 }
 
-export function MonthEditor({classId,studentId,month,value,change,send,advanceLabel,busy,dirty,saved,retry,failed}:Props) {
+export function MonthEditor({classId,studentId,month,value,change,send,advanceLabel,busy,dirty,saved,published,retry,failed}:Props) {
   const request=useRef<AbortController|null>(null);
   const [pending,setPending]=useState(false);
   const [undo,setUndo]=useState<string|null>(null);
@@ -77,7 +78,7 @@ export function MonthEditor({classId,studentId,month,value,change,send,advanceLa
   return <section className="space-y-4 rounded-2xl border border-foreground/15 bg-card p-4 sm:p-6">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <label htmlFor="monthly-review" className="text-lg font-bold">Nhận xét gửi phụ huynh</label>
-      <span role="status" className="text-xs text-muted-foreground">{busy==='draft'?'Đang lưu…':dirty?'Chưa lưu':saved?'Đã lưu nháp':'Bản nháp'}</span>
+      <span role="status" className="text-xs text-muted-foreground">{busy==='draft'?'Đang lưu…':dirty?'Chưa lưu':published?'Đã gửi':saved?'Đã lưu nháp':'Bản nháp'}</span>
     </div>
     <Textarea id="monthly-review" className="min-h-40 resize-y p-4 text-base leading-7 md:text-base"
       maxLength={3000} value={value} disabled={busy==='published'}
@@ -99,7 +100,7 @@ export function MonthEditor({classId,studentId,month,value,change,send,advanceLa
         {hints.length>0 && <ul className="list-disc pl-5">{hints.map(line=><li key={line}>{line}</li>)}</ul>}
       </details>
     </div>}
-    {empty && dirty && saved && <p className="text-sm text-muted-foreground">Bản nháp trống chưa được lưu. Khi mở lại, bạn sẽ thấy nội dung đã lưu trước đó.</p>}
+    {empty && dirty && saved && !published && <p className="text-sm text-muted-foreground">Bản nháp trống chưa được lưu. Khi mở lại, bạn sẽ thấy nội dung đã lưu trước đó.</p>}
     {pending && <p className="flex items-center gap-2 text-sm" role="status"><Loader2 className="size-4 animate-spin"/> AI đang soạn trên máy. Gõ tiếp để hủy.</p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {!pending && (facts.length>0 || (undo!==null && !error)) && <div className="space-y-2 text-sm text-muted-foreground">

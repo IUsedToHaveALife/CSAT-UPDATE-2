@@ -49,7 +49,7 @@ export function parentTopicHref(slug: string, context: ParentTopicContext): stri
   return '/parents/topics/' + (aliases.topics[slug as keyof typeof aliases.topics] ?? slug) + '?' + new URLSearchParams({ student: context.student, class: context.classId, month: context.month, page: String(context.page) });
 }
 export function parentTopicReturnHref(context: ParentTopicContext): string {
-  return '/parents?' + new URLSearchParams({ student: context.student, month: context.month, page: String(context.page) }) + '#roadmap';
+  return '/parents?' + new URLSearchParams({ student: context.student, month: context.month, page: String(context.page), room: context.classId }) + '#roadmap';
 }
 
 export function accessibleParentTopic(portal: ParentLearningData, classId: string, slug: string) {

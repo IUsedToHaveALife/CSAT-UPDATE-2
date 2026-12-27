@@ -58,6 +58,15 @@ export async function GET(request:Request){
    if(!progress?.entries||progress.entries.some(e=>e.class_id!==class_id))return json({},403);
    const {parentAssessment}=await import('@/lib/parent-assessment');
    const report=await parentAssessment(student_id,auth.user.id,progress,undefined,class_id);
+   const {historyForParent}=await import('@/lib/contest-history-server');
+   const today=new Date(Date.now()+25200000).toISOString().slice(0,10);
+   const study=await historyForParent(student_id,auth.user.id,today,class_id).catch(()=>undefined);
+   let reports=study?.study;
+   if(!reports?.length){
+    const rooms=await auth.supabase.rpc('tutor_study',{p_student:student_id,p_class:class_id});
+    const {studyReport}=await import('@/lib/study-report');
+    reports=(rooms.data?.rooms??[]).map((r:import('@/lib/study-report').StudyRoom)=>studyReport(r,[],Date.now()));
+   }
    const current=await view();
    if(current.error||JSON.stringify(current.data)!==JSON.stringify(progress))return json({error:'Hồ sơ đã thay đổi. Hãy tải lại.'},409);
    const reviews=await auth.supabase.from('student_reviews')
@@ -73,7 +82,7 @@ export async function GET(request:Request){
       learning_attitude:r.learning_attitude,logical_thinking:r.logical_thinking,
       summary_done:r.summary_done,summary_blocker:r.summary_blocker,summary_next:r.summary_next
     })),
-    topics:active?.topics,items:active?.items,
+    topics:active?.topics,study:reports,items:reports?.[0]?.quick.map(x=>({code:x.code,title:x.title,detail:x.proof}))??[],
     goals:report?.exams?.map(f=>({ref:f.goal.ref,note:f.goal.note,due:f.goal.due,other:f.goal.format==='specialized'?f.goal.other:null,score:f.score,max:f.max,target:f.target}))
    });
  }

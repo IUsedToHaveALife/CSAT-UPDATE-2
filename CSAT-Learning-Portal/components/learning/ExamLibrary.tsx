@@ -1,9 +1,11 @@
 'use client';
+import {useConfirm} from '@/components/ui/use-dialog';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { Exam, ExamEntry } from '@/lib/learning-progress';
 export type SharedExam={id:string;shared:boolean;body:Omit<Exam,'note'|'other'|'due'>};
 export function ExamLibrary({query,exam,choose}:{query:string;exam?:ExamEntry;choose:(e?:SharedExam)=>void}){
+ const {confirm,ConfirmDialog}=useConfirm();
  const [library,setLibrary]=useState<{admin:boolean;items:SharedExam[]}>();
  const [message,setMessage]=useState('');
  const [waiting,setWaiting]=useState(false);
@@ -20,6 +22,7 @@ export function ExamLibrary({query,exam,choose}:{query:string;exam?:ExamEntry;ch
   finally{setWaiting(false);}
  }
  return <details className="rounded-lg border p-4 space-y-2" onToggle={e=>{if(e.currentTarget.open&&!library)void act('list');}}>
+  <ConfirmDialog/>
   <summary className="cursor-pointer font-semibold">Kho phiên bản đã duyệt</summary>
   <p>Chỉ chia sẻ đề công khai và thang điểm. Kiểm tra tên phần và nguồn để tránh đưa thông tin riêng vào kho.</p>
   {library&&exam?.published&&!exam.body.library_id&&<div className="flex flex-wrap gap-2">
@@ -32,8 +35,8 @@ export function ExamLibrary({query,exam,choose}:{query:string;exam?:ExamEntry;ch
    <p>{item.shared?'Toàn trung tâm':'Trong lớp'} · {item.body.source}</p>
    <div className="flex flex-wrap gap-2">
     {!exam&&<Button type="button" disabled={waiting} onClick={()=>choose(item)}>Dùng phiên bản</Button>}
-    {(!item.shared||library.admin)&&<Button type="button" variant="outline" disabled={waiting} onClick={()=>{
-     if(window.confirm('Ngừng dùng đề và ẩn các báo cáo liên kết với phiên bản này khỏi trang phụ huynh?'))void act('retire',item.id);
+    {(!item.shared||library.admin)&&<Button type="button" variant="outline" disabled={waiting} onClick={async()=>{
+     if(await confirm({title:'Ngừng dùng',description:'Ngừng dùng đề và ẩn các báo cáo liên kết với phiên bản này khỏi trang phụ huynh?',confirmText:'Ngừng dùng',variant:'destructive'}))void act('retire',item.id);
     }}>Ngừng dùng</Button>}
    </div>
   </div>)}

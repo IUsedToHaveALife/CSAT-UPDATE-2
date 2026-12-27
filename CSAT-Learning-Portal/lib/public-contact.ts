@@ -8,3 +8,8 @@ export const publicContactChannels = [
 
 export const publicContactEmail = 'contact@csatoj.vn';
 export const publicContactEmails = [publicContactEmail, 'csattutor@gmail.com', 'phantranthiennhan1310@gmail.com'] as const;
+
+// Cấu hình trung tâm cũ dùng số Zalo trước khi đổi đầu mối liên hệ.
+export function centerContactUrl(url: string) {
+  return url === 'https://zalo.me/0916246867' ? publicZaloUrl : url;
+}

@@ -1,3 +1,4 @@
+import { TeachingAdmin } from '@/features/classes/components/TeachingAdmin';
 import { Suspense } from 'react';
 import { getClasses } from '@/features/classes/queries';
 import { ClassesClient } from '@/features/classes/components/ClassesClient';
@@ -5,11 +6,14 @@ import { ClassesClient } from '@/features/classes/components/ClassesClient';
 export const dynamic = 'force-dynamic';
 
 interface PageProps {
-  searchParams: Promise<{ page?: string; search?: string; status?: string; classType?: string }>;
+  searchParams: Promise<{ page?: string; search?: string; status?: string; classType?: string; program?:string }>;
 }
 
 export default async function ClassesPage({ searchParams }: PageProps) {
   const params = await searchParams;
+  if (process.env.NEXT_PUBLIC_CSAT_LOCAL_LESSONS === '1') {
+    return <Suspense><TeachingAdmin page="classes" /></Suspense>;
+  }
   const requestedPage = Number(params.page || '1');
   const currentPage = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
   const searchTerm = params.search || '';
@@ -22,7 +26,7 @@ export default async function ClassesPage({ searchParams }: PageProps) {
     limit: 20,
     search: searchTerm,
     status: statusFilter,
-    classType: classTypeFilter,
+    classType: classTypeFilter, program:params.program,
   });
 
   const totalPages = Math.ceil(count / 20) || 1;

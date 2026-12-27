@@ -1,4 +1,5 @@
 'use client';
+import {useConfirm} from '@/components/ui/use-dialog';
 
 import {useEffect, useRef, useState} from 'react';
 import {ArrowDown, ArrowUp, BookOpen, ChevronRight, Plus, Search, Trash2, X} from 'lucide-react';
@@ -7,13 +8,14 @@ const groups={classwork:'Trên lớp',homework:'Bài tập về nhà',other:'Cu�
 type Group=keyof typeof groups;
 type SourceProblem={code:string;name:string;required?:string;role?:string;minutes?:number};
 type Source={code:string;course:string;lesson:number;title:string;method:string;required:number;minutes:number;problems:SourceProblem[]};
-type Bank={templates:Source[];bank:[string,string][];version:string;versionCatalog:string;prefix:string;
+import {suggested,hintName,type TemplateHint} from '@/lib/course-progress';
+type Bank={track?:TemplateHint[];templates:Source[];bank:[string,string][];version:string;versionCatalog:string;prefix:string;
  students:{id:number;username:string}[];missing:string[];format_name:[string,string][];scoreboard_visibility:[string,string][];
  lesson?:{day:string;time:string;finish:string}};
-type Props={classId:string;session:string|null;category:Group;room:string;close:()=>void;done:(group:Group,name:string)=>void};
+type Props={onBusy?:(value:boolean)=>void;classId:string;session:string|null;category:Group;room:string;close:()=>void;done:(group:Group,name:string)=>void};
 const field='mt-1 block w-full min-w-0 rounded-lg border border-input bg-background px-3 py-2 text-base font-normal text-foreground';
-const secondary='inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border bg-background px-3 text-sm font-medium hover:bg-muted disabled:opacity-45';
-const main='inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-teal-800 px-5 font-semibold text-white hover:bg-teal-900 disabled:opacity-45';
+import {contestButton as secondary,contestMain as main} from './ContestControls';
+
 const icon='inline-flex size-9 items-center justify-center rounded-md hover:bg-muted disabled:opacity-30';
 const normalize=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
 function vn(ms:number){return new Date(ms+7*3600000).toISOString().slice(0,16)}
@@ -32,17 +34,30 @@ export function ContestBuilder(props:Props){
  const [bank,setBank]=useState<Bank>();
  const [error,fail]=useState('');
  const [course,setCourse]=useState('A1');
+ const [delivery,filterDelivery]=useState(''),[state,filterState]=useState('');
  const [query,search]=useState('');
  const [source,select]=useState<Source>();
  useEffect(()=>{
    const controller=new AbortController();
-   call<Bank>({op:'builder',classId,session,category},controller.signal).then(setBank)
+   call<Bank>({op:'builder',classId,session,category},controller.signal).then(b=>{
+     if(controller.signal.aborted)return;
+     setBank(b);
+     const next=suggested(b.track??[]);
+     setCourse(next?.module??'A1');
+   })
     .catch(e=>{if(!controller.signal.aborted)fail(message(e))});
    return ()=>controller.abort();
  },[classId,session,category]);
  if(!bank)return <div className="space-y-3"><p role="status">{error||'Đang tải kho bài từ OJ…'}</p><button className={secondary} onClick={props.close}>Quay lại</button></div>;
  if(source||category==='other')return <Editor {...props} bank={bank} source={source} back={()=>select(undefined)}/>;
- const rows=bank.templates.filter(t=>t.course===course&&normalize([t.title,t.code,t.lesson,t.method,...t.problems.map(x=>x.name)].join(' ')).includes(normalize(query.trim())));
+ const next=suggested(bank.track??[]);
+ const recommended=bank.templates.find(x=>x.code===next?.key||x.code===next?.hw);
+ const byCode=new Map(bank.track?.flatMap(x=>[ [x.key,x] as const,[x.hw,x] as const ]));
+ const rows=bank.templates.filter(t=>{
+   const item=byCode.get(t.code);
+   if(t.course!==course||(delivery&&item?.assigned!==(delivery==='yes'))||(state&&item?.state!==state))return false;
+   return normalize([t.title,t.code,t.course+'-'+t.lesson,t.method,...t.problems.map(x=>x.name)].join(' ')).includes(normalize(query.trim()));
+ });
  return <div className="space-y-4">
    <div className="flex items-start justify-between gap-3">
      <div><h3 className="text-lg font-semibold">Chọn mẫu {groups[category].toLowerCase()}</h3>
@@ -52,12 +67,23 @@ export function ContestBuilder(props:Props){
    <div className="flex flex-wrap items-center gap-2">
      {[...new Set(bank.templates.map(t=>t.course))].map(c=><button key={c} className={course===c?main:secondary} aria-pressed={course===c}
        onClick={()=>{setCourse(c);search('')}}>{c} · {bank.templates.filter(t=>t.course===c).length}</button>)}
-     <label className="flex min-h-11 min-w-0 flex-1 basis-56 items-center gap-2 rounded-lg border bg-background px-3"><Search size={16}/>
+     <label className="flex min-h-9 min-w-0 flex-1 basis-56 items-center gap-2 rounded-lg border bg-background px-3"><Search size={16}/>
        <input className="min-w-0 flex-1" aria-label="Tìm mẫu" placeholder="Tên bài, số buổi hoặc chủ đề" value={query} onChange={e=>search(e.target.value)}/></label>
    </div>
+   {!!bank.track?.length&&<div className="flex flex-wrap gap-2">
+     <select className={secondary} aria-label="Giao buổi mẫu" value={delivery} onChange={e=>filterDelivery(e.target.value)}>
+       <option value="">Giao bài · Tất cả</option><option value="no">Chưa giao</option><option value="yes">Đã giao</option>
+     </select>
+     <select className={secondary} aria-label="Tiến độ buổi mẫu" value={state} onChange={e=>filterState(e.target.value)}>
+       <option value="">Giảng dạy · Tất cả</option><option value="new">Chưa học</option><option value="started">Đang học</option><option value="done">Đã xong</option>
+     </select>
+   </div>}
+   {next&&recommended&&rows.includes(recommended)&&<button type="button" className="w-full rounded-xl bg-primary/10 p-3 text-left font-medium text-primary" onClick={()=>select(recommended)}>
+     Gợi ý · {hintName(next)}{next.here?' · Đã gắn với buổi này':''}
+   </button>}
    <div key={course+query} className="max-h-[48vh] divide-y overflow-y-auto rounded-xl border">
-     {rows.map(t=><button key={t.code} data-template={t.code} className="flex w-full items-center gap-3 p-4 text-left hover:bg-muted" onClick={()=>select(t)}>
-       <span className="shrink-0 rounded-lg bg-teal-50 px-2 py-2 text-sm font-semibold text-teal-900">Buổi {String(t.lesson).padStart(2,'0')}</span>
+     {rows.map(t=><button key={t.code} data-template={t.code} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted" onClick={()=>select(t)}>
+       <span className="shrink-0 rounded-lg bg-blue-50 px-2 py-2 text-sm font-semibold text-blue-900">Buổi {String(t.lesson).padStart(2,'0')}</span>
        <span className="min-w-0 flex-1 break-words"><strong>{t.title}</strong>
        <span className="mt-1 block text-sm text-muted-foreground">{t.method} · {t.problems.length} bài · {t.required} bắt buộc · {t.minutes} phút bắt buộc</span></span>
        <ChevronRight size={17} className="shrink-0"/>
@@ -67,7 +93,8 @@ export function ContestBuilder(props:Props){
  </div>;
 }
 
-function Editor({bank,category,classId,room,session,source,back,close,done}:Props&{bank:Bank;source?:Source;back:()=>void}){
+function Editor({bank,category,classId,room,session,source,back,close,done,onBusy}:Props&{bank:Bank;source?:Source;back:()=>void}){
+ const {confirm,ConfirmDialog}=useConfirm();
  const [request]=useState(()=>crypto.randomUUID());
  const [group,setGroup]=useState(category);
  const [name,setName]=useState(source?.title||'');
@@ -105,24 +132,26 @@ function Editor({bank,category,classId,room,session,source,back,close,done}:Prop
  function move(index:number,delta:number){
    const next=rows.slice();const [row]=next.splice(index,1);next.splice(index+delta,0,row);setRows(next);
  }
- function leave(fn:()=>void){
-   if(!busy&&window.confirm('Bỏ bản nháp này? Mẫu gốc vẫn được giữ nguyên.'))fn();
+ async function leave(fn:()=>void){
+   if(!busy&&await confirm({title:'Bỏ bản nháp',description:'Bỏ bản nháp này? Mẫu gốc vẫn được giữ nguyên.',confirmText:'Bỏ bản nháp',variant:'destructive'}))fn();
  }
  async function save(){
    if(saving.current||warning)return;
-   saving.current=true;setBusy(true);fail('');
+   saving.current=true;setBusy(true);onBusy?.(true);fail('');
    try{
      const draft={...flags,request,template:source?.code||'',version:bank.version,key:bank.prefix+suffix,name:name.trim(),
        start_time:start+':00+07:00',end_time:end+':00+07:00',description,access_code:pass,
        format_name:format,scoreboard_visibility:board,participants:privateList?ids:[],
        problems:rows.map(r=>({code:r.code,points:Number(r.points),limit:r.limit?Number(r.limit):null}))};
      await call({op:'create',classId,session,category,assignAs:group,draft,version:bank.versionCatalog,confirmMissing:missing});
+     window.dispatchEvent(new Event('course-assignment'));
      done(group,name);
-   }catch(e){fail(message(e))}finally{saving.current=false;setBusy(false)}
+   }catch(e){fail(message(e))}finally{saving.current=false;setBusy(false);onBusy?.(false)}
  }
  return <form className="min-w-0" onSubmit={e=>{e.preventDefault();void save()}} onKeyDown={e=>{if(e.key==='Enter'&&e.target instanceof HTMLInputElement)e.preventDefault()}}>
+  <ConfirmDialog/>
   <fieldset disabled={busy} className="min-w-0 space-y-5">
-   <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-teal-50 p-4 text-teal-950">
+   <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-blue-50 p-4 text-blue-950">
     <div><h3 className="font-bold">{source?source.course+' · Buổi '+source.lesson+' · '+source.method:'Tạo cuộc thi tùy chỉnh'}</h3>
     <p className="mt-1 break-all text-sm">{source?source.code+' · '+source.required+' bài bắt buộc trong mẫu':'Tự chọn bài từ kho OJ, giao riêng cho lớp.'}</p></div>
     {source&&<button type="button" className={secondary+' text-foreground'} onClick={()=>leave(back)}>Đổi mẫu</button>}

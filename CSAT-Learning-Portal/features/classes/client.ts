@@ -20,11 +20,3 @@ type ClassChanges = {
 export function changeClass<A extends keyof ClassChanges>(action: A, classId: string, data: ClassChanges[A], scope: 'admin' | 'tutor' = 'admin') {
   return postBusiness<{ message?: string }>('/api/'+scope+'/classes', { action, class_id: classId, ...data });
 }
-
-type SessionChange =
-  | { action: 'add_sessions'; sessions: SessionSpec[] }
-  | { action: 'cancel_sessions'; session_ids: string[]; reason: string };
-
-export function changeTutorSessions(classId: string, change: SessionChange) {
-  return postBusiness('/api/tutor/classes', { class_id: classId, ...change });
-}

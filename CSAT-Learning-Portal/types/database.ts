@@ -15,11 +15,11 @@ export interface Student {
   old_age: number | null;
   province: string | null;
   student_contact: string | null;
+  parent_opt_out?: boolean;
   parent_number: string | null;
   parent_link: string | null;
   parent_name: string | null;
-  status: 'Đang học' | 'Đã nghỉ' | 'Tạm dừng';
-  is_deleted?: boolean;
+  status: import('@/features/students/status').StudentStatus;
   notes: string | null;
   created_at: string;
 }
@@ -41,6 +41,7 @@ export interface Class {
   tutor_id: string | null;
   status: 'active' | 'inactive' | 'archived';
   class_type: string;
+  teaching_format?: 'individual' | 'group' | null;
   program_code?: import('@/lib/class-programs').ClassProgramCode | null;
   program_revision?: number;
   start_date: string | null;
@@ -148,11 +149,3 @@ export interface TutorReview {
   tutors?: Pick<Tutor, 'tutor_id' | 'name'> | Pick<Tutor, 'tutor_id' | 'name'>[];
   classes?: Pick<Class, 'class_id' | 'name'> | Pick<Class, 'class_id' | 'name'>[];
 }
-
-// ─── API / Form Types ───────────────────────────────────────────────────────────
-
-/** Payload dùng khi tạo mới học sinh */
-export type CreateStudentInput = Omit<Student, 'student_id' | 'created_at'>;
-
-/** Payload dùng khi cập nhật thông tin học sinh */
-export type UpdateStudentInput = Partial<Omit<Student, 'student_id' | 'created_at'>>;

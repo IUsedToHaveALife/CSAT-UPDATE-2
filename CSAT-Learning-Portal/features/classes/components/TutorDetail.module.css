@@ -1,0 +1,166 @@
+.title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+.detail > header h1 ~ span {
+  border-radius: 2rem;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.metrics,
+.tasks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-radius: 1rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.metrics a {
+  padding: 0.6rem 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.1rem 0.5rem;
+  align-content: center;
+  align-items: center;
+}
+.metrics a + a,
+.tasks a + a {
+  border-left: 1px solid var(--border);
+}
+.metrics a span,
+.tasks a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+.metrics a svg {
+  color: var(--primary);
+  flex: none;
+}
+.metrics strong {
+  grid-area: 1 / 2 / 3 / 3;
+  font-size: 1.2rem;
+  line-height: 1.25;
+}
+.metrics small {
+  grid-column: 1;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+.tasks {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-radius: 0.75rem;
+}
+.tasks a {
+  padding: 0.8rem 1rem;
+  justify-content: space-between;
+}
+.tasks strong {
+  font-size: 1.2rem;
+  color: var(--foreground);
+}
+.detail :is(.metrics, .tasks) a:is(:hover, [aria-current], :focus-visible) {
+  background: var(--secondary);
+  text-decoration: none;
+}
+.detail :is(.metrics, .tasks) a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -3px;
+}
+.detail .pay :is(td, th):not(:first-child) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.detail td {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .metrics a {
+    padding: 0.55rem 0.65rem;
+  }
+  .metrics a:nth-child(3) {
+    border-left: 0;
+  }
+  .metrics a:nth-child(n + 3),
+  .tasks a + a {
+    border-top: 1px solid var(--border);
+  }
+  .tasks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tasks a + a {
+    border-left: 0;
+  }
+  .tasks a {
+    padding: 0.5rem 0.8rem;
+  }
+  .detail table,
+  .detail tbody {
+    display: block;
+  }
+  .detail thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .detail tbody tr {
+    display: grid;
+    gap: 0.4rem;
+    padding-block: 0.65rem;
+  }
+  .detail tbody tr + tr {
+    border-top: 1px solid var(--border);
+  }
+  .detail tbody tr td {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    text-align: right;
+    gap: 0.6rem;
+    padding: 0;
+    border: 0;
+  }
+  .detail td::before {
+    content: attr(data-label);
+    text-align: left;
+    color: var(--muted-foreground);
+    font-size: 0.8rem;
+  }
+}
+@media (max-width: 500px) {
+  .metrics a span,
+  .detail > nav > button {
+    font-size: 0.8rem;
+  }
+  .metrics a span {
+    gap: 0.25rem;
+    line-height: 1.25;
+  }
+  .metrics strong {
+    grid-row: 1;
+    font-size: 1.05rem;
+  }
+  .metrics small {
+    grid-column: 1 / -1;
+    font-size: 0.7rem;
+  }
+  .detail > nav > button {
+    min-height: 2.5rem;
+    flex: 1 1 28%;
+    padding-inline: 0.25rem;
+  }
+  .detail > nav + nav > button {
+    flex-basis: 45%;
+  }
+}

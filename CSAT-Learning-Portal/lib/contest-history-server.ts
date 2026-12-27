@@ -1,3 +1,4 @@
+import {studyReport,type StudyRoom} from './study-report';
 import {homeworkLedger} from './homework-ledger';
 import {familyDirectory} from './family-storage';
 import 'server-only';
@@ -14,7 +15,7 @@ import {facts,evaluate,parentCard,categories,type Contest,type Exercise} from '.
 import {join,resolve} from 'node:path';
 import {readFile,writeFile,rename} from 'node:fs/promises';
 import {execFile} from 'node:child_process';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,createHmac} from 'node:crypto';
 
 const lessonList=z.array(z.object({id:z.uuid(),room:z.uuid(),date:z.iso.date(),attended:z.boolean(),groups:ojGroups,revision:z.number()}));
 type Rule={approved?:number;wording?:string;hidden:number[];note?:string;threshold?:number};
@@ -59,10 +60,26 @@ function expected(raw:unknown,c:Contest){
  if(!report.sufficient||report.theta===null)return;
  return tasks.reduce((s,t)=>s+t.max*logistic(report.theta!-t.b!),0)*100/tasks.reduce((s,t)=>s+t.max,0);
 }
-export async function historyForParent(student:string,actor:string,today:string){
+export async function historyForParent(student:string,actor:string,today:string,staffClass?:string){
  const db=createAdminClient(),parent=await createClient();
  const now=Date.now();
+ let targets:Record<string,number>={};
+ const file=process.env.CSAT_MINIMUM_FILE;
+ if(file&&process.env.NODE_ENV==='development'){
+   const raw=await readFile(file,'utf8').catch(e=>{if(e.code!=='ENOENT')throw e});
+   if(raw){
+     const {items,signature}=JSON.parse(raw);
+     if(signature!==createHmac('sha256',ojConfig().manage).update(JSON.stringify(items)).digest('hex'))throw new OJError('invalid_response');
+     targets=items;
+   }
+ }
+ async function staffScope(){
+   const result=await parent.rpc('tutor_study',{p_student:student,p_class:staffClass});
+   if(result.error||!result.data?.rooms?.length||result.data.rooms[0].room!==staffClass)throw new OJError('link_unavailable',403);
+   return result.data as {rooms:StudyRoom[];links:unknown};
+ }
  async function linked(){
+  if(staffClass)return lessonList.parse((await staffScope()).links);
   const r=await parent.rpc('parent_contest_lessons',{p_student:student});
   if(r.error)throw new OJError('link_unavailable',403);
   return lessonList.parse(r.data);
@@ -84,10 +101,10 @@ export async function historyForParent(student:string,actor:string,today:string)
    if(r.error)throw new OJError('link_unavailable',403);
    return independent.parse(r.data);
  }
- const extras=await extraScope();
+ const extras=staffClass?{other:[],mapping:null,access:null}:await extraScope();
  const links=[...await linked(),...extras.other.map(x=>({id:x.id,room:x.room,date:x.date,attended:true,
    groups:[{category:'other' as const,contest_id:x.contest_id}],revision:x.revision}))];
- if(!links.length)return {connected:true,items:[],partial:false};
+ if(!links.length)return {connected:true,items:[],partial:false,study:staffClass?(await staffScope()).rooms.map(x=>studyReport(x,[],now)):undefined};
  const dir=await familyDirectory(student);
  async function settings(){
    if(!dir)return;
@@ -162,10 +179,17 @@ export async function historyForParent(student:string,actor:string,today:string)
            optional:batch?.optional.includes(p.problem_id)??false};
        });
        const due=batch?.due??Date.parse(item.contest.end_time),start=batch?.start??Date.parse(item.contest.start_time);
+       const target=targets[[l.room,extra?'other':l.id,category,id].join(':')];
+       if(target)for(const t of tasks)t.optional=false;
        if(!Number.isFinite(start)||!Number.isFinite(due)||start>=due||start>now||!tasks.some(t=>!t.optional))continue;
        const compare=group&&due<=now&&!batch&&item.metrics?.class_participants===group.size;
+       // Small classes may receive an authorized score rank without a group benchmark.
+       // Keep this rank server-side, never add it to an individual contest card.
+       const studyRank=category==='classwork'&&ctx.roster_complete&&ctx.roster.length>=2&&ctx.roster.length<5&&
+         item.participation?.state==='finished'&&item.metrics?.rank_scope==='score'&&item.metrics.class_participants===ctx.roster.length?
+         item.metrics.class_rank??undefined:undefined;
        const max=tasks.reduce((s,t)=>s+t.max,0);
-       all.push({key,cohort:ctx.roster_complete?ctx.roster.map(r=>r.profile_id).sort((a,b)=>a-b).join(','):undefined,sessionId:extra?null:l.id,id,room:l.room,category,date:extra?new Date(start+7*3600000).toISOString().slice(0,10):l.date,name:item.contest.name,start,due,tasks,away:!l.attended,
+       all.push({key,minimum:target,studyRank,cohort:ctx.roster_complete?ctx.roster.map(r=>r.profile_id).sort((a,b)=>a-b).join(','):undefined,sessionId:extra?null:l.id,id,room:l.room,category,date:extra?new Date(start+7*3600000).toISOString().slice(0,10):l.date,name:item.contest.name,start,due,tasks,away:!l.attended,
          pending:item.problems.some(p=>p.status==='pending'),hidden:rule?.hidden??[],approved:rule?.approved,wording:rule?.wording,note:rule?.note,threshold:rule?.threshold,
          rank:compare?item.metrics?.class_rank??undefined:undefined,classSize:compare?group.size:undefined,
          average:compare?100*group.average/max:undefined,avgSolved:compare?group.solved:undefined});
@@ -174,18 +198,27 @@ export async function historyForParent(student:string,actor:string,today:string)
  }
  const first=ctxs.values().next().value!;
  const root='accounts/'+first.mapping.profile_id+'/',revision=first.mapping.grant_revision;
+ const priorMonth=new Date(Date.parse(today.slice(0,7)+'-01')-86400000).toISOString().slice(0,7)+'-01';
  const from=new Date(Date.parse(today)-55*86400000).toISOString().slice(0,10);
+ const practiceFrom=[priorMonth,from].sort()[0];
  const homework=all.filter(c=>c.room===local?.config.room&&c.category==='homework'&&local.config.batches.some(b=>b.contests.includes(c.id)));
  // Match the family homework ledger: include standalone retries of assigned tasks only in the assignment window.
- if(homework.length&&local){
-   const body={contest_ids:[...new Set(homework.map(c=>c.id))],from_date:from,until_date:today};
-   const {data}=await grantRequest(root+'practice/',practiceData,{revision,body});
-   if(data.status!=='available'||data.account.profile_id!==first.mapping.profile_id||data.from_date!==from||data.until_date!==today)throw new OJError('invalid_response');
+ const body={contest_ids:[...new Set(homework.map(c=>c.id))],from_date:practiceFrom,until_date:today};
+ const response=homework.length||(!staffClass&&all.length)?
+   await grantRequest(root+'practice/',practiceData,{revision,body}).catch(error=>{
+     if(homework.length)throw error;
+     return undefined;
+   }):undefined;
+ const data=response?.data;
+ if(data&&(data.status!=='available'||data.account.profile_id!==first.mapping.profile_id||data.from_date!==practiceFrom||data.until_date!==today))throw new OJError('invalid_response');
+ const activity=data?.submissions.filter(s=>s.contest_id!==null);
+ if(homework.length&&local&&data){
    const ledger=homeworkLedger(local.config.batches,new Map(data.contests.map(c=>[c.contest_id,c.problem_ids])),data.submissions,now);
    for(const c of homework)for(const t of c.tasks){
-     if(c.start<Date.parse(from+'T00:00:00+07:00'))continue;
+     if(c.start<Date.parse(practiceFrom+'T00:00:00+07:00'))continue;
      const batch=local.config.batches.find(b=>b.contests.includes(c.id))!;
      const attempts=(ledger.get(batch)?.get(c.id)??[]).filter(x=>x.problem_id===t.id);
+     for(const s of attempts)if(s.contest_id===null)activity?.push({...s,contest_id:c.id});
      if(attempts.some(x=>x.status==='withheld')){c.pending=true;continue}
      const win=attempts.findIndex(x=>x.official&&x.status==='available'&&x.score===x.max_score);
      if(win<0&&attempts.some(x=>x.status!=='available'||!x.official)){c.pending=true;continue}
@@ -199,6 +232,12 @@ export async function historyForParent(student:string,actor:string,today:string)
      t.wrong=win<0?t.tries:win;t.score=t.max*Math.max(0,...attempts.filter(x=>x.official&&x.status==='available').map(x=>x.score!/x.max_score));
      t.solo=null;t.seconds=null;t.returned=false;
    }
+ }
+ if(staffClass){
+   const check=await staffScope();
+   if(!same(links,lessonList.parse(check.links)))throw new OJError('link_unavailable',409);
+   for(const [id,ctx] of ctxs)if(!same(ctx,await scope(id)))throw new OJError('link_unavailable',409);
+   return {connected:true,items:[],partial,study:check.rooms.map(r=>studyReport(r,all,now,partial))};
  }
  const prior=await grantRequest(root+'mastery/?'+new URLSearchParams({from_date:from,until_date:today}),masteryPayload,{revision}).catch(()=>undefined);
  if(prior?.data.profile_id===first.mapping.profile_id&&prior.data.from_date===from&&prior.data.until_date===today){
@@ -233,5 +272,7 @@ export async function historyForParent(student:string,actor:string,today:string)
    await writeFile(temp,JSON.stringify(review),{mode:0o600});
    await rename(temp,join(dir,'history-review.json'));
  }
- return {connected:true,items,partial};
+ const scopeReport=await parent.rpc('parent_study',{p_student:student});
+ const reports:StudyRoom[]=!scopeReport.error&&Array.isArray(scopeReport.data)?scopeReport.data:[];
+ return {connected:true,items,partial,study:reports.map(r=>studyReport(r,all,now,partial,activity))};
 }

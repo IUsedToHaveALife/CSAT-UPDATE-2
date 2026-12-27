@@ -1,5 +1,6 @@
 'use client';
 
+import { TutorTools } from './TutorTools';
 import { CsatBackground } from '@/components/CsatBackground';
 import { CsatNavbar } from '@/components/layout/CsatNavbar';
 
@@ -14,7 +15,7 @@ interface TutorLayoutClientProps {
 
 export function TutorLayoutClient({ children, user }: TutorLayoutClientProps) {
   return (
-    <div className="min-h-screen w-full text-foreground relative">
+    <div className="isolate min-h-screen w-full text-foreground relative">
       {/* CSAT Background: Cream + Dot Grid + Blobs + Watermark + Floaters */}
       <CsatBackground />
 
@@ -33,7 +34,7 @@ export function TutorLayoutClient({ children, user }: TutorLayoutClientProps) {
         }}
       >
         <div className="mx-auto max-w-5xl space-y-6 animate-slide-up">
-          {children}
+          <TutorTools>{children}</TutorTools>
         </div>
       </main>
 

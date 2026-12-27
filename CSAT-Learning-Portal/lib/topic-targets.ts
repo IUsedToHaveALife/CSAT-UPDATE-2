@@ -16,6 +16,7 @@ export type Suggestions={program:string;partial:boolean;topics:Record<string,Rec
 // Rows are class programs, columns are curriculum parts A, B, C, D.
 // A custom class without a graded syllabus starts at direct application.
 const defaults: Record<string,number[]>={
+  A1:[800,800,800,800], A2:[800,800,800,800], A1B:[1000,800,800,800], A2B:[1000,800,800,800],
   A:[800,800,800,800], AB:[1000,800,800,800], B:[1200,1000,800,800],
   AC:[1000,1000,800,800], BC:[1500,1200,1000,800], ABC:[1200,1000,800,800],
   C:[1500,1200,1000,800], E:[1800,1500,1200,1000], PREVOI:[2000,1800,1500,1500],

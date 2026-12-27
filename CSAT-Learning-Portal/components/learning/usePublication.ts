@@ -104,7 +104,7 @@ export function usePublication(classId:string,studentId:string|null){
      const profile=await r.json();
      if(!r.ok)throw Error(profile.error||'Không lưu được thông tin học sinh.');
      setData({...data,peerProfile:profile});
-     setNotice(profile.grade?'Đã lưu thông tin đối chiếu.':'Đã xóa thông tin đối chiếu.');
+     setNotice(profile.started?'Đã lưu thông tin đối chiếu.':'Đã xóa thông tin đối chiếu.');
    }catch(e){showError(e)}finally{setBusy(false)}
  }
  return {data,changes,notice,error,busy,preview,epoch,saveProfile,edit,editTopics,discard,run,closePreview:()=>setPreview(undefined)};
