@@ -14,6 +14,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+defaults:
+  run:
+    working-directory: CSAT-Learning-Portal
+
 jobs:
   ci:
     name: Quality (Node 24)
@@ -36,11 +40,11 @@ jobs:
       - name: Node
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6, verified 2026-10-01
         with:
-          node-version-file: .nvmrc
+          node-version-file: CSAT-Learning-Portal/.nvmrc
           cache: npm
           cache-dependency-path: |
-            package-lock.json
-            database/tests/package-lock.json
+            CSAT-Learning-Portal/package-lock.json
+            CSAT-Learning-Portal/database/tests/package-lock.json
       - name: Repository safety and documentation
         run: node scripts/check-repository.cjs
       - name: Install
@@ -53,6 +57,8 @@ jobs:
           git diff --exit-code -- lib/self-study-diagrams.json public/self-study/notebook
       - name: Repository guard tests
         run: npm run test:repo
+      - name: Local OJ scheduler and offline review tests
+        run: node --test ../CSATOJ/deploy/csat_v2/qa/*.test.cjs
       - name: Database and API regressions
         run: npm run test:db
       - name: TypeScript
@@ -81,10 +87,10 @@ jobs:
         with:
           name: login-verification-diagnostics-${{ github.run_id }}
           path: |
-            scratch/login-captcha-qa/*.png
-            scratch/student-cookie-ui/cookie-*.png
-            scratch/student-cookie-ui/student-*.png
-            scratch/student-cookie-ui/report.json
+            CSAT-Learning-Portal/scratch/login-captcha-qa/*.png
+            CSAT-Learning-Portal/scratch/student-cookie-ui/cookie-*.png
+            CSAT-Learning-Portal/scratch/student-cookie-ui/student-*.png
+            CSAT-Learning-Portal/scratch/student-cookie-ui/report.json
           if-no-files-found: ignore
           retention-days: 7
       - name: Public pages, home carousel, navigation and no-JS smoke
@@ -132,7 +138,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4, verified 2026-11-05
         with:
           name: parent-topic-diagnostics-${{ github.run_id }}
-          path: scratch/parent-topics-qa/report*.json
+          path: CSAT-Learning-Portal/scratch/parent-topics-qa/report*.json
           if-no-files-found: ignore
           retention-days: 7
 
@@ -148,11 +154,11 @@ jobs:
       - name: Node
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6, verified 2026-10-01
         with:
-          node-version-file: .nvmrc
+          node-version-file: CSAT-Learning-Portal/.nvmrc
           cache: npm
           cache-dependency-path: |
-            package-lock.json
-            database/tests/package-lock.json
+            CSAT-Learning-Portal/package-lock.json
+            CSAT-Learning-Portal/database/tests/package-lock.json
       - name: Install
         run: |
           npm ci

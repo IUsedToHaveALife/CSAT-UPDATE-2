@@ -264,7 +264,7 @@ async function main(){
    try{
     await c.addInitScript(t=>{if(['http:','https:'].includes(location.protocol))localStorage.setItem('theme',t);},theme);const p=await c.newPage();await go(p,source);
     await p.evaluate(()=>window.__csatNavigationProbe='client');
-    await p.locator('.footer-nav a[href="/roadmap"]').click();await p.waitForURL('**/roadmap');await p.waitForLoadState('networkidle');
+    await p.locator('footer a[href="/roadmap"]').click();await p.waitForURL('**/roadmap');await p.waitForLoadState('networkidle');
     check(await p.evaluate(()=>window.__csatNavigationProbe)==='client','Roadmap reached through client navigation '+source);
     // Replay the shared trigger rules last: route chunks may arrive in either order.
     await p.evaluate(()=>{
@@ -564,7 +564,9 @@ async function main(){
   await page.setViewportSize({width:1440,height:900});await go(page,'/');check(await page.locator('.team-profile').count()===3,'Three supplied tutor cards');check(await page.evaluate(()=>{const a=document.querySelector('.home-team'),b=document.querySelector('.home-values'),c=document.querySelector('.home-why');return !!(b.compareDocumentPosition(a)&Node.DOCUMENT_POSITION_FOLLOWING)&&!!(a.compareDocumentPosition(c)&Node.DOCUMENT_POSITION_FOLLOWING); }),'Team after values and before why CSAT');
   const bulb=page.locator('.values-bulb');await bulb.scrollIntoViewIfNeeded();await page.waitForFunction(()=>document.querySelector('.values-bulb').classList.contains('is-revealed'));await page.waitForTimeout(800);check(await bulb.locator('img').evaluate(e=>e.complete&&e.naturalWidth>0&&Number(getComputedStyle(e).opacity)>.95),'Bulb artwork finishes visible');
   const button=page.locator('.value-button').nth(2);await button.focus();await page.keyboard.press('Enter');await button.focus();await page.keyboard.press('Escape');check(await button.getAttribute('aria-expanded')==='false','Escape closes value panel');await page.keyboard.press('Enter');check(await button.getAttribute('aria-expanded')==='true','Keyboard reopens value panel');const panel=page.locator('#'+await button.getAttribute('aria-controls'));check(await panel.isVisible(),'Value panel readable');
-  check(await page.locator('.lesson-step').count()===6,'Six learning steps');check(await page.locator('.home-courses .course-row').count()===3,'Three A/B/C rows');
+  check(await page.locator('.lesson-step').count()===6,'Six learning steps');
+  const courses=await page.locator('.csat-courses .csat-course:not([inert])').evaluateAll(cards=>cards.map(card=>card.dataset.course).sort());
+  check(courses.join(',')==='A,B,C,E,K','Each current course is accessible once');
  });
  await run('home narrow bulb does not cover eyebrow text',async()=>{
   for(const theme of ['light','dark']){await page.emulateMedia({colorScheme:theme});for(const width of [320,375]){await page.setViewportSize({width,height:900});await go(page,'/');await page.getByRole('button',{name:'Chuyển giao diện sáng/tối'}).evaluate((e,t)=>{if(e.getAttribute('aria-pressed')!==String(t==='dark'))e.click();},theme);await page.locator('.home-values').evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-130));await page.waitForTimeout(900);

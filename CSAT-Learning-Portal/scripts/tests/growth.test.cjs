@@ -111,14 +111,13 @@ test('Không ngoại suy khi thiếu điểm, đề quá khác, quá cũ, ngày 
  assert.equal(trajectory({...f,score:6},[]).status,'Đã chạm mốc dự kiến');
 });
 
-test('So chuyên cần theo lớp, tách nghỉ có phép và học bù',()=>{
+test('So chuyên cần theo lớp, giữ cảnh báo vắng khi có cờ cũ',()=>{
  const lessons=present=>Array.from({length:4},(_,i)=>({room:'A',id:String(i),status:i<present?'attended':'absent'}));
  const periods=[{lessons:lessons(1)},{lessons:lessons(2)}];
  const marked=lessons(2).map((r,i)=>({...r,session_id:r.id,session_status:'completed',date:date(i),start_time:'15:00'}));
  const labels=attendanceLabels(marked,periods,['2','3']).map(l=>l.text);
- assert.ok(labels.includes('Đã học bù đủ các buổi nghỉ'));
+ assert.ok(labels.some(l=>l.startsWith('Vắng ')));
  assert.ok(labels.includes('Chuyên cần hơn cùng kỳ tháng trước'));
- assert.equal(attendanceLabels(marked,periods,['2']).some(l=>l.text.includes('học bù đủ')),false);
  periods[0].lessons[0].status=null;
  assert.equal(attendanceLabels(marked,periods).some(l=>l.text.includes('Chuyên cần')),false);
 });

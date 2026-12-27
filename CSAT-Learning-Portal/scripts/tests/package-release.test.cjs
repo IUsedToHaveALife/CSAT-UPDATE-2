@@ -7,23 +7,31 @@ const { execFileSync, spawnSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
 const { gunzipSync } = require('node:zlib');
 
-function fixture(fn) {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'csat-release-'));
+function fixture(fn, nested = false) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'csat-release-'));
+  const directory = nested ? path.join(root, 'CSAT-Learning-Portal') : root;
   const git = (...args) => execFileSync('git', args, { cwd: directory, stdio: 'pipe' });
   try {
+    if (nested) {
+      fs.mkdirSync(directory);
+      execFileSync('git', ['init', '--quiet'], { cwd: root });
+      fs.writeFileSync(path.join(root, 'outside.txt'), 'Sibling outside Portal');
+      git('add', '../outside.txt');
+    }
     fs.mkdirSync(path.join(directory, 'scripts'));
     for (const file of ['package-release.cjs', 'check-repository.cjs']) fs.copyFileSync(path.join(__dirname, '..', file), path.join(directory, 'scripts', file));
     const pkg = { name: 'csat-release-fixture', version: '2.1.0', private: true, license: 'SEE LICENSE IN LICENSE.md', engines: { node: '24.x' } };
     fs.writeFileSync(path.join(directory, 'package.json'), JSON.stringify(pkg));
     fs.writeFileSync(path.join(directory, 'package-lock.json'), JSON.stringify({ version: '2.1.0', packages: { '': { version: '2.1.0' } } }));
     fs.writeFileSync(path.join(directory, 'LICENSE.md'), 'Synthetic internal-use notice.');
-    git('init', '--quiet'); git('add', '.');
+    if (!nested) git('init', '--quiet');
+    git('add', '.');
     git('-c', 'user.name=Release Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '--quiet', '-m', 'Synthetic source');
     const run = ref => spawnSync(process.execPath, [path.join(directory, 'scripts/package-release.cjs'), ref], { cwd: directory, encoding: 'utf8' });
     fn({ directory, git, run });
   } finally {
-    if (!path.resolve(directory).startsWith(path.join(path.resolve(os.tmpdir()), 'csat-release-'))) throw Error('Unexpected fixture directory.');
-    fs.rmSync(directory, { recursive: true, force: true });
+    if (!path.resolve(root).startsWith(path.join(path.resolve(os.tmpdir()), 'csat-release-'))) throw Error('Unexpected fixture directory.');
+    fs.rmSync(root, { recursive: true, force: true });
   }
 }
 test('release archive and inventory use committed bytes only and have reproducible checksums', () => fixture(({ directory, run }) => {
@@ -62,3 +70,15 @@ test('release refuses force-added local agent instructions', () => fixture(({ di
   assert.notEqual(run('HEAD').status, 0);
   assert.equal(fs.existsSync(path.join(directory, 'dist')), false);
 }));
+
+test('monorepo release and staged checks stay inside Portal', () => fixture(({ directory, run, git }) => {
+  const { checkRepository } = require('../check-repository.cjs');
+  const result = run('HEAD');
+  assert.equal(result.status, 0, result.stderr);
+  const out = path.join(directory, 'dist/releases/v2.1.0/csat-portal-v2.1.0');
+  assert.ok(!JSON.parse(fs.readFileSync(out+'-manifest.json')).files.some(x => x.path === 'outside.txt'));
+  assert.ok(!gunzipSync(fs.readFileSync(out+'-source.tar.gz')).includes(Buffer.from('Sibling outside Portal')));
+  fs.writeFileSync(path.join(directory,'example.ts'), 'gh'+'p_'+'a'.repeat(36));
+  git('add','example.ts');
+  assert.equal(checkRepository(directory,true).findings[0].rule,'provider-token');
+}, true));

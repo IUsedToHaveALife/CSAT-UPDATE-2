@@ -49,7 +49,7 @@ function markdownFindings(file, text, exists) {
 function checkRepository(root, staged = false) {
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
   const tracked = git('ls-files', '-z').split('\0').filter(Boolean);
-  const files = staged ? git('diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z').split('\0').filter(Boolean)
+  const files = staged ? git('diff', '--cached', '--relative', '--name-only', '--diff-filter=ACMR', '-z').split('\0').filter(Boolean)
     : [...new Set([...tracked, ...git('ls-files', '--others', '--exclude-standard', '-z').split('\0').filter(Boolean)])];
   const indexPaths = new Set(tracked);
   const exists = target => staged ? indexPaths.has(target) || tracked.some(p => p.startsWith(target + '/')) : fs.existsSync(path.join(root, target));
@@ -61,7 +61,7 @@ function checkRepository(root, staged = false) {
     if (rule) { findings.push({ file, line: 1, rule }); continue; }
     if (!staged && fs.lstatSync(path.join(root, file)).isSymbolicLink()) { findings.push({ file, line: 1, rule: 'symlink-needs-review' }); continue; }
     if (staged && /^120000 /.test(git('ls-files', '--stage', '--', file))) { findings.push({ file, line: 1, rule: 'symlink-needs-review' }); continue; }
-    const buffer = staged ? execFileSync('git', ['show', ':' + file], { cwd: root, maxBuffer: 32 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }) : fs.readFileSync(path.join(root, file));
+    const buffer = staged ? execFileSync('git', ['show', ':./' + file], { cwd: root, maxBuffer: 32 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }) : fs.readFileSync(path.join(root, file));
     if (buffer.includes(0)) {
       // Owner-approved writing derivative, reviewed 05/10/2026 (PUBLIC_WEBSITE).
       // A changed file or another video must be reviewed again; no media-folder bypass.

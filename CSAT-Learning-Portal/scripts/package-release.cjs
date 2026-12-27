@@ -12,13 +12,13 @@ function packageRelease(ref = 'HEAD') {
   if (process.versions.node.split('.')[0] !== '24') throw Error('Use Node.js 24 to package this release.');
   if (!/^(?:HEAD|v\d+\.\d+\.\d+|[a-f0-9]{40})$/.test(ref)) throw Error('Use HEAD, a full commit SHA or a vX.Y.Z tag.');
   const commit = git('rev-parse', '--verify', ref + '^{commit}').toString().trim();
-  const manifest = JSON.parse(git('show', commit + ':package.json').toString());
-  const lock = JSON.parse(git('show', commit + ':package-lock.json').toString());
+  const manifest = JSON.parse(git('show', commit + ':./package.json').toString());
+  const lock = JSON.parse(git('show', commit + ':./package-lock.json').toString());
   if (!/^\d+\.\d+\.\d+$/.test(manifest.version) || lock.version !== manifest.version || lock.packages[''].version !== manifest.version) throw Error('Package and lockfile versions must agree.');
   const version = 'v' + manifest.version;
   if (ref.startsWith('v') && ref !== version) throw Error('Tag and package version differ.');
   if (manifest.private !== true || manifest.license !== 'SEE LICENSE IN LICENSE.md') throw Error('Keep the internal-use license and npm publishing disabled.');
-  const entries = git('ls-tree', '-rz', '--full-tree', commit).toString('utf8').split('\0').filter(Boolean);
+  const entries = git('ls-tree', '-rz', commit).toString('utf8').split('\0').filter(Boolean);
   const files = [], findings = [];
   for (const entry of entries) {
     const [meta, file] = entry.split('\t'), [mode, type, oid] = meta.split(' ');

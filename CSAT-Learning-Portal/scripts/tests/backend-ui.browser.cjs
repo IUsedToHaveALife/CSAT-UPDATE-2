@@ -15,32 +15,17 @@ module.exports = async function backendUi({ context, origin, run, check, output 
     try {
       await p.goto(origin + '/admin/classes?page=2', { waitUntil: 'networkidle' });
       await p.getByText(/Trang 2 \/ 2/).waitFor();
-      const tags = p.getByRole('group', { name: 'Lọc theo tag loại lớp' });
-      const a = tags.getByRole('checkbox', { name: 'A · Nhập môn', exact: true });
-      const b = tags.getByRole('checkbox', { name: 'B · Thi đấu cơ bản', exact: true });
-      const e = tags.getByRole('checkbox', { name: 'E · Chủ lực', exact: true });
-      await a.click();
-      await p.waitForURL(u => u.searchParams.get('classType') === 'A' && !u.searchParams.has('page'));
-      await p.getByText(/Hiển thị 12 trên tổng 12/).waitFor();
-      check(await e.isDisabled(), 'E cannot be selected alongside A');
-      check(await tags.getByRole('checkbox', { name: 'K · Kèm riêng / tùy chỉnh', exact: true }).isDisabled(), 'K remains a separate class tag');
-      await b.click();
-      await p.waitForURL(u => u.searchParams.get('classType') === 'AB');
-      await p.getByText(/Hiển thị 18 trên tổng 18/).waitFor();
-      check(await p.locator('tbody tr').count() === 18, 'A or B includes single and combined classes');
-      for (const row of await p.locator('tbody tr td:nth-child(2)').allTextContents()) check(row.includes('A') || row.includes('B'), 'Every result has at least one selected tag');
-      check(await p.getByText('Lớp fixture A 0', { exact: true }).isVisible() && await p.getByText('Lớp fixture B 1', { exact: true }).isVisible(), 'Selecting A and B includes both single-tag classes');
-      await layout(p, 'admin-class-tags', width);
-      await tags.getByRole('button', { name: 'Bỏ lọc loại lớp', exact: true }).click();
-      await p.waitForURL(u => !u.searchParams.has('classType'));
-      await e.click();
+      const program=p.getByRole('combobox',{name:'Chương trình học'});
+      await program.selectOption('A2B');
+      await p.waitForURL(u => u.searchParams.get('program') === 'A2B' && !u.searchParams.has('page'));
       await p.getByText(/Hiển thị 3 trên tổng 3/).waitFor();
-      check(await a.isDisabled(), 'Selecting E dims and disables A/B/C');
-      for (const row of await p.locator('tbody tr td:nth-child(2)').allTextContents()) check(row === 'E', 'E filter returns E only');
-      await p.goto(origin + '/admin/classes?page=2&classType=ABC', { waitUntil: 'networkidle' });
-      await p.getByText(/Trang 2 \/ 2/).waitFor();
-      await p.getByLabel('Tìm theo tên lớp').fill('fixture ABC 6');
-      await p.waitForURL(u => u.searchParams.get('search') === 'fixture ABC 6' && !u.searchParams.has('page'));
+      const kind=p.getByRole('combobox',{name:'Loại lớp'});
+      await kind.selectOption({label:'Kèm riêng'});
+      await p.waitForURL(u=>u.searchParams.get('classType')==='Kèm riêng'&&u.searchParams.get('program')==='A2B');
+      await p.getByText(/Hiển thị 1 trên tổng 1/).waitFor();
+      await layout(p,'admin-class-filters',width);
+      await p.getByLabel('Tìm theo tên lớp').fill('fixture A2B 6');
+      await p.waitForURL(u => u.searchParams.get('search') === 'fixture A2B 6' && !u.searchParams.has('page'));
       await p.getByText(/Hiển thị 1 trên tổng 1/).waitFor();
       check(await p.locator('tbody tr').count() === 1, 'Name search combines with selected tags and resets pagination');
       await p.getByLabel('Tìm theo tên lớp').fill('Không có lớp này');
@@ -62,7 +47,10 @@ module.exports = async function backendUi({ context, origin, run, check, output 
       await p.route(mockOrigin + '/rest/v1/**', route => {
         const url = new URL(route.request().url());
         if (url.pathname === '/rest/v1/tutors') return json(route, 200, [{ tutor_id: tutorId, name: 'Gia sư dữ liệu giả' }]);
-        if (url.pathname === '/rest/v1/students') return json(route, 200, []);
+        if (url.pathname === '/rest/v1/rpc/class_candidates') return json(route, 200, [
+          {id:'30000000-0000-4000-8000-000000000010',name:'Học sinh thử',dob:'2010-02-03',status:'Đang học',rooms:[]}
+        ]);
+        if (url.pathname === '/rest/v1/rpc/class_conflicts') return json(route, 200, []);
         throw Error('Unexpected new-class fixture request: ' + url.pathname);
       });
       const attempts = [];
@@ -72,74 +60,57 @@ module.exports = async function backendUi({ context, origin, run, check, output 
       });
       await p.goto(origin + '/admin/classes/new', { waitUntil: 'networkidle' });
       await p.getByLabel('Tên lớp học', { exact: false }).fill('Lớp ABC dữ liệu giả');
-      const tags = p.getByRole('group', { name: 'Loại lớp', exact: true });
-      check(await tags.getByRole('checkbox').count() === 5, 'New class offers exactly five selectable tags');
-      check(await tags.getByRole('checkbox', { checked: true }).count() === 0, 'New class starts with no tag selected');
-      check(await tags.getByRole('checkbox', { disabled: false }).count() === 5, 'All five tags are initially available');
-      await p.getByRole('button', { name: 'Tiếp tục Lên Lịch Dạy', exact: true }).click();
-      await p.getByText('Chọn ít nhất một tag loại lớp.', { exact: true }).waitFor();
-      await p.getByRole('button', { name: 'Đóng', exact: true }).click();
-      await tags.getByRole('checkbox', { name: 'K · Kèm riêng / tùy chỉnh', exact: true }).click();
-      const ownContent = p.getByRole('group', { name: 'Nội dung lớp học', exact: true });
-      check(await ownContent.getByRole('checkbox', { checked: true }).count() === 0, 'K content can start empty');
-      check(await ownContent.getByText('Chọn nội dung hoặc bỏ trống để tạo nội dung riêng sau', { exact: true }).isVisible(), 'K shows the concise approved hint');
-      await layout(p, 'admin-create-k-empty', width);
-      await tags.getByRole('checkbox', { name: 'K · Kèm riêng / tùy chỉnh', exact: true }).click();
-      await tags.getByRole('checkbox', { name: 'A · Nhập môn', exact: true }).click();
-      await tags.getByRole('checkbox', { name: 'B · Thi đấu cơ bản', exact: true }).click();
-      check(await tags.getByRole('checkbox', { name: 'E · Chủ lực', exact: true }).isDisabled(), 'E is visibly unavailable while A/B are selected');
-      await tags.getByRole('checkbox', { name: 'C · Nâng cao', exact: true }).focus();
-      await p.keyboard.press('Space');
-      await tags.getByRole('checkbox', { name: 'C · Nâng cao', exact: true, checked: true }).waitFor();
-      await p.waitForFunction(() => {
-        const selected = [...document.querySelectorAll('fieldset button[role="checkbox"][aria-checked="true"]')];
-        return selected.length === 3 && selected.every(b => getComputedStyle(b).backgroundColor === getComputedStyle(selected[0]).backgroundColor);
-      });
-      await layout(p, 'admin-create-tags', width);
+      const program=p.getByRole('combobox',{name:'Chương trình học'});
+      check(await program.locator('option').count()===8,'Seven programs plus placeholder');
+      await p.getByRole('combobox',{name:'Loại lớp'}).selectOption({label:'Kèm riêng'});
+      await program.selectOption('BC');
+      await p.getByLabel('Phí trung tâm / buổi').fill('30000');
+      await p.getByRole('checkbox',{name:'Học sinh thử'}).click();
+      await p.getByLabel('Học phí chung').fill('120000');
+      await p.getByLabel('Học phí Học sinh thử').fill('90000');
+      await p.getByLabel('Học phí chung').fill('150000');
+      await layout(p,'admin-create-fields',width);
       await p.getByRole('button', { name: 'Chọn gia sư', exact: true }).click();
       await p.getByRole('option', { name: 'Gia sư dữ liệu giả', exact: true }).click();
       await p.getByRole('button', { name: 'Tiếp tục Lên Lịch Dạy', exact: true }).click();
       await p.getByLabel('Bắt đầu học từ ngày').fill('2026-11-09');
       await p.getByLabel('Kết thúc ngày').fill('2026-11-30');
-      await p.getByRole('button', { name: '+ Thêm Lịch Cố Định', exact: true }).click();
+      await p.getByRole('button', { name: '+ Thêm khung giờ', exact: true }).click();
       for (let n = 0; n < 2; n++) {
         await p.getByRole('button', { name: 'Hoàn tất & Tạo Lớp', exact: true }).click();
         await p.getByRole('button', { name: 'Đang xử lý...', exact: true }).waitFor();
         check(await p.getByRole('button', { name: 'Đang xử lý...', exact: true }).isDisabled(), 'Pending create disables repeat submit');
         await p.getByText('Lỗi mạng dữ liệu giả. Thử lại cùng thao tác.', { exact: true }).waitFor();
-        await p.getByRole('button', { name: 'Đóng', exact: true }).click();
+        await p.getByRole('dialog').locator('[data-slot=button]').filter({hasText:/^Đóng$/}).click();
       }
       check(attempts.length === 2 && attempts[0].requestId === attempts[1].requestId, 'Same create retry reuses request identity');
-      check(attempts[0].program_code === 'ABC' && attempts[0].program === 'custom' && attempts[0].class_type === 'Lớp A+B+C', 'Combined type matches database creator contract');
+      check(attempts[0].program_code === 'BC' && attempts[0].program === 'custom' && attempts[0].class_type === 'Kèm riêng', 'Combined type matches database creator contract');
+      check(attempts[0].students[0].tuition_fee_per_session === 90000 && attempts[0].fixed_week.length === 1, 'Individual fee and weekly timetable are preserved');
       check(attempts[0].sessions.length === 4 && attempts[0].tutor_id === tutorId, 'Schedule and tutor are preserved');
       await layout(p, 'admin-create-class', width);
     } finally { await c.close(); }
   });
-  for(const width of [375,1440])await run('backend curriculum source selection '+width,async()=>{
+  // The old template editor was retired in migration 69. This route now manages monthly reviews.
+  for(const width of [375,1440])await run('backend monthly reviews by class '+width,async()=>{
     const c=await context('valid',{viewport:{width,height:900}},'admin'),p=await c.newPage();
     try{
-      const standards=require('../../lib/learning-curriculum-20260922.json');
-      const templates=standards.map((t,i)=>({...t,version:2,template_id:`30000000-0000-4000-8000-00000000003${i}`}));
       const classId='30000000-0000-4000-8000-000000000020';
-      const workspace={class:{class_id:classId,name:'Lớp K dữ liệu giả',class_type:'Lớp K',program_code:'K'},templates,defaults:[],records:[],students:[],sessions:[],queue:[]};
-      let saved;
-      await p.route(origin+'/api/admin/learning/reviews**', route => json(route,200,[]));
-      await p.route(origin+'/api/learning**',async route=>{
-        if(route.request().method()==='GET')return json(route,200,workspace);
-        saved=route.request().postDataJSON();
-        return json(route,200,{record_id:classId,class_id:classId,kind:'class',student_id:null,session_id:null,draft:saved.body,published:null,revision:1,published_at:null});
+      await p.route(origin+'/api/admin/learning/reviews**',route=>{
+        const query=new URL(route.request().url()).searchParams;
+        if(query.get('class_id')!==classId || route.request().method()!=='GET') return json(route,403,{error:'Sai lớp'});
+        const month=query.get('month');
+        return json(route,200,[{review_id:classId,student_id:'30000000-0000-4000-8000-000000000010',
+          month_year:month,review_period:'month',student_name:'Học sinh thử',tutor_name:'Gia sư thử',
+          review_status:month==='2026-09'?'draft':'published'}]);
       });
-      await p.goto(origin+'/admin/learning/'+classId,{waitUntil:'networkidle'});
-      const sources=p.getByRole('group',{name:'Nội dung lớp học'});
-      await sources.getByLabel('A · Nhập môn',{exact:true}).check();
-      await sources.getByLabel('C · Nâng cao',{exact:true}).check();
-      check(await p.getByText('D07 · QHĐ: Mở rộng',{exact:true}).count()>0,'K editor previews the complete C source');
-      await p.getByLabel('Nội dung riêng của lớp',{exact:true}).fill('Mục tiêu và bài luyện riêng đã thống nhất.');
-      await p.getByRole('button',{name:'Lưu bản nháp',exact:true}).click();
-      await p.getByText('Đã lưu nháp.',{exact:true}).waitFor();
-      check(JSON.stringify(saved.body.source_parts)==='["A","C"]','Save carries selected A/C sources');
-      check(saved.body.content==='Mục tiêu và bài luyện riêng đã thống nhất.'&&!saved.publish,'Own content remains a draft');
-      await layout(p,'curriculum-source-selection',width);
+      await p.goto(origin+'/admin/learning/'+classId+'?month=2026-09',{waitUntil:'networkidle'});
+      await p.getByRole('button',{name:'Xem nháp',exact:true}).waitFor();
+      check(await p.getByRole('button',{name:'Lưu bản nháp',exact:true}).count()===0,'Retired curriculum editor stays unavailable');
+      await p.locator('input[name=month]').fill('2026-10');
+      await p.getByRole('button',{name:'Xem nhận xét',exact:true}).click();
+      await p.getByRole('button',{name:'Xem nhận xét',exact:true}).nth(1).waitFor();
+      check(await p.getByRole('button',{name:'Xem nháp'}).count()===0,'No stale draft after month change');
+      await layout(p,'monthly-reviews',width);
     }finally{await c.close();}
   });
   for (const width of [375,1440]) await run('backend tutor scoped class management ' + width, async () => {
@@ -148,10 +119,11 @@ module.exports = async function backendUi({ context, origin, run, check, output 
       if(width===375)await c.addInitScript(()=>localStorage.setItem('theme','dark'));
       const classId='30000000-0000-4000-8000-000000000020',tutorId='30000000-0000-4000-8000-000000000040';
       const row={class_id:classId,name:'Lớp gia sư dữ liệu giả',program_code:'AB',program_revision:1,status:'active',tutor_id:tutorId,csat_fee_per_session:30000,start_date:'2026-01-01',end_date:'2026-12-31'};
-      const roster=[],writes=[];let creates=0,paid=0;
+      const roster=[],writes=[];
       const mockOrigin='http://127.0.0.1:'+(process.env.PARENT_TOPICS_QA_RPC_PORT||'54329');
       await p.route(mockOrigin+'/rest/v1/**',route=>{
         const url=new URL(route.request().url());
+        if(url.pathname==='/rest/v1/rpc/course_progress'&&route.request().postDataJSON().p_class===classId)return json(route,200,null);
         if(url.pathname==='/rest/v1/rpc/current_tutor_id')return json(route,200,tutorId);
         if(url.pathname==='/rest/v1/class_current_state')return json(route,200,row);
         if(url.pathname==='/rest/v1/class_students_current')return json(route,200,roster);
@@ -161,51 +133,39 @@ module.exports = async function backendUi({ context, origin, run, check, output 
       await p.route(origin+'/api/tutor/classes',async route=>{
         const body=route.request().postDataJSON();writes.push(body);await pause();
         check(body.class_id===classId,'Tutor operation targets the current class');
-        if(body.action==='create_student'){
-          creates++;if(creates===1)return json(route,503,{error:'Lỗi mạng dữ liệu giả. Thử lại.'});
-          roster.push({tuition_fee_per_session:body.tuition_fee_per_session,students:{student_id:'30000000-0000-4000-8000-000000000060',name:body.student.name,parent_number:body.student.parent_number}});
-        }else if(body.action==='extend'){
+        if(body.action==='extend'){
           check(body.schedule_configs.length===1&&body.end_date==='2027-01-31','Renewal includes dates and schedule in one operation');row.end_date=body.end_date;
-        }else if(body.action==='set_program'){
-          check(body.code==='K'&&body.revision===1,'Tutor classification preserves revision');row.program_code='K';row.program_revision=2;
         }else throw Error('Unexpected tutor action '+body.action);
         return json(route,200,{ok:true});
       });
-      await p.goto(origin+'/tutor/classes/'+classId,{waitUntil:'networkidle'});
-      check(await p.getByText('Chưa có học sinh.',{exact:true}).isVisible(),'Tutor own class starts empty');
-      await p.getByRole('button',{name:'Thêm học sinh mới',exact:true}).click();
-      const dialog=p.getByRole('dialog');
-      await dialog.getByLabel('Tên học sinh',{exact:true}).fill('Học sinh mới dữ liệu giả');
-      await dialog.getByLabel('Tên phụ huynh',{exact:true}).fill('Phụ huynh dữ liệu giả');
-      await dialog.getByLabel('Số điện thoại phụ huynh',{exact:true}).fill('0912345678');
-      await dialog.getByLabel('Học phí / buổi (VND)',{exact:true}).fill('120000');
-      await dialog.getByRole('button',{name:'Tạo và thêm vào lớp',exact:true}).click();
-      await dialog.getByRole('alert').waitFor();
-      check(await dialog.getByLabel('Tên học sinh',{exact:true}).inputValue()==='Học sinh mới dữ liệu giả','Failed creation preserves the form');
-      await dialog.getByRole('button',{name:'Tạo và thêm vào lớp',exact:true}).click();
-      await dialog.waitFor({state:'hidden'});await p.getByRole('heading',{name:'Học sinh mới dữ liệu giả',exact:true}).waitFor();
-      check(writes[0].requestId===writes[1].requestId,'New student retry keeps one request identity');
-      check(!('student_id' in writes[0].student),'Tutor creates a new profile without choosing a global student');
-      await p.getByRole('button',{name:'Gia hạn / thêm lịch cố định',exact:true}).click();
-      await dialog.getByLabel('Từ ngày',{exact:true}).fill('2027-01-01');await dialog.getByLabel('Đến ngày',{exact:true}).fill('2027-01-31');
-      await dialog.getByRole('button',{name:'Tạo Lịch Hàng Loạt',exact:true}).click();await dialog.waitFor({state:'hidden'});
-      await p.getByText('Thời hạn: 2026-01-01 – 2027-01-31',{exact:true}).waitFor();
-      await p.getByRole('button',{name:'Đổi phân loại',exact:true}).click();
-      const editor=p.locator('section').filter({has:p.getByRole('button',{name:'Đổi phân loại',exact:true})});
-      await editor.getByRole('combobox').selectOption('K');await editor.getByLabel('Lý do',{exact:true}).fill('Phân loại lớp kèm riêng');await editor.getByRole('checkbox').check();
-      await editor.getByRole('button',{name:'Xác nhận thay đổi',exact:true}).click();await p.getByRole('heading',{name:'Chương trình: K · Kèm riêng / tùy chỉnh',exact:true}).waitFor();
-      await layout(p,'tutor-managed-class',width);
-      const receipt={payment_id:'30000000-0000-4000-8000-000000000070',student_name:'Học sinh mới dữ liệu giả',class_id:classId,class_name:row.name,period:'Tháng 11',amount:240000,balance:240000};
-      await p.route(origin+'/api/tutor/payments',async route=>{
-        if(route.request().method()==='GET')return json(route,200,{payments:[receipt,{...receipt,payment_id:'30000000-0000-4000-8000-000000000071',class_id:'30000000-0000-4000-8000-000000000021',student_name:'Lớp khác'}]});
-        const body=route.request().postDataJSON();paid++;await pause();check(body.paymentId===receipt.payment_id&&body.expectedBalance===240000,'Receipt uses displayed finalized balance');receipt.balance=0;return json(route,200,{balance:0});
+      await p.route(mockOrigin+'/rest/v1/rpc/class_course',route=>{
+        const {p_input:body}=route.request().postDataJSON();
+        if(body.action==='type'){
+          check(body.revision===1&&body.type==='Kèm riêng','Changing type requires revision');
+          row.class_type=body.type;row.program_revision=2;
+        }
+        return json(route,200,{code:row.program_code,type:row.class_type,revision:row.program_revision,history:[]});
       });
-      await p.getByRole('navigation',{name:'Quản lý lớp',exact:true}).getByRole('link',{name:'Thu học phí',exact:true}).click();await p.getByRole('button',{name:'Đã thu tiền',exact:true}).waitFor();
-      check(await p.getByText('Lớp khác',{exact:true}).count()===0,'Class shortcut filters receipts to this class');
-      await p.getByRole('button',{name:'Đã thu tiền',exact:true}).click();await p.getByRole('button',{name:'Xác nhận đã thu đủ',exact:true}).click();
-      await p.getByText('Đã ghi nhận tiền đã thu.',{exact:true}).waitFor();
-      check(paid===1&&await p.getByRole('button',{name:'Đã thu tiền',exact:true}).isDisabled(),'Paid invoice cannot be collected twice');
-      await layout(p,'tutor-class-receipt',width);
+      await p.goto(origin+'/tutor/classes/'+classId,{waitUntil:'domcontentloaded'});
+      await p.getByText('Chưa có học sinh.',{exact:true}).waitFor();
+      check(await p.getByText('Chưa có học sinh.',{exact:true}).isVisible(),'Tutor own class starts empty');
+      check(await p.getByRole('button',{name:/Thêm học sinh|Tạo học sinh/}).count()===0,'Tutor cannot create or enroll students');
+      const dialog=p.getByRole('dialog');
+      await p.getByRole('button',{name:'Tạo buổi hàng loạt',exact:true}).click();
+      await dialog.getByLabel('Từ ngày',{exact:true}).fill('2027-01-01');await dialog.getByLabel('Đến ngày',{exact:true}).fill('2027-01-31');
+      await dialog.getByRole('button',{name:'Xác nhận tạo buổi',exact:true}).click();await dialog.waitFor({state:'hidden'});
+      await p.getByText('Quản lý lớp và chương trình',{exact:true}).click();
+      await p.getByText('2026-01-01 – 2027-01-31',{exact:true}).waitFor();
+      await p.getByRole('button',{name:'Đổi loại lớp'}).click();
+      const editor=p.locator('form').filter({hasText:'Lý do thay đổi'});
+      await editor.getByRole('combobox').selectOption({label:'Kèm riêng'});
+      await editor.getByLabel('Lý do thay đổi').fill('Phân loại lớp kèm riêng');
+      await editor.getByRole('checkbox').check();
+      await editor.getByRole('button',{name:'Lưu thay đổi'}).click();
+      await p.getByText('Kèm riêng',{exact:true}).first().waitFor();
+      check(row.program_code==='AB','Changing type preserves the legacy program');
+      await layout(p,'tutor-managed-class',width);
+      check(await p.getByRole('link',{name:'Thu học phí'}).count()===0,'Tutor class has no collection shortcut');
     }finally{await c.close();}
   });
   for (const width of widths) await run('backend registration retry and stable request ID ' + width, async () => {
@@ -366,6 +326,7 @@ module.exports = async function backendUi({ context, origin, run, check, output 
       check(!p.url().includes('0912345678'), 'List URL does not carry contact data');
       await layout(p, 'backend-admin-intake-detail', width);
       await p.keyboard.press('Escape'); await p.getByRole('dialog').waitFor({ state: 'hidden' });
+      await p.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Xem đơn của Liên hệ dữ liệu giả');
       check(await p.getByRole('button', { name: 'Xem đơn của Liên hệ dữ liệu giả' }).evaluate(e => e === document.activeElement), 'Closing detail restores keyboard focus');
     } finally { await c.close(); }
   });
@@ -379,34 +340,34 @@ module.exports = async function backendUi({ context, origin, run, check, output 
         const url = new URL(route.request().url());
         if (url.pathname === '/rest/v1/class_current_state') return json(route, 200, row);
         if (['class_students_current', 'students', 'tutors', 'sessions', 'rpc/admin_class_history'].some(suffix => url.pathname === '/rest/v1/' + suffix)) return json(route, 200, []);
+        if(url.pathname==='/rest/v1/rpc/course_progress'&&route.request().postDataJSON().p_class===classId)return json(route,200,null);
         throw Error('Unexpected program fixture request: ' + url.pathname);
       });
       let writes = 0;
-      await p.route(origin + '/api/admin/classes', async route => {
-        const body = route.request().postDataJSON(); writes++;
-        check(body.action === 'set_program' && body.class_id === classId && body.code === 'K' && body.revision === 1 && body.reason === 'Lý do dữ liệu giả', 'Program mutation carries explicit code, revision and reason');
-        await pause(); if (writes === 1) return json(route, 409, { error: 'Phân loại đã thay đổi. Hãy tải lại.' });
-        row.program_code = 'K'; row.program_revision = 2; return json(route, 200, { ok: true });
+      await p.route(mockOrigin+'/rest/v1/rpc/class_course',async route=>{
+        const {p_input:body}=route.request().postDataJSON();
+        if(body.action==='preview')return json(route,200,{topics:['A01'],taught:[],count:25});
+        if(body.action==='configure'){
+          check(body.code==='A1'&&body.revision===1&&body.reason==='Lý do dữ liệu giả','Explicit program revision and reason');
+          await pause();
+          if(++writes===1)return json(route,409,{message:'Phân loại đã thay đổi. Hãy tải lại.'});
+          row.program_code=body.code;row.class_type=body.type;row.program_revision=2;
+        }
+        return json(route,200,{code:row.program_code,type:row.class_type,revision:row.program_revision,history:[]});
       });
-      await p.goto(origin + '/admin/classes/' + classId, { waitUntil: 'networkidle' });
-      await p.getByRole('button', { name: 'Đổi phân loại' }).click();
-      const section = p.locator('section').filter({ has: p.getByRole('button', { name: 'Đổi phân loại' }) });
-      await section.getByRole('combobox').waitFor();
-      check(!(await section.getByRole('combobox').locator('option').allTextContents()).join('|').includes('PreVOI'), 'PreVOI is historical and not offered as a new classification');
-      check(await section.getByRole('combobox').locator('option').count() === 10, 'A/B/C combinations, separate E/K, plus placeholder');
-      await section.getByRole('combobox').selectOption('K');
-      await section.getByLabel('Lý do', { exact: true }).fill('Lý do dữ liệu giả');
-      check(await section.getByRole('button', { name: 'Xác nhận thay đổi' }).isDisabled(), 'Explicit confirmation required');
+      await p.goto(origin+'/admin/classes/'+classId,{waitUntil:'networkidle'});
+      await p.getByRole('button',{name:'Xác nhận chương trình'}).click();
+      const section=p.locator('form').filter({hasText:'Lý do thay đổi'});
+      await section.getByRole('combobox',{name:'Loại lớp'}).selectOption({label:'Chủ lực'});
+      await section.getByRole('combobox',{name:'Chương trình học'}).selectOption('A1');
+      await section.getByLabel('Lý do thay đổi').fill('Lý do dữ liệu giả');
       await section.getByRole('checkbox').check();
-      await section.getByRole('button', { name: 'Xác nhận thay đổi' }).click();
-      await section.getByRole('button', { name: 'Đang lưu…' }).waitFor();
-      check(await section.getByRole('button', { name: 'Đang lưu…' }).isDisabled(), 'Pending program change blocked');
-      await section.getByRole('alert').waitFor();
-      check(await section.getByRole('combobox').inputValue() === 'K', 'Conflict retains selected program');
-      await layout(p, 'backend-admin-program', width);
-      await section.getByRole('button', { name: 'Xác nhận thay đổi' }).click();
-      await p.getByRole('heading', { name: 'Chương trình: K · Kèm riêng / tùy chỉnh' }).waitFor();
-      check(await p.getByRole('button', { name: 'Xác nhận thay đổi' }).count() === 0, 'Successful update exits editor');
+      await section.getByRole('button',{name:'Lưu thay đổi'}).click();
+      await p.getByRole('alert').filter({hasText:'Phân loại đã thay đổi'}).waitFor();
+      check(await section.getByRole('combobox',{name:'Chương trình học'}).inputValue()==='A1','Conflict retains selection');
+      await layout(p,'backend-admin-program',width);
+      await section.getByRole('button',{name:'Lưu thay đổi'}).click();
+      await p.getByRole('heading',{name:'A1 · Nhập môn – Cấp tốc'}).waitFor();
     } finally { await c.close(); }
   });
 };
