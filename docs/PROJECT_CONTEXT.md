@@ -7,6 +7,7 @@ Kho đang phát triển là `CSAT-UPDATE-2`, gồm `CSAT-Learning-Portal` và `C
 - Phạm vi gồm Portal, CSATOJ và các migration 68–93 trong kho gộp. Chỉ đối chiếu với Portal gốc bằng `scripts/check-portal-merge.py`. Không triển khai. Một số luồng quản trị và tác vụ nền còn dùng `scripts/local` và `deploy/csat_v2/qa/parent.cjs`. Khi chuyển sang môi trường khác phải kiểm tra lại API, phân quyền và tác vụ nền tại đó.
 - Đã sửa kiểm tra kiểu trang lịch trên bản cài sạch, đồng bộ các ca trình duyệt với quyền và giao diện hiện hành, tách tác vụ nền của phiên thử phát triển khỏi bản build. CI ở gốc kho kiểm tra Portal và PostgreSQL. Dữ liệu giả, máy ảo OJ và kết quả trình duyệt nằm ngoài Git.
 - Local đạt 350 ca kho, 446 ca dữ liệu và 9 ca OJ. Đã kiểm tra nâng cấp, phục hồi, đối chiếu thu chi, xuất báo cáo, luồng liên vai trò và hộp thoại ở kích thước máy tính và điện thoại. Chưa xác nhận OAuth, email, Storage hoặc tải thực tế trên dịch vụ thật.
+- Bản lấy từ GitHub đạt 49 ca cổng phụ huynh với 4.145 xác nhận. Đã kiểm tra thêm lịch cố định, chuyển bản nháp, quyền sửa định hướng và cảnh báo theo từng buổi. Các ca đổi dữ liệu dùng phiên thử riêng. Với 4 phiên Admin đọc học phí 40 lần, p95 là 86 ms, không có lỗi. Chỉ dùng số đo này làm mốc so sánh trên máy thử.
 - Khi cần quay lui mã, tạo PR hoàn tác commit hợp nhất trong UPDATE 2. Nếu đã thử nâng cấp dữ liệu, khôi phục bản sao trước nâng cấp trên môi trường riêng và đối chiếu số liệu trước khi dùng lại. Không sửa migration đã áp dụng.
 
 ## Báo cáo Admin · Đợt 3 trên local ngày 27/12/2026

@@ -37,7 +37,9 @@ with sync_playwright() as pw:
     page.goto(ORIGIN+'/admin/parents', wait_until='domcontentloaded')
     btn('Từ chối').click()
     search = page.locator('#account-search')
-    search.fill('+84 912 345 678')
+    with page.expect_response(lambda r: '/api/admin/parents?' in r.url and 'q=%2B84+912+345+678' in r.url) as result:
+        search.fill('+84 912 345 678')
+    assert result.value.ok
     row = page.get_by_role('button', name=re.compile('Chi tiết .*0912345678'))
     expect(row).to_have_count(1)
     for width in (1366, 390, 320):
@@ -54,6 +56,9 @@ with sync_playwright() as pw:
         btn('Tạo học sinh mới').click()
         expect(page.get_by_label('Ngày sinh')).to_be_visible()
         check_width(panel)
+        page.keyboard.press('Escape')
+        # The local student editor returns to the parent's existing child search.
+        expect(page.locator('#student-search')).to_be_visible()
         page.keyboard.press('Escape')
         expect(row).to_be_focused()
         assert search.input_value()=='+84 912 345 678'

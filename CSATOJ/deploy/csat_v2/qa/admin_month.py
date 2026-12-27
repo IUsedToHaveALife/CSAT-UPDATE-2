@@ -203,9 +203,15 @@ with sync_playwright() as pw:
     data = [dict(row,actionable=False,student_name="Đỗ An"),
             dict(row,student_name="Đỗ An",student_id=room[:-2]+"11",status="missing",review_id=None),
             dict(row,student_name="Đỗ An",class_id=room[:-2]+"31",class_name="Lớp thứ hai",status="published",review_id=str(uuid4()))]
-    p.route("**/api/learning?month=2026-06",lambda route:route.fulfill(json=data))
-    p.route("**/api/learning?month=2026-06",lambda route:route.fulfill(status=500,json={"error":"Lỗi tải danh sách"}),times=1)
+    # Development mode can issue more than one initial request before retry.
+    listing = "**/api/learning?month=2026-06"
+    p.route(listing,lambda route:route.fulfill(json=data))
+    def unavailable(route):
+        route.fulfill(status=500,json={"error":"Lỗi tải danh sách"})
+    p.route(listing,unavailable)
     visit(base+"?month="+june)
+    expect(btn("Tải lại")).to_be_visible()
+    p.unroute(listing,unavailable)
     btn("Tải lại").click()
     p.get_by_label("Tìm học sinh").fill("do an")
     expect(rows).to_have_count(3)

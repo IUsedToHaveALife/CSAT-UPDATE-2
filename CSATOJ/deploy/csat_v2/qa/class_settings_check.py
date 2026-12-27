@@ -58,38 +58,23 @@ parenturl='/parents?student='+uid(10)+'&month=2026-12'
 tutorurl='/tutor/classes/'+uid(30)
 
 # Preview only. The retired AB code cannot be re-selected once a class is converted.
-def direction():
- return next(r for r in post(a,'directions').json()['items'] if r['code']=='AB')
-def describe(text):
- r=post(a,'direction',code='AB',description=text,revision=direction()['revision'])
- assert r.ok,r.text
+# program_directions.py covers edits, publication and deletion for a current code.
+assert all(r['code']!='AB' for r in post(a,'directions').json()['items'])
+assert post(a,'direction',code='AB',description='Không dùng mã cũ',revision=0).status_code==422
 tpage=tab(t,tutorurl)
 expect(tpage.get_by_text('AB · Cơ bản',exact=False).first).to_be_visible(timeout=30000)
+tpage.get_by_text('Quản lý lớp và chương trình',exact=True).click()
 tpage.get_by_role('button',name='Xác nhận chương trình').click()
 box=tpage.locator('form').filter(has_text='Lý do thay đổi')
 box.get_by_role('combobox',name='Chương trình học').select_option('BC')
 expect(box).to_contain_text('131 buổi mẫu')
 box.get_by_role('button',name='Hủy').click()
-initial_description=direction()['description']
-try:
- describe('Mục tiêu thử nghiệm cho chương trình AB')
- pp=tab(par,parenturl)
- expect(pp.locator('#development')).to_contain_text('Mục tiêu thử nghiệm')
- describe('Định hướng cập nhật của chương trình AB')
- pp.close();pp=tab(par,parenturl)
- expect(pp.locator('#development')).to_contain_text('Định hướng cập nhật')
- describe('')
- pp.close();pp=tab(par,parenturl)
- expect(pp.locator('#development')).to_have_count(0)
- print('PASS course preview, edit and delete directions, parent view',flush=True)
-finally:
- describe(initial_description)
-pp.close();pp=tab(par,parenturl)
-expect(pp.locator('#development')).to_contain_text('AB · Cơ bản')
+pp=tab(par,parenturl)
+expect(pp.locator('#development')).to_have_count(0)
 expect(pp.locator('#reviews')).not_to_contain_text('Con đã làm được gì')
 assert pp.locator('main').inner_text().count('Con còn bỏ sót trường hợp hai số bằng nhau.')==1
 
-print('PASS restored AB, single review')
+print('PASS legacy AB preview, no retired directions, single review')
 def peer(action='read',version=0,payload=None):
  r=t.post(p.ORIGIN+'/api/tutor/publication',headers={'Origin':p.ORIGIN},json=dict(action=action,classId=uid(30),studentId=uid(10),version=version,payload=payload),timeout=45)
  assert r.ok,(r.status_code,r.text[:160])

@@ -76,7 +76,11 @@ with sync_playwright() as pw:
         p.screenshot(path=out/f"after-{name}-{w}.png",animations="disabled")
 
     visit()
-    expect(rows).to_have_count(4)
+    assert sorted((a["type"], a["session"][-3:]) for a in data["alerts"]) == [
+        ("attendance","043"), ("attendance","044"),
+        ("homework","043"), ("homework","045"), ("homework","046"),
+    ]
+    expect(rows).to_have_count(5)
     def badge_colors():
         return p.locator("main [data-level]").evaluate_all("els=>[...new Set(els.map(e=>getComputedStyle(e).backgroundColor))]")
     colors=badge_colors()
@@ -136,16 +140,16 @@ with sync_playwright() as pw:
     click("Đặt lại")
     search=p.get_by_role("searchbox")
     search.fill("luyen thi chuyen tin")
-    expect(rows).to_have_count(2)
+    expect(rows).to_have_count(3)
     assert "luyen" not in p.url
     click("Đặt lại")
     visit("?group=teacher&type=attendance&month="+month)
-    expect(rows).to_have_count(1)
-    expect(p.locator("main h2").first).to_contain_text("1/4")
+    expect(rows).to_have_count(2)
+    expect(p.locator("main h2").first).to_contain_text("2/5")
     visit("?group=student&month="+month)
     expect(rows).to_have_count(0)
     p.go_back()
-    expect(rows).to_have_count(1)
+    expect(rows).to_have_count(2)
     p.go_forward()
     expect(nav.nth(1)).to_have_attribute("aria-pressed","true")
     visit()
@@ -157,7 +161,7 @@ with sync_playwright() as pw:
     click("Tải lại")
     expect(p.get_by_label("Tháng",exact=True)).to_have_value("2026-11")
     visit("?group=teacher&month="+month)
-    expect(rows).to_have_count(4)
+    expect(rows).to_have_count(5)
     rows.filter(has_text="Chưa giao BTVN").first.get_by_role("link").click()
     expect(dlg).to_contain_text("Giao bài cho buổi học")
     click("Giao theo lộ trình và thiết lập nâng cao")
@@ -268,7 +272,7 @@ with sync_playwright() as pw:
     expect(rows).to_have_count(1)
     assert read()["cases"][attendance["key"]]["revision"]==3
     nav.first.click()
-    expect(rows).to_have_count(3)
+    expect(rows).to_have_count(4)
     print("PASS real case writes, failure, retry, duplicate submit, conflict, history, due and done")
     # Real rule writes at class, session, type and centre scopes, followed by restoration.
     hw=next(a for a in data["alerts"] if a["type"]=="homework")
@@ -297,7 +301,7 @@ with sync_playwright() as pw:
     saved=apply("Miễn buổi kiểm tra")
     assert saved["overrides"][hw["session"]] is False
     assert all(a["key"]!=hw["key"] for a in saved["alerts"])
-    expect(rows).to_have_count(2)
+    expect(rows).to_have_count(3)
     nav.last.click()
     expect(rows).to_have_count(1)
     click("Cập nhật")
@@ -312,7 +316,7 @@ with sync_playwright() as pw:
     dlg.get_by_label("Quy định từng buổi").select_option(hw["session"])
     dlg.locator("[name=require]").select_option("auto")
     assert hw["session"] not in apply("Theo lớp")["overrides"]
-    expect(rows).to_have_count(3)
+    expect(rows).to_have_count(4)
     for key in ["type:"+room["classType"],room["id"]]:
         rules(key)
         dlg.locator("[name=minimum]").fill("6")
