@@ -87,6 +87,17 @@ class ContestCopy(models.Model):
         unique_together = [('source', 'destination')]
 
 
+class StudioRecord(models.Model):
+    key = models.CharField(max_length=190, primary_key=True)
+    data = models.JSONField(default=dict)
+    updated = models.DateTimeField(auto_now=True)
+
+
+class OrganizationCreation(models.Model):
+    request_id = models.UUIDField(primary_key=True)
+    organization = models.OneToOneField('judge.Organization', on_delete=models.CASCADE)
+
+
 class AccessLedger(models.Model):
     # Separate, explicit allowlists. Empty on installation.
     profiles = models.JSONField(default=list)

@@ -1,12 +1,14 @@
 """Reconcile only explicit, managed identities and private organizations."""
+import re
 from datetime import timedelta
+from uuid import UUID
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 from django.utils import timezone
 from judge.models import Contest, Organization, Profile
 
-from .models import AccessLedger, Grant
+from .models import AccessLedger, Grant, OrganizationCreation
 
 TEACHER = 'Giáo viên tổ chức'
 
@@ -42,9 +44,8 @@ def lookup(ledger, kind, label):
         obj = Profile.objects.filter(pk__in=ledger.profiles, user__username=label).first()
     else:
         raise ValueError
-    if not obj or describe(obj, kind)['label'] != label:
-        return None
-    return describe(obj, kind)
+    account = describe(obj, kind) if obj else None
+    return account if account and account['label'] == label else None
 
 
 def reconcile_edges(ledger, desired, now, actor):
@@ -76,11 +77,15 @@ def reconcile_edges(ledger, desired, now, actor):
             for pid in getattr(o, field).values_list('pk', flat=True):
                 if (o.pk, pid, field) not in owned:
                     warnings.append([o.pk, pid, field])
-        for c in Contest.objects.filter(organization=o):
-            for field in ('authors', 'curators', 'testers', 'view_contest_scoreboard', 'private_contestants'):
-                for pid in getattr(c, field).values_list('pk', flat=True):
-                    if (o.pk, pid, 'members') not in desired:
-                        warnings.append([o.pk, pid, field, c.key])
+        fields = ('authors', 'curators', 'testers', 'view_contest_scoreboard', 'private_contestants')
+        contests = Contest.objects.filter(organization=o).only('key').prefetch_related(
+            *(Prefetch(field, queryset=Profile.objects.only('pk')) for field in fields)
+        )
+        for contest in contests:
+            for field in fields:
+                for person in getattr(contest, field).all():
+                    if (o.pk, person.pk, 'members') not in desired:
+                        warnings.append([o.pk, person.pk, field, contest.key])
     for org, pid, field in desired:
         if not getattr(Organization.objects.get(pk=org), field).filter(pk=pid).exists():
             raise PermissionError
@@ -108,7 +113,40 @@ def student_grant(ledger, row):
     return dict(id=grant.pk, revision=grant.revision)
 
 
+def compare_access(ledger, wanted, result, data, now):
+    # The unit of repair is one person in one organization. Never split
+    # membership from its administrator permission or touch independent grants.
+    owned = set(map(tuple, ledger.owned))
+    actual = set()
+    for org in Organization.objects.filter(pk__in=ledger.organizations):
+        for field in ('members', 'admins'):
+            actual.update((org.pk, pk, field) for pk in getattr(org, field).values_list('pk', flat=True))
+    changes = sorted([['+', *edge] for edge in wanted - actual] +
+                     [['-', *edge] for edge in owned - wanted])
+    manual = sorted(actual - owned)
+    if data['op'] == 'inspect':
+        return dict(changes=changes, manual=manual, actual=sorted(actual),
+                    issues={k: v['issue'] for k, v in result.items() if v['issue']})
+    chosen = data['selected']
+    if not chosen or not isinstance(chosen, list) or data.get('expected') != changes:
+        return None
+    pairs = {tuple(pair) for pair in chosen}
+    if len(pairs) != len(chosen) or not pairs <= {(o, p) for _, o, p, _ in changes}:
+        return None
+    # Apply only the reviewed pairs. Other memberships retain their previous
+    # ownership even if there is drift. The periodic sync remains independent.
+    subset = {edge for edge in wanted if edge[:2] in pairs}
+    remaining = {edge for edge in owned if edge[:2] not in pairs}
+    ledger.owned = [edge for edge in owned if edge[:2] in pairs]
+    reconcile_edges(ledger, subset, now, data['actor'])
+    ledger.owned = sorted(remaining | set(map(tuple, ledger.owned)))
+    ledger.revision += 1
+    ledger.save()
+    return dict(applied=[c for c in changes if tuple(c[1:3]) in pairs])
+
+
 def sync(ledger, data, now):
+    checking = data['op'] in ('inspect', 'repair')
     rows = data['rows']
     unique, eligible, wanted, keep = set(), {}, set(), set()
     result = {}
@@ -129,7 +167,13 @@ def sync(ledger, data, now):
         if row['active'] is not True:
             info['issue'] = 'inactive'
         if kind == 'student' and obj and not info['issue']:
-            grant = student_grant(ledger, row)
+            if checking:
+                prior = ledger.grants.get(str(pk))
+                grant = prior if (prior and prior['binding'] == row['binding'] and
+                    Grant.objects.select_for_update().filter(profile_id=pk, active=True,
+                                                           revision=prior['revision']).exists()) else None
+            else:
+                grant = student_grant(ledger, row)
             if grant:
                 keep.add(str(pk))
                 info['grant'] = grant
@@ -137,7 +181,7 @@ def sync(ledger, data, now):
                 info['issue'] = 'revoked'
         if not info['issue']:
             eligible[row['owner']] = (kind, pk)
-    for key in set(ledger.grants) - keep:
+    for key in (() if checking else set(ledger.grants) - keep):
         old = ledger.grants[key]
         Grant.objects.filter(profile_id=int(key), revision=old['revision'], active=True).update(
             active=False, revision=old['revision'] + 1, digest=None, expires=None)
@@ -152,6 +196,8 @@ def sync(ledger, data, now):
         wanted.add((oid, pid, 'members'))
         if b == 'tutor':
             wanted.add((oid, pid, 'admins'))
+    if checking:
+        return compare_access(ledger, wanted, result, data, now)
     warnings = reconcile_edges(ledger, wanted, now, data['actor'])
     ledger.revision += 1
     ledger.heartbeat = now
@@ -164,11 +210,37 @@ def manage_access(data, now):
     ledger = AccessLedger.objects.select_for_update().filter(pk=1).first()
     if ledger is None:
         raise PermissionError
+    if data['op'] == 'batch':
+        labels = data['labels']
+        if data['kind'] not in ('student', 'tutor') or not isinstance(labels, list) or len(labels) > 100:
+            raise ValueError
+        return dict(accounts=[lookup(ledger, data['kind'], label) for label in labels])
+    if data['op'] == 'create_org':
+        slug, name = data['label'], data['name'].strip()
+        if not re.fullmatch(r'[a-z0-9][a-z0-9_-]{1,63}', slug) or not 2 <= len(name) <= 128:
+            raise ValueError
+        key = UUID(data['requestId'])
+        prior = OrganizationCreation.objects.filter(pk=key).first()
+        if prior:
+            org = prior.organization
+            if org.slug != slug or org.name != name or org.pk not in ledger.organizations:
+                return dict(conflict=True)
+        else:
+            if Organization.objects.filter(slug__iexact=slug).exists():
+                return dict(conflict=True)
+            org = Organization.objects.create(slug=slug, short_name=slug[:20], name=name,
+                                              about='Lớp học CSAT Portal', is_open=False, is_unlisted=True)
+            OrganizationCreation.objects.create(pk=key, organization=org)
+            ledger.organizations.append(org.pk)
+            ledger.save(update_fields=['organizations'])
+        return dict(account=describe(org, 'class'))
     if data['op'] == 'preview':
         return dict(account=lookup(ledger, data['kind'], data['label']))
     if data['op'] == 'status':
         return dict(revision=ledger.revision)
-    if data['op'] != 'sync' or data['revision'] != ledger.revision:
+    if data['op'] == 'inspect':
+        return sync(ledger, data, now)
+    if data['op'] not in ('sync', 'repair') or data['revision'] != ledger.revision:
         return None
     return sync(ledger, data, now)
 
@@ -183,12 +255,11 @@ def sweep():
     wanted = set()
     if not expired:
         admins = {p for _, p, field in ledger.owned if field == 'admins'}
-        for org, pid, field in ledger.owned:
-            p = Profile.objects.filter(pk=pid).first()
-            if (p and not issue(p, 'tutor' if pid in admins else 'student')
-                    and Organization.objects.filter(pk=org, is_open=False).filter(
-                        Q(access_code=None) | Q(access_code='')).exists()):
-                wanted.add((org, pid, field))
+        private = set(Organization.objects.filter(pk__in={o for o, _, _ in ledger.owned}, is_open=False)
+                      .filter(Q(access_code=None) | Q(access_code='')).values_list('pk', flat=True))
+        people = Profile.objects.filter(pk__in={p for _, p, _ in ledger.owned}).select_related('user')
+        eligible = {p.pk for p in people if not issue(p, 'tutor' if p.pk in admins else 'student')}
+        wanted = {(o, p, field) for o, p, field in ledger.owned if o in private and p in eligible}
     if wanted != set(map(tuple, ledger.owned)):
         reconcile_edges(ledger, wanted, now, 'lease' if expired else 'oj')
         ledger.revision += 1

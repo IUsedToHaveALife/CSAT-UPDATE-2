@@ -26,7 +26,9 @@ def build(data, tutor, target, students):
     path = Path('/opt/gdg-oj/course_bank/curriculum.json')
     if not path.is_file():
         raise PermissionError
-    source = path.read_bytes()
+    from .roadmap import templates as read_templates
+    bank = read_templates()
+    source = json.dumps(bank, sort_keys=True).encode()
     version = hashlib.sha256(source).hexdigest()
     templates = {} if category == 'other' else json.loads(source)
     prefix = ''.join(x for x in target.slug.lower() if x.isalnum()) + '_'
@@ -104,7 +106,9 @@ def build(data, tutor, target, students):
             cp=pf.save(commit=False)
             cp.contest=contest
             cp.save()
-        # Permanent author rights would outlive a class handover.
+        # Tutors lose access on handover. The configured OJ administrator retains editing rights.
+        if data.get('portal_admin') is True:
+            contest.authors.add(tutor)
         LessonCreation.objects.create(request_id=rid,contest=contest,creator=tutor,template=code,
             category=assign_as,owner=UUID(data['owner']),fingerprint=digest)
     return dict(created=contest.pk)

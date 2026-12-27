@@ -27,3 +27,8 @@ class AccessConfig(AppConfig):
             m2m_changed.connect(changed, sender=model, weak=False)
         for model in (Group, User):
             post_save.connect(changed, sender=model, weak=False)
+
+        from django.db.models.signals import pre_delete
+        from judge.models import Contest
+        from .roadmap import protect_contest
+        pre_delete.connect(protect_contest, sender=Contest, weak=False)
