@@ -2,7 +2,7 @@
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
-origin='http://127.0.0.1:3116'
+from portal_login import ORIGIN as origin
 child='20000000-0000-4000-8000-000000000010'
 endpoint=origin+'/api/parents/oj?student='+child+'&kind=contests'
 with sync_playwright() as p:

@@ -8,7 +8,7 @@ from datetime import timedelta
 from django.utils import timezone
 from judge.models import Contest, Profile, Organization
 from csat_v2.catalog import catalog
-from csat_v2.models import Grant, LessonCreation
+from csat_v2.models import AccessLedger, Grant, LessonCreation
 assert settings.DATABASES['default']['NAME']=='csatqa'
 now=timezone.now()
 source=json.loads(Path('/opt/gdg-oj/course_bank/curriculum.json').read_bytes())
@@ -52,6 +52,32 @@ with transaction.atomic():
     reject(dict(end_time='2027-01-30T20:30:00+07:00'))
     reject(dict(format_name='invalid'))
     assert not catalog({**payload,'category':'other'},now)['templates']
+    admin_payload = {k:v for k,v in payload.items() if k != 'tutor'}
+    admin_payload.update(portal_admin=True)
+    reject(portal_admin=True)
+    with transaction.atomic():
+        admin = Profile.objects.get(user__username=settings.CSAT_CONTEST_ADMIN)
+        admin.user.is_active = False
+        admin.user.save(update_fields=['is_active'])
+        try:
+            catalog(admin_payload,now)
+        except PermissionError:
+            pass
+        else:
+            raise AssertionError('disabled OJ admin accepted')
+        admin.user.is_active = True
+        admin.user.save(update_fields=['is_active'])
+        ledger = AccessLedger.objects.get(pk=1)
+        ledger.profiles = [pk for pk in ledger.profiles if pk != tutor.pk]
+        ledger.save(update_fields=['profiles'])
+        target.admins.remove(tutor)
+        assert catalog(admin_payload,now)['templates']
+        made = catalog({**admin_payload,'mode':'create','draft':draft},now)
+        c = Contest.objects.get(pk=made['created'])
+        assert c.lessoncreation.creator == admin and list(c.authors.all()) == [admin]
+        assert c.is_organization_private and c.organization == target and not c.is_accessible_by(outsider.user)
+        print('PASS admin creator and author without tutor admin rights')
+        transaction.set_rollback(True)
     first=create()
     assert first==create()
     reject(dict(name='Đổi sau khi tạo'))

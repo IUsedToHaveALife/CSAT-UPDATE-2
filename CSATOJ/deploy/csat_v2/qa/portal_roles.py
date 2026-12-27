@@ -19,7 +19,8 @@ for role,home in homes.items():
         assert session.get(ORIGIN+'/api/tutor/profile').status_code==403
         assert session.post(ORIGIN+'/api/local/lesson-contests',json={'op':'schedule'},headers={'Origin':ORIGIN}).status_code==403
     if role!='quan-tri':
-        assert session.post(ORIGIN+'/api/local/oj-access',json={'op':'read'},headers={'Origin':ORIGIN}).status_code==403
+        for op in ('read','sync','inspect','repair','bind','unlink','checkBatch','applyBatch','secondary','createOrg','preview'):
+            assert session.post(ORIGIN+'/api/local/oj-access',json={'op':op},headers={'Origin':ORIGIN}).status_code==403
     if role!='phu-huynh':
         assert session.get(ORIGIN+'/api/parents/family').status_code==403
     print('PASS', role, home, 'and role boundaries')

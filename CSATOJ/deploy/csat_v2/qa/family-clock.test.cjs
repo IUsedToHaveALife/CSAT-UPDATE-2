@@ -16,3 +16,16 @@ test('00:15 revises preceding date, covers 22:01 and 23:59, no missing jobs afte
  assert.deepEqual(run(t,{[start]:'review'}),[]);
  assert.deepEqual(run(t+86400000),[{date:start,phase:'review'},{date:'2026-12-21',phase:'review'}]);
 });
+
+test('worker stays signed in as the synthetic parent and renews an expired session',t=>{
+ const {sessions}=require('./portal-sessions.cjs');
+ const auth=sessions('', 'http://127.0.0.1:3126',{parent:{id:'fixture'}});
+ const now=Date.now();
+ t.mock.method(Date,'now',()=>now);
+ const cookie=auth.parentCookie();
+ assert.equal(auth.resolve({headers:{cookie}}).role,'parent');
+ assert.equal(auth.parentCookie(),cookie);
+ Date.now.mock.mockImplementation(()=>now+8*3600000);
+ assert.notEqual(auth.parentCookie(),cookie);
+ assert.equal(auth.resolve({headers:{cookie}}),undefined);
+});

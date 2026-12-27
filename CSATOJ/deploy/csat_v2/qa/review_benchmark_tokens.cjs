@@ -13,7 +13,7 @@ async function verify(){
  const prompts=new Set();
  process.env.CSAT_LOCAL_REVIEW_KEY='only-local-test';
  global.fetch=async(url,options)=>{
-  if(url!=='http://127.0.0.1:53668/month-model')throw Error('Offline only');
+  if(url!=='http://127.0.0.1:53678/month-model')throw Error('Offline only');
   prompts.add(options.body);
   return Response.json({text:'1'});
  };

@@ -75,8 +75,8 @@ with sync_playwright() as w:
   expect(p.get_by_text('Không có đề xuất mới cần áp dụng',exact=True)).to_be_visible()
   button('Đóng').click()
   assert read()['entries']==original['entries']
-  p.once('dialog',lambda d:d.accept())
   button('Bỏ bản nháp').click()
+  p.get_by_role('dialog').last.get_by_role('button',name='Bỏ thay đổi',exact=True).click()
   expect(p.get_by_text('Đã bỏ thay đổi',exact=True)).to_be_visible()
   after=read()
   assert not after['changes'] and after['entries']==original['entries']

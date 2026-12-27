@@ -60,11 +60,11 @@ with sync_playwright() as w:
     page.get_by_role('button',name='Kiểm tra trùng lặp').wait_for()
     print(page.locator('body').inner_text()[-500:],flush=True)
     print('PASS draft queue',flush=True)
-    page.screenshot(path='outputs/nhan-xet-ca-lop.png',full_page=True)
+    page.screenshot(path='.local/month-qa/nhan-xet-ca-lop.png',full_page=True)
     for width in [390,320]:
         page.set_viewport_size({'width':width,'height':860})
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-        if width==390:page.screenshot(path='outputs/nhan-xet-ca-lop-mobile.png',full_page=True)
+        if width==390:page.screenshot(path='.local/month-qa/nhan-xet-ca-lop-mobile.png',full_page=True)
     page.get_by_role('link',name='Duyệt bản nháp').first.click()
     next_button=page.get_by_role('button',name='Gửi và chuyển tiếp')
     next_button.wait_for()

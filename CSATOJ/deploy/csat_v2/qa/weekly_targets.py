@@ -37,8 +37,8 @@ with sync_playwright() as w:
  def level():return p.get_by_label('Mức mục tiêu A03',exact=True)
  def publish():
   expect(p.get_by_text('Đã lưu nháp',exact=True)).to_be_visible()
-  p.once('dialog',lambda d:d.accept())
   btn('Công bố cho cả lớp').click()
+  p.get_by_role('dialog').last.get_by_role('button',name='Công bố',exact=True).click()
   expect(p.get_by_text('Đã công bố.',exact=True)).to_be_visible()
   expect(level()).to_be_visible()
  def snap(name,width=1360):

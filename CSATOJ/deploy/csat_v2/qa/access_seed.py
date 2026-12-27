@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.contrib.auth.models import Group, User
+from django.contrib.auth.models import Group, User, Permission
 from csat_v2.access import TEACHER
 from csat_v2.models import AccessLedger
 from judge.models import Organization, Profile
@@ -16,6 +16,8 @@ for name in ('giasu_a', 'giasu_b', 'giasu_cho', 'hocvien_b', 'hocvien_c', 'bi_kh
         if name in ('giasu_a', 'giasu_b'):
             u.groups.add(group)
     ids.append(Profile.objects.get_or_create(user=u)[0].pk)
+User.objects.get(username=settings.CSAT_CONTEST_ADMIN, is_staff=True).user_permissions.add(
+    Permission.objects.get(content_type__app_label='judge', codename='create_private_contest'))
 orgs = [Organization.objects.get_or_create(slug=slug, defaults=dict(
     name=title, short_name=slug, about='Lớp thử nghiệm'))[0].pk
     for slug, title in [('qa-luyen-thi','Luyện thi chuyên Tin'), ('qa-cpp','C++ nhập môn')]]

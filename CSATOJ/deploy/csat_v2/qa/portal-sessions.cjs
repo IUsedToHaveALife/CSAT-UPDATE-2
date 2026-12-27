@@ -60,6 +60,12 @@ function sessions(local,origin,viewers){
     else{res.writeHead(303,{Location:entry?.home||'/login?role=tutor'});res.end()}
     return true;
   }
-  return {install,resolve,bearer,handle};
+  // One synthetic parent session for the local scheduler, renewed only on expiry.
+  let worker;
+  function parentCookie(){
+    worker=valid(worker)||issue('parent');
+    return 'qaSession='+worker.sid;
+  }
+  return {install,resolve,bearer,handle,parentCookie};
 }
 module.exports={sessions};

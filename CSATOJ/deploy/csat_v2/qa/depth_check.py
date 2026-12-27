@@ -1,3 +1,4 @@
+from portal_login import ORIGIN
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 import requests
@@ -7,7 +8,7 @@ with sync_playwright() as p:
     page = b.new_page(viewport=dict(width=1440, height=1200))
     page.set_default_timeout(40000)
     page.on('pageerror', lambda e: print(str(e)[:120]))
-    page.goto('http://127.0.0.1:3116/parents?preview=new#exam-goals',wait_until='domcontentloaded')
+    page.goto(ORIGIN + '/parents?preview=new#exam-goals',wait_until='domcontentloaded')
     goals = page.locator('#exam-goals')
     expect(goals.locator('.eg-card')).to_have_count(2,timeout=38000)
     print(goals.inner_text()[:900])

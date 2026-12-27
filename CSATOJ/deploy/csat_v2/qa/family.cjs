@@ -19,7 +19,7 @@ function dueJobs(now,started,done){
  }
  return jobs;
 }
-function configure(local,root,cfg,id){
+function configure(local,root,cfg,id,parentCookie){
  const dir=path.join(local,'companion',cfg.instance);
  fs.mkdirSync(dir,{recursive:true});
  const settings=path.join(dir,'settings.json'),progress=path.join(dir,'worker.json');
@@ -53,8 +53,8 @@ function configure(local,root,cfg,id){
    for(const {settings,progress,done} of jobs)try{
      const student=read(settings).student;
      for(const job of dueJobs(Date.now(),done.started,done.days)){
-       const response=await fetch('http://127.0.0.1:3116/api/local/companion?'+new URLSearchParams({student,...job}),
-         {headers:{'x-family-job':secret},redirect:'manual',signal:AbortSignal.timeout(45000)});
+       const response=await fetch(process.env.APP_ORIGIN+'/api/local/companion?'+new URLSearchParams({student,...job}),
+         {headers:{'x-family-job':secret,cookie:parentCookie()},redirect:'manual',signal:AbortSignal.timeout(45000)});
        if(response.status!==204)throw Error('HTTP '+response.status);
        done.days[job.date]=job.phase;
        write(progress,done);console.log('Chốt thẻ',job.date,job.phase);
@@ -76,11 +76,20 @@ function configure(local,root,cfg,id){
      if(req.headers.authorization!=='Bearer '+staff||!['/controls','/exams','/history'].includes(req.url))return send(403,{});
      if(req.url==='/history'&&req.method==='GET')return send(200,{settings:read(history),review:read(reviewFile,[])});
      if(req.url==='/exams'&&req.method==='GET')return send(200,exams.get());
-     if(req.method==='GET')return send(200,{settings:read(settings),review:read(path.join(dir,'review.json'),{}),done,catalog:catalog.map(r=>[r[3],r[4]])});
+     if(req.method==='GET'){
+       const config=read(settings),review=read(path.join(dir,'review.json'),{});
+       delete config.makeups;
+       config.decisions=config.decisions.filter(d=>catalog[d.id-1]?.length);
+       config.flags=config.flags.filter(id=>catalog[id-1]?.length);
+       delete review.absences;
+       if(review.available)review.available=review.available.filter(c=>catalog[c.id-1]?.length);
+       return send(200,{settings:config,review,done,catalog:catalog.map(r=>r.length?[r[3],r[4]]:null)});
+     }
      if(req.method!=='POST'||req.headers.origin!==base)return send(403,{});
      try{
        let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>32000)return send(413,{})}
        const data=JSON.parse(raw);
+       if(data.makeups!==undefined)throw Error();
        if(req.url==='/history'){
          const before=read(history),item=read(reviewFile,[]).find(x=>x.key===data.key);
          if(before.version!==data.version)return send(409,{});
@@ -119,25 +128,14 @@ function configure(local,root,cfg,id){
          if(!Array.isArray(data[key])||data[key].some(v=>!tasks.has(v)))throw Error();
          w[key]=[...new Set(data[key])];
        }
-       if(data.makeups!==undefined){
-         if(review.version!==s.version||review.date!==date(Date.now()))return send(409,{});
-         if(!Array.isArray(data.makeups))throw Error();
-         const ids=new Map((review.absences||[]).map(v=>[v.id,v]));
-         s.makeups??={};
-         for(const x of data.makeups){
-           const lesson=ids.get(x.id);
-           if(!ids.delete(x.id)||x.date!==lesson.date||x.start!==lesson.start||!['assigned','done','none'].includes(x.state))throw Error();
-           if(x.state==='none')delete s.makeups[x.id];else s.makeups[x.id]={date:lesson.date,start:lesson.start,state:x.state};
-         }
-       }
        const n=data.id;
        if(n){
-         if(!Number.isInteger(n)||n<1||n>catalog.length||!['approve','pin','hide','clear'].includes(data.action))throw Error();
+         if(!Number.isInteger(n)||n<1||!catalog[n-1]?.length||!['approve','pin','hide','clear'].includes(data.action))throw Error();
          if(!/^\d{4}-\d{2}-\d{2}$/.test(data.until)||data.until<date(Date.now()))throw Error();
          s.decisions=s.decisions.filter(d=>d.id!==n);
          s.flags=s.flags.filter(v=>v!==n);
          if(data.action!=='clear'){
-           if([7,8,9,10,11,47,60].includes(n)&&data.action!=='hide')s.flags.push(n);
+           if([7,10,11,47,60].includes(n)&&data.action!=='hide')s.flags.push(n);
            const topic=[7,10,11,47,60].includes(n)?s.focus:'';
            s.decisions.push({id:n,topic,action:data.action,reason:msg,until:data.until,...([7,10].includes(n)?{next:s.next}:{})});
          }
@@ -147,9 +145,23 @@ function configure(local,root,cfg,id){
        write(settings,s);send(200,{version:s.version});
      }catch{send(422,{})}
    }).listen(3118,'127.0.0.1');
-   setInterval(tick,60000).unref();setTimeout(tick,3500).unref();
+   // /api/local/companion is only registered for development fixtures.
+   if(process.env.NODE_ENV==='development'){
+     setInterval(tick,60000).unref();setTimeout(tick,3500).unref();
+   }
  }
- return {serve};
+ // Load the latest batch choices on every report, with child-specific settings taking priority.
+ function homeworkSettings(){
+   const primary=read(settings);
+   const byStudent=new Map([[primary.student,primary]]);
+   for(const sid of fs.existsSync(children)?fs.readdirSync(children):[]){
+     if(!/^[a-f0-9-]{36}$/i.test(sid))continue;
+     const child=read(path.join(children,sid,'settings.json'));
+     if(child?.student===sid)byStudent.set(sid,child);
+   }
+   return [...byStudent.values()];
+ }
+ return {serve,homeworkSettings};
 }
 module.exports={configure,dueJobs};
 

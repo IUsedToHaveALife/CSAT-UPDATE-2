@@ -6,8 +6,23 @@ function reject(message,status=409){throw Object.assign(new Error(message),{publ
 function lessons(db,cfg,origin,checkpoint,as,value){
  if(origin!=='https://127.0.0.1:19766')throw Error('Local judge required');
  const sign=data=>createHmac('sha256',cfg.manage).update(JSON.stringify(data)).digest('hex');
+ const targets=checkpoint+'.minimum';
+ function readTargets(){
+   if(!fs.existsSync(targets))return {};
+   const {items,signature}=JSON.parse(fs.readFileSync(targets,'utf8'));
+   if(sign(items)!==signature)reject('Không đọc được số bài tối thiểu.');
+   return items;
+ }
  const file=checkpoint+'.lessons';
  let saved={};
+ async function restoreSources(tx,item){
+   await tx.query('delete from csat_internal.lesson_sources where sid=$1',[item.session]);
+   for(const g of item.groups){
+     const code=item.sources?.[g.contest_id+':'+g.category];
+     if(code)await tx.query(`insert into csat_internal.lesson_sources(sid,contest,category,source) values($1,$2,$3,$4)
+       on conflict(sid,contest,category) do update set source=excluded.source`,[item.session,g.contest_id,g.category,code]);
+   }
+ }
  async function restore(){
    if(!fs.existsSync(file))return;
    const {links,signature}=JSON.parse(fs.readFileSync(file,'utf8'));
@@ -19,6 +34,7 @@ function lessons(db,cfg,origin,checkpoint,as,value){
          await tx.query(`insert into oj_session_contests(session_id,contest_ids,revision,updated_by) values($1,$2,$3,$4)
            on conflict(session_id) do update set contest_ids=$2,revision=$3,updated_by=$4`,[item.session,item.ids,item.rev,item.actor]);
          await tx.query('delete from csat_internal.oj_contest_groups where session_id=$1',[item.session]);
+         await restoreSources(tx,item);
          for(const g of item.groups)await tx.query('insert into csat_internal.oj_contest_groups values($1,$2,$3)',[item.session,g.contest_id,g.category]);
        }else{
          await tx.query('delete from csat_internal.other_contests where class_id=$1',[item.classId]);
@@ -32,6 +48,15 @@ function lessons(db,cfg,origin,checkpoint,as,value){
  }
  async function persist(item){
    await db.exec('reset role');
+   if(item.session){
+     const sources={...saved[item.session]?.sources,...item.sources};
+     item.sources={};
+     for(const group of item.groups){
+       const key=group.contest_id+':'+group.category;
+       if(sources[key])item.sources[key]=sources[key];
+     }
+     await db.transaction(tx=>restoreSources(tx,item));
+   }
    if(!item.session){
      item.other=await query(db,'select * from csat_internal.other_contests where class_id=$1',[item.classId]);
      item.members=await query(db,'select m.* from csat_internal.other_members m join csat_internal.other_contests c using(link_id) where class_id=$1',[item.classId]);
@@ -52,18 +77,22 @@ function lessons(db,cfg,origin,checkpoint,as,value){
    if(raw.data.error)reject(raw.data.error,422);
    return raw.data;
  }
- async function handle(input){
+ async function handle(input,admin=false){
+   const role=admin?"admin":"tutor";
    const {op,classId,session,category,version,choices}=input;
-   await as(db,'tutor');
-   const tutorId=await value(db,'select current_tutor_id()');
+   await as(db,role);
    const actor=await value(db,'select auth.uid()');
-   if(!tutorId||!actor)reject('Không có quyền gia sư.',403);
-   // This local adapter derives the actor from the authenticated fixture, never the request.
+   if(!actor||admin&&(!['catalog','builder','minimum','assign','remove','create'].includes(op)
+     ||typeof session!=='string'||!session||typeof classId!=='string'||!await value(db,'select is_admin()')))
+     reject('Không có quyền truy cập buổi học.',403);
+   const tutorId=admin?null:await value(db,'select current_tutor_id()');
    await db.exec('reset role');
+   if(!admin&&!tutorId)reject('Không tìm thấy gia sư phụ trách buổi học.',403);
    const classes=await query(db,`select d.owner id,d.name,b.target::int org from csat_internal.oj_directory d
-     join csat_internal.oj_edges e on e.org=d.owner and e.role='primary'
      left join csat_internal.oj_bindings b on b.owner=d.owner and b.kind='class' and b.instance=$2
-     where e.person=$1 and d.active and d.kind='class' order by d.name`,[tutorId,cfg.instance]);
+     where d.active and d.kind='class' and ($1::uuid is null or exists (
+       select from csat_internal.oj_edges e where e.org=d.owner and e.role='primary' and e.person=$1))
+     order by d.name`,[tutorId,cfg.instance]);
    const lessons=await query(db,`select s.class_id,s.session_id,s.date::text as "day",left(s.start_time::text,5) as "time",left(s.end_time::text,5) as finish,s.status,
      coalesce(cardinality(m.contest_ids),0) total from sessions s left join oj_session_contests m using(session_id)
      where s.class_id=any($1::uuid[]) and s.status<>'cancelled'
@@ -74,15 +103,15 @@ function lessons(db,cfg,origin,checkpoint,as,value){
    const lesson=lessons.find(s=>s.session_id===session&&s.class_id===classId);
    if(!room||(!lesson&&session!==null))reject('Buổi học không thuộc lớp đang phụ trách.',403);
    if(op==='attendance'&&lesson){
-     await as(db,'tutor');
+     await as(db,role);
      const roster=await value(db,'select session_attendance_roster($1)',[session]);
      return {roster,lesson:{session_id:session,class_id:classId,classes:{name:room.name},date:lesson.day,status:lesson.status}};
    }
    if(!room.org)reject('Lớp chưa liên kết với tổ chức trên OJ. Vui lòng liên hệ quản trị viên.');
-   const [teacher]=await query(db,`select b.target::int id from csat_internal.oj_bindings b join csat_internal.oj_directory d using(owner,kind)
+   const [teacher]=admin?[]:await query(db,`select b.target::int id from csat_internal.oj_bindings b join csat_internal.oj_directory d using(owner,kind)
      where b.owner=$1 and b.kind='tutor' and b.instance=$2 and d.active`,[tutorId,cfg.instance]);
-   if(!teacher)reject('Gia sư chưa liên kết tài khoản OJ đang hoạt động.',403);
-   await as(db,'tutor');
+   if(!admin&&!teacher)reject('Gia sư chưa liên kết tài khoản OJ đang hoạt động.',403);
+   await as(db,role);
    const ws=await value(db,"select oj_grants_workspace($1,'')",[classId]);
    const current=ws.sessions.find(s=>s.session_id===session);
    if(session&&!current)reject('Buổi học nằm ngoài danh sách có thể chỉnh sửa.');
@@ -97,27 +126,55 @@ function lessons(db,cfg,origin,checkpoint,as,value){
      order by st.student_id`,[classId,other?null:session,cfg.instance]);
    const students=roster.filter(s=>s.id).map(({id,revision})=>({id,revision}));
    const missing=roster.filter(s=>!s.id).map(s=>s.name);
-   const scope={tutor:teacher.id,target:room.org,orgs:classes.map(c=>c.org).filter(Boolean),students};
+   const scope={...(admin?{portal_admin:true}:{tutor:teacher.id}),target:room.org,orgs:classes.map(c=>c.org).filter(Boolean),students};
    const ids=other?ws.other_ids:current.contest_ids;
    const rev=other?ws.other_revision:current.revision;
    const groups=current?.contest_groups||[];
    const used=await query(db,`select unnest(m.contest_ids)::int id,s.date::text as "day" from sessions s join oj_session_contests m using(session_id)
      where s.class_id=$1 and s.status<>'cancelled' order by s.date desc`,[classId]);
-   const signature=sign([scope,roster,classId,session,category,current,ws.other_ids,ws.other_revision,used]);
+   const course=other?null:await value(db,'select (select id from csat_internal.class_courses where class_id=$1 and closed is null)',[classId]);
+   const settings=readTargets();
+   const prefix=[classId,other?'other':session,category,''].join(':');
+   const linked=other?ids:groups.filter(g=>g.category===category).map(g=>g.contest_id);
+   const minimums=Object.fromEntries(linked.map(id=>[id,settings[prefix+id]??null]));
+   const signature=sign([actor,scope,roster,classId,course,session,category,current,ws.other_ids,ws.other_revision,used,minimums]);
+   if(op==='minimum'){
+     const {contestId,minimum}=input;
+     if(version!==signature||!linked.includes(contestId))reject('Liên kết đã đổi. Tải lại danh sách.');
+     const item=(await oj(scope)).items.find(x=>x.id===contestId);
+     if(!item||item.version!==input.itemVersion)reject('Contest đã thay đổi. Tải lại danh sách.');
+     if(minimum===null)delete settings[prefix+contestId];
+     else{
+       if(!Number.isSafeInteger(minimum)||minimum<1||minimum>item.problems.length)reject('Số bài tối thiểu không hợp lệ.',422);
+       settings[prefix+contestId]=minimum;
+     }
+     fs.writeFileSync(targets+'.tmp',JSON.stringify({items:settings,signature:sign(settings)}),{mode:0o600});
+     fs.renameSync(targets+'.tmp',targets);
+     return {ok:true};
+   }
    if(!['builder','catalog','create','assign','remove'].includes(op))reject('Thao tác không hợp lệ.',422);
+   async function track(){
+     if(other)return [];
+     await as(db,role);
+     const info=await value(db,"select course_progress($1,$2)",[classId,{action:'read'}]);
+     return (info?.items||[]).filter(x=>!['pending','waived'].includes(x.state)).map(x=>({
+       key:x.key,hw:x.hw,module:x.module,num:x.num,title:x.title,state:x.state,assigned:x.assigned.length>0,
+       here:x.assigned.includes(session)
+     }));
+   }
    if(op==='builder'){
      const payload=await oj({...scope,mode:'builder',category});
      if(!Array.isArray(payload.templates)||!Array.isArray(payload.bank))reject('Chưa có kho mẫu.',503);
-     return {...payload,versionCatalog:signature,missing,lesson};
+     return {...payload,track:await track(),versionCatalog:signature,missing,lesson};
    }
    if(op==='catalog'){
      const result=await oj(scope);
-     return {...result,lesson,room,missing,version:signature,used,other:ws.other_ids,current};
+     return {...result,minimums,track:await track(),lesson,room,missing,version:signature,used,other:ws.other_ids,current};
    }
    if(!['assign','remove','create'].includes(op)||signature!==version)reject('Dữ liệu đã thay đổi. Tải lại trước khi lưu.');
    if(op!=='create'&&(!Array.isArray(choices)||!choices.length||choices.length>20||choices.some(x=>!Number.isSafeInteger(x?.id)||x.id<=0)
        ||new Set(choices.map(x=>x.id)).size!==choices.length))reject('Lựa chọn không hợp lệ.',422);
-   let next,labels;
+   let next,labels; const sources={};
    if(op==='create'){
      if(ids.length>=(other?1000:20))reject('Đã đạt giới hạn cuộc thi của mục này.');
      if(missing.length&&input.confirmMissing!==true)reject('Cần xác nhận danh sách chưa liên kết.');
@@ -125,12 +182,17 @@ function lessons(db,cfg,origin,checkpoint,as,value){
      if(other?assignAs!=='other':!['classwork','homework'].includes(assignAs))reject('Mục giao bài không hợp lệ.',422);
      const answer=await oj({...scope,mode:'create',category,assignAs,owner:other?classId:session,draft:input.draft});
      if(!Number.isSafeInteger(answer.created)||ids.includes(answer.created))reject('Hãy tải lại danh sách để đối soát.');
+     if(!other&&input.draft.template)sources[answer.created+':'+assignAs]=input.draft.template;
      next=[...ids,answer.created];
      labels=[...groups,{contest_id:answer.created,category:assignAs}];
    }else if(op==='assign'){
      if(!students.length)reject('Chưa có học sinh liên kết OJ để nhận bài.');
      if(missing.length&&input.confirmMissing!==true)reject('Cần xác nhận học sinh chưa liên kết.');
      if(choices.some(c=>ids.includes(c.id))||ids.length+choices.length>(other?1000:20))reject('Cuộc thi bị trùng hoặc vượt giới hạn.');
+     if(!other&&choices.some(c=>c.template)){
+       const known=await track();
+       if(choices.some(c=>c.template&&!known.some(x=>x.key===c.template)))reject('Chọn lại buổi mẫu của khóa hiện tại.');
+     }
      const first=await oj(scope);
      const picked=choices.map(x=>first.items.find(i=>i.id===x.id&&i.version===x.version));
      if(picked.some(i=>!i||i.reason))reject('Cuộc thi đã thay đổi hoặc không còn phù hợp.');
@@ -140,6 +202,9 @@ function lessons(db,cfg,origin,checkpoint,as,value){
      const verified=await oj({...scope,selected:Object.fromEntries(picked.map(i=>[i.id,i.version]))});
      const added=picked.map(i=>verified.items.find(x=>x.source===i.id)?.id);
      if(added.some(i=>!Number.isSafeInteger(i)||ids.includes(i)))reject('Không xác nhận được cuộc thi.');
+     if(!other)added.forEach((id,i)=>{
+       if(choices[i].template)sources[id+':'+category]=choices[i].template;
+     });
      next=[...ids,...added];
      labels=[...groups,...added.map(contest_id=>({contest_id,category}))];
    }else{
@@ -149,12 +214,15 @@ function lessons(db,cfg,origin,checkpoint,as,value){
      labels=groups.filter(g=>!remove.includes(g.contest_id)||g.category!==category);
      next=ids.filter(id=>!remove.includes(id)||(!other&&labels.some(g=>g.contest_id===id)));
    }
-   await as(db,'tutor');
-   if(other)await value(db,'select oj_save_other_contests($1,$2,$3)',[classId,next,rev]);
-   else await value(db,'select oj_save_session_groups($1,$2,$3,$4)',[session,next,rev,JSON.stringify(labels)]);
-   await persist({session:other?null:session,classId,ids:next,groups:labels,rev:rev+1,actor});
+   await commit({db,as,value,persist},{role,other,session,classId,next,labels,rev,sources,actor});
    return {ok:true};
  }
- return {handle,restore};
+ return {handle,restore,persist,readTargets};
 }
-module.exports={lessons};
+async function commit({db,as,value,persist},{role,other,session,classId,next,labels,rev,sources={},actor}){
+   await as(db,role);
+   if(other)await value(db,'select oj_save_other_contests($1,$2,$3)',[classId,next,rev]);
+   else await value(db,'select oj_save_session_groups($1,$2,$3,$4)',[session,next,rev,JSON.stringify(labels)]);
+   await persist({sources,session:other?null:session,classId,ids:next,groups:labels,rev:rev+1,actor});
+ }
+module.exports={lessons,commit};

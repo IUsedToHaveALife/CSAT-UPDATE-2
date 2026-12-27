@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright, expect
 
-base='http://127.0.0.1:3116'
+from portal_login import ORIGIN as base
 url=base+'/parents'
 out=Path('outputs')
 with sync_playwright() as playwright:
@@ -31,7 +31,7 @@ with sync_playwright() as playwright:
         expect(p.locator('#insights')).to_be_visible()
         expect(p.locator('#development')).to_have_count(0)
         expect(p.locator('#parent-navigation a[href="#development"]')).to_have_count(0)
-        expect(p.locator('.ch-expanded')).to_have_count(0)
+        expect(p.locator('.lesson-dialog')).to_have_count(0)
         expect(p.locator('#attendance')).not_to_contain_text('Nội dung chưa công bố')
         if number==10:
             expect(p.locator('.parent-active-number')).to_have_text('1',timeout=15000)
@@ -42,9 +42,9 @@ with sync_playwright() as playwright:
             capture('muc-tieu','#exam-goals')
             capture('nhan-xet','#insights')
             capture('buoi-hoc','#attendance')
-            p.locator('.ch-toggle').first.click()
-            expect(p.locator('.ch-expanded')).to_be_visible()
-            p.locator('.ch-toggle').first.click()
+            p.locator('.lesson-open:not([data-contests="0"])').first.click()
+            expect(p.locator('.lesson-dialog .ch-card').first).to_be_visible()
+            p.keyboard.press('Escape')
         else:
             expect(p.locator('.parent-active-days')).to_contain_text('Chưa liên kết tài khoản',timeout=15000)
             expect(p.locator('#insights a')).to_be_visible()

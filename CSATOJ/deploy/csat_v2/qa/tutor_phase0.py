@@ -21,6 +21,7 @@ for c,n,name in [(30,10,'Minh Anh'),(30,11,'Student B'),(31,12,'Đức Anh')]:
     data=profile.json()
     assert data['student']['name']==name and data['student']['student_id']==uid(n)
     assert all(isinstance(data[k],list) for k in ('reviews','attendance','payments','enrolledClasses'))
+    assert data['payments']==[] and 'tuition_fee' not in profile.text and 'balance' not in profile.text
     assert any(row['class_id']==uid(c) for row in data['enrolledClasses'])
     r=s.get(api,params=params(c,n))
     assert r.ok and 'no-store' in r.headers['Cache-Control']

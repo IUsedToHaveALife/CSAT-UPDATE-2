@@ -30,7 +30,7 @@ test('monthly engine sends only 17 of 32 main cases to private inference; repeat
  const prompts=new Map();
  let current;
  t.mock.method(globalThis,'fetch',async(url,options)=>{
-   assert.equal(url,'http://127.0.0.1:53668/month-model');
+   assert.equal(url,'http://127.0.0.1:53678/month-model');
    assert.equal(options.redirect,'error');
    prompts.set(current.id,options.body);
    return Response.json({text:current.action==='suggest'?'1':current.notes});

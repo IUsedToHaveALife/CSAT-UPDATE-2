@@ -34,8 +34,8 @@ with sync_playwright() as w:
  def save():
   expect(p.get_by_text('Đã lưu nháp',exact=True)).to_be_visible()
  def publish(label='Công bố cho phụ huynh'):
-  p.once('dialog',lambda d:d.accept())
   btn(label).click()
+  p.get_by_role('dialog').last.get_by_role('button',name='Công bố',exact=True).click()
   expect(p.get_by_text('Đã công bố.',exact=True)).to_be_visible()
  def snap(name):
   for width in [320,390,1360]:

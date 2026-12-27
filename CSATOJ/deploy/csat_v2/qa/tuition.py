@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright, expect
 
-base='http://127.0.0.1:3116'
+from portal_login import ORIGIN as base
 url=base+'/parents'
 out=Path('outputs')
 with sync_playwright() as playwright:

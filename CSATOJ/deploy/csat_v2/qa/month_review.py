@@ -26,12 +26,12 @@ with sync_playwright() as w:
  box.wait_for()
  assert p.locator('textarea:visible').count()==1
  p.add_style_tag(content='nextjs-portal{display:none!important}')
- p.screenshot(path='outputs/nhan-xet-thang.png')
+ p.screenshot(path='.local/month-qa/nhan-xet-thang.png')
  for width in [390,320]:
   p.set_viewport_size({'width':width,'height':880})
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
-  if width==390:p.screenshot(path='outputs/nhan-xet-thang-mobile.png')
- p.get_by_text('Nhận xét theo tuần, ngày hoặc buổi học').click()
+  if width==390:p.screenshot(path='.local/month-qa/nhan-xet-thang-mobile.png')
+ p.get_by_text('Nhận xét theo tuần hoặc ngày').click()
  p.locator('select').filter(has=p.locator('option[value=week]')).select_option('week')
  p.get_by_text('Nhận xét bằng lời',exact=True).wait_for()
  print('PASS week',flush=True)
