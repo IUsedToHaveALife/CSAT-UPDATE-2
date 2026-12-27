@@ -1,5 +1,7 @@
 # Thay đổi và phiên bản
 
+> Tài liệu kế thừa. Các mốc Git, phát hành và môi trường cũ chỉ dùng để đối chiếu. Khi làm CSAT UPDATE 2, xem [hướng dẫn hiện hành](../README.md).
+
 Gói nguồn và checksum khi công bố sẽ nằm tại [GitHub Releases](https://github.com/thiennhan13/CSAT-Learning-Portal/releases). Repo này chưa có tag/Release khi kiểm ngày 06/11/2026. Quy trình đóng gói ở [RELEASES](RELEASES.md); nghiệm thu môi trường ở [PROJECT_STATUS](PROJECT_STATUS.md).
 
 ## Chưa phát hành

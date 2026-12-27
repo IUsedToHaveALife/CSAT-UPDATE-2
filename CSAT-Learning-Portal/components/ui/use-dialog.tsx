@@ -60,22 +60,20 @@ export function useConfirm() {
   const ConfirmDialog = React.useCallback(() => {
     return (
       <Dialog open={open} onOpenChange={(v) => !v && handleClose(false)}>
-        <DialogContent>
+        <DialogContent overlayClassName="z-[1100]" className="z-[1101] sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{options.title}</DialogTitle>
             {options.description && (
               <DialogDescription>
-                {typeof options.description === 'string'
-                  ? options.description
-                  : <div>{options.description}</div>}
+                {options.description}
               </DialogDescription>
             )}
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => handleClose(false)}>
+            <Button type="button" variant="outline" onClick={() => handleClose(false)}>
               {options.cancelText ?? 'Hủy'}
             </Button>
-            <Button
+            <Button type="button"
               variant={options.variant === 'destructive' ? 'destructive' : 'default'}
               onClick={() => handleClose(true)}
             >
@@ -142,7 +140,7 @@ export function useAlert() {
   const AlertDialog = React.useCallback(() => {
     return (
       <Dialog open={open} onOpenChange={(v) => !v && handleClose()}>
-        <DialogContent>
+        <DialogContent overlayClassName="z-[1100]" className="z-[1101] sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <span>{icon}</span>
@@ -150,14 +148,12 @@ export function useAlert() {
             </DialogTitle>
             {options.description && (
               <DialogDescription>
-                {typeof options.description === 'string'
-                  ? options.description
-                  : <div>{options.description}</div>}
+                {options.description}
               </DialogDescription>
             )}
           </DialogHeader>
           <DialogFooter>
-            <Button onClick={handleClose}>
+            <Button type="button" onClick={handleClose}>
               {options.confirmText ?? 'Đóng'}
             </Button>
           </DialogFooter>

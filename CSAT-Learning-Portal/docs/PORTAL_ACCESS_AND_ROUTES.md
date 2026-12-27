@@ -18,7 +18,7 @@ Biểu mẫu đăng nhập giữ trạng thái đang chuyển cổng khi thành 
 |---|---|---|
 | Nội dung, nhận xét, điểm danh và thêm/hủy lịch chưa chốt | Theo lớp/buổi được phân công | Theo nghiệp vụ hiện có |
 | Tạo học sinh mới và xếp vào lớp | Có, một giao dịch; không xem danh sách học sinh tổng | Có |
-| Xem hồ sơ và toàn bộ lịch sử học sinh | Học sinh chưa lưu trữ trong lớp hoạt động đang phụ trách; gồm lớp khác/nhận xét nháp, chỉ đọc | Có |
+| Xem hồ sơ và toàn bộ lịch sử học sinh | Học sinh trong lớp hoạt động đang phụ trách; gồm lớp khác/nhận xét nháp, chỉ đọc | Có |
 | Gia hạn kèm lịch, đổi loại lớp | Có, kiểm phân công hiện tại; loại lớp kiểm revision và quy tắc E riêng | Có |
 | Xác nhận đã thu | Đủ dư nợ dương của từng chứng từ đã chốt | Có, qua sổ giao dịch |
 | Sửa hồ sơ học sinh, đổi học phí/phí trung tâm/gia sư | Không | Có |

@@ -5,9 +5,9 @@ b=w.chromium.launch(channel='msedge')
 p=b.new_page(viewport={'width':1360,'height':1000})
 p.route('**/*',lambda r:r.continue_() if r.request.url.startswith(('http://127.0.0.1:','file:')) else r.abort())
 p.on('pageerror',lambda e:print('ERROR',str(e)[:120]))
-origin='http://127.0.0.1:3116'
+from portal_login import ORIGIN as origin
 p.goto(Path('.local/gia-su-oj.html').resolve().as_uri(),wait_until='domcontentloaded')
-p.wait_for_url('**/tutor/oj',timeout=35000)
+p.wait_for_url('**/tutor/dashboard?view=scheduled',timeout=35000)
 p.wait_for_timeout(1400)
 p.set_default_timeout(11000)
 def txt():
@@ -56,8 +56,8 @@ button('Tạo và giao').wait_for()
 assert not p.locator('[data-problem]').count() and not p.locator('[data-template]').count()
 assert not p.get_by_label('Tên cuộc thi').input_value()
 assert button('Tạo và giao').is_disabled()
-p.on('dialog',lambda dialog:dialog.accept())
 button('Hủy').click()
+p.get_by_role('dialog').last.get_by_role('button',name='Bỏ bản nháp',exact=True).click()
 p.get_by_role('button',name='Bài tập về nhà ·').first.click()
 draft('A1-khoa-2026-02-L01-VN')
 assert p.get_by_label('Phân loại').input_value()=='homework'

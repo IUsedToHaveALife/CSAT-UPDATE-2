@@ -5,9 +5,9 @@ b=w.chromium.launch(channel='msedge')
 p=b.new_page(viewport={'width':1360,'height':1000})
 p.route('**/*',lambda r:r.continue_() if r.request.url.startswith(('http://127.0.0.1:','file:')) else r.abort())
 p.on('pageerror',lambda e:print('ERROR',str(e)[:120]))
-origin='http://127.0.0.1:3116'
+from portal_login import ORIGIN as origin
 p.goto(Path('.local/gia-su-oj.html').resolve().as_uri(),wait_until='domcontentloaded')
-p.wait_for_url('**/tutor/oj',timeout=35000)
+p.wait_for_url('**/tutor/dashboard?view=scheduled',timeout=35000)
 p.wait_for_timeout(1400)
 p.set_default_timeout(11000)
 def txt():
@@ -80,13 +80,15 @@ if choice(get(other),'qa_vonglap')[0]['id'] not in prior:
  update(other,'remove','qa_vonglap')
 assert get(other)['other']==prior
 assert len(get(scope)['current']['contest_ids'])==2
-p.on('dialog',lambda dialog:dialog.accept())
 button('Gỡ').first.click()
+p.get_by_role('dialog').last.get_by_role('button',name='Gỡ liên kết').click()
 if choice(get(other),'qa_vonglap')[0]['id'] not in prior:
  button('Tải lại').click()
  button('Gỡ').first.click()
+ p.get_by_role('dialog').last.get_by_role('button',name='Gỡ liên kết').click()
 expect(button('Bài tập về nhà · 1')).to_be_visible()
 button('Gỡ').first.click()
+p.get_by_role('dialog').last.get_by_role('button',name='Gỡ liên kết').click()
 expect(button('Bài tập về nhà · 0')).to_be_visible()
 assert not get(scope)['current']['contest_ids']
 assert get(other)['other']==prior

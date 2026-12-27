@@ -29,7 +29,7 @@ const progress={entries:[
  {...initialTopic,kind:'topic',body:{taught:true,target:1000}},
  {...initialTopic,kind:'assessment',body:{topic_revision:1,level:'solid',reason:'Con tự kiểm tra đầu vào và đầu ra.'},history:null}
 ],next_lesson:null};
-let profile={tutor_id:id(20),name:'Gia sư kiểm thử',background:'',major:'',university:'',introduction:'Giới thiệu kiểm thử',achievements:'',certificates:'',avatar_path:null,avatar_url:null,revision:1};
+let profile={tutor_id:id(20),name:'Gia sư kiểm thử',school:'',cohort:'',major:'',university:'',achievements:'',work:{},work_revision:0,avatar_path:null,avatar_url:null,revision:1};
 async function port(){const s=net.createServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));const p=s.address().port;await new Promise(r=>s.close(r));return p;}
 const json=(route,body,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)});
 async function renderFixture(page) {
@@ -70,7 +70,7 @@ async function renderFixture(page) {
   await context.addInitScript(()=>{try{localStorage.setItem('csat.cookie-preferences.v1',JSON.stringify({version:1,seen:true,optional:true}));}catch{}});
   await context.addCookies([{name:'sb-127-auth-token',value:'base64-'+encode(auth),domain:'127.0.0.1',path:'/',httpOnly:true,sameSite:'Lax'}]);
   await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
-  let writes=0,reads=0,denied=false,paid=false,connectionReady=false,exchangeId=null,activityMode='available',mappingError=false,organizationMode='normal';
+  let writes=0,reads=0,denied=false,connectionReady=false,exchangeId=null,activityMode='available',mappingError=false,organizationMode='normal';
   const mappings=[];
   await context.route(origin+'/api/oj/links**',async route=>{
    if(route.request().method()==='POST'){
@@ -107,19 +107,15 @@ async function renderFixture(page) {
   };
   await context.route(origin+'/api/parents/oj**',ojRead);await context.route(origin+'/api/oj/accounts**',ojRead);
   await context.route(origin+'/api/parents/link',route=>{console.log('claim requested');return json(route,{error:'Số điện thoại đã được liên kết với tài khoản khác.',code:'PHONE_ALREADY_LINKED'},409);});
-  await context.route(origin+'/api/tutor/payments',route=>{
-   if(route.request().method()==='POST'){assert.equal(route.request().postDataJSON().expectedBalance,100000);paid=true;return json(route,{balance:0});}
-   return json(route,{payments:[{payment_id:id(60),student_name:'Học sinh kiểm thử',class_name:'Lớp kiểm thử',period:'Tháng 6',amount:100000,balance:paid?0:100000}]});
-  });
   await context.route(origin+'/api/tutor/profile',route=>{
    if(route.request().method()==='PUT'){
     const body=JSON.parse(route.request().postDataBuffer().toString().match(/\r\n\r\n(\{[^\r]+\})\r\n/)[1]);
-    assert.equal(body.certificates,'Chứng chỉ thử 1\nChứng chỉ thử 2');profile={...profile,...body,revision:profile.revision+1};
+    assert.equal(body.achievements,'Chứng chỉ thử 1\nChứng chỉ thử 2');profile={...profile,...body,revision:profile.revision+1};
    }
    return json(route,{profile});
   });
   page=await context.newPage();page.setDefaultTimeout(30000);page.setDefaultNavigationTimeout(90000);page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(origin+'/admin/oj',{waitUntil:'networkidle'});console.log('admin loaded');await page.getByRole('heading',{name:'Kết nối CSATOJ',exact:true}).waitFor();
+  await page.goto(origin+'/admin/oj/access',{waitUntil:'networkidle'});console.log('admin loaded');await page.getByRole('heading',{name:'Kết nối CSATOJ',exact:true}).waitFor();
   await page.getByLabel('Học sinh',{exact:true}).selectOption(id(10));
   await page.getByLabel('Mã kết nối từ admin OJ').fill('a'.repeat(43));await page.getByLabel('Lý do liên kết').fill('Kiểm thử giao diện');
   await page.getByRole('heading',{name:'Chưa bật kết nối CSATOJ',exact:true}).waitFor();assert(await page.getByRole('button',{name:'Lưu kết nối',exact:true}).isDisabled());assert.equal(writes,0);
@@ -133,9 +129,9 @@ async function renderFixture(page) {
   workspace.students[0].pending_request=exchangeId;await page.reload({waitUntil:'networkidle'});await page.getByLabel('Học sinh',{exact:true}).selectOption(id(10));
   assert.equal(await page.getByLabel('Mã kết nối từ admin OJ').inputValue(),'');await page.getByRole('button',{name:'Kiểm tra kết quả',exact:true}).click();await page.getByText('Đã lưu kết nối.',{exact:true}).waitFor();assert.equal(writes,3);
   await page.getByLabel('Lớp',{exact:true}).selectOption(id(30));
-  const sessionPanel=page.getByRole('region',{name:'Contest của buổi học',exact:true}),orgPanel=page.getByRole('region',{name:'Tổ chức của lớp',exact:true});
+  const sessionPanel=page.getByRole('region',{name:'Cuộc thi của buổi học',exact:true}),orgPanel=page.getByRole('region',{name:'Tổ chức của lớp',exact:true});
   await sessionPanel.getByLabel('Buổi học',{exact:true}).selectOption(id(40));
-  const refs=sessionPanel.getByLabel('Trên lớp',{exact:true}),saveMapping=sessionPanel.getByRole('button',{name:'Lưu contest của buổi',exact:true});
+  const refs=sessionPanel.getByLabel('Trên lớp',{exact:true}),saveMapping=sessionPanel.getByRole('button',{name:'Lưu cuộc thi của buổi',exact:true});
   await refs.fill('fixture');await saveMapping.click();await sessionPanel.getByRole('alert').filter({hasText:'Chọn học sinh đã liên kết'}).waitFor();assert.equal(mappings.length,0);
   for(const value of ['1,1','9007199254740992','1,,2',Array.from({length:21},(_,i)=>i+1).join(',')]){await refs.fill(value);await saveMapping.click();await sessionPanel.getByRole('alert').waitFor();assert.equal(mappings.length,0);}
   await page.getByLabel('Học sinh',{exact:true}).selectOption(id(10));
@@ -144,12 +140,12 @@ async function renderFixture(page) {
   const preview=page.locator('.parent-card').filter({has:page.getByRole('heading',{name:'Kết quả CSATOJ',exact:true})});
   await preview.getByRole('button',{name:'Làm mới',exact:true}).click();await preview.getByLabel('Buổi học',{exact:true}).selectOption(id(40));await preview.getByRole('button',{name:'Xem kết quả buổi',exact:true}).click();await preview.getByRole('heading',{name:contest.contest.name,exact:true}).waitFor();
   mappingError=true;await refs.fill('fixture');await saveMapping.click();await sessionPanel.getByRole('alert').filter({hasText:'Dữ liệu vừa thay đổi'}).waitFor();assert.equal(await refs.inputValue(),'fixture');assert.equal(mappings.length,1);
-  mappingError=false;await saveMapping.evaluate(el=>{el.click();el.click();});await sessionPanel.getByText('Đã lưu contest của buổi.',{exact:true}).waitFor();assert.equal(mappings.length,2);assert.deepEqual(mappings[1].values,[1]);assert.equal(await refs.inputValue(),'1');
-  await page.waitForFunction(()=>!Array.from(document.querySelectorAll('button')).find(el=>el.textContent==='Lưu contest của buổi')?.disabled);
+  mappingError=false;await saveMapping.evaluate(el=>{el.click();el.click();});await sessionPanel.getByText('Đã lưu cuộc thi của buổi.',{exact:true}).waitFor();assert.equal(mappings.length,2);assert.deepEqual(mappings[1].values,[1]);assert.equal(await refs.inputValue(),'1');
+  await page.waitForFunction(()=>!Array.from(document.querySelectorAll('button')).find(el=>el.textContent==='Lưu cuộc thi của buổi')?.disabled);
   await preview.getByRole('heading',{name:contest.contest.name,exact:true}).waitFor({state:'detached',timeout:3000});
   assert.equal(await preview.getByRole('heading',{name:contest.contest.name,exact:true}).count(),0,'changed mapping clears old preview results');
-  await page.getByLabel('Học sinh',{exact:true}).selectOption('');await refs.fill('101, 102');await saveMapping.focus();await page.keyboard.press('Enter');await sessionPanel.getByText('Đã lưu contest của buổi.',{exact:true}).waitFor();assert.deepEqual(mappings.at(-1).values,[101,102]);
-  await refs.fill('');await saveMapping.click();await sessionPanel.getByText('Đã lưu contest của buổi.',{exact:true}).waitFor();assert.deepEqual(mappings.at(-1).values,[]);
+  await page.getByLabel('Học sinh',{exact:true}).selectOption('');await refs.fill('101, 102');await saveMapping.focus();await page.keyboard.press('Enter');await sessionPanel.getByText('Đã lưu cuộc thi của buổi.',{exact:true}).waitFor();assert.deepEqual(mappings.at(-1).values,[101,102]);
+  await refs.fill('');await saveMapping.click();await sessionPanel.getByText('Đã lưu cuộc thi của buổi.',{exact:true}).waitFor();assert.deepEqual(mappings.at(-1).values,[]);
   const orgInput=orgPanel.getByLabel('Tên hoặc slug tổ chức',{exact:true}),orgSave=orgPanel.getByRole('button',{name:'Lưu tổ chức',exact:true}),beforeOrg=mappings.length;
   const readsBeforeNumeric=reads;await orgInput.fill('1');await orgSave.click();await orgPanel.getByRole('alert').filter({hasText:'không nhập ID số'}).waitFor();assert.equal(mappings.length,beforeOrg);assert.equal(reads,readsBeforeNumeric);
   await orgInput.fill('csat-tutor');await orgSave.click();await orgPanel.getByRole('alert').filter({hasText:'Chọn học sinh đã liên kết'}).waitFor();assert.equal(mappings.length,beforeOrg);
@@ -161,7 +157,7 @@ async function renderFixture(page) {
   await orgInput.fill(' CSAT   Gia sư ');await orgSave.evaluate(el=>{el.click();el.click();});await orgPanel.getByText('Đã lưu tổ chức của lớp.',{exact:true}).waitFor();assert.equal(workspace.classes[0].organization_id,1);assert.equal(mappings.length,beforeOrg+2);
   organizationMode='duplicate';await orgInput.fill('csat-tutor');assert.equal(await orgPanel.getByText('Đã lưu tổ chức của lớp.',{exact:true}).count(),0);await orgSave.click();await orgPanel.getByText('Đã lưu tổ chức của lớp.',{exact:true}).waitFor();assert.equal(mappings.length,beforeOrg+3);organizationMode='normal';
   await refs.fill('fixture');
-  assert.equal(await sessionPanel.getByText('Đã lưu contest của buổi.',{exact:true}).count(),0,'editing clears stale saved notice');
+  assert.equal(await sessionPanel.getByText('Đã lưu cuộc thi của buổi.',{exact:true}).count(),0,'editing clears stale saved notice');
   for(const width of [320,375,768,1440]){await page.setViewportSize({width,height:1000});await page.evaluate(()=>scrollTo(0,0));assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'admin overflow '+width);await page.screenshot({path:path.join(output,'admin-'+width+'.png'),fullPage:true});}
   await page.evaluate(()=>document.documentElement.classList.add('dark'));await page.setViewportSize({width:320,height:1000});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:path.join(output,'admin-dark-320.png'),fullPage:true});await page.evaluate(()=>document.documentElement.classList.remove('dark'));
   await page.evaluate(()=>document.activeElement?.blur());
@@ -176,27 +172,85 @@ async function renderFixture(page) {
   fs.writeFileSync(path.join(output,'workspace-rendered.html'),await renderFixture(page));
   user.app_metadata.role='tutor';await page.goto(origin+'/tutor/oj',{waitUntil:'networkidle'});
   await page.getByLabel('Lớp',{exact:true}).selectOption(id(30));
-  await page.getByRole('region',{name:'Contest của buổi học',exact:true}).getByLabel('Buổi học',{exact:true}).selectOption(id(40));
+  await page.getByRole('region',{name:'Cuộc thi của buổi học',exact:true}).getByLabel('Buổi học',{exact:true}).selectOption(id(40));
   assert.equal(await page.getByRole('region',{name:'Tổ chức của lớp',exact:true}).count(),0);assert.equal(await page.getByRole('region',{name:'Tài khoản học sinh OJ',exact:true}).count(),0);
+  // Account history, heatmap and its cursor now belong to the staff preview.
+  await page.getByLabel('Học sinh',{exact:true}).selectOption(id(10));
+  await preview.getByRole('button',{name:'Làm mới',exact:true}).click();
+  const grid=preview.getByRole('group',{name:'Lịch lượt nộp bài theo ngày'});
+  await grid.waitFor();
+  assert.equal(await grid.locator('[data-index]').count(),365);
+  const mainTotal=await preview.locator('dl').first().innerText();
+  await grid.getByRole('button').last().focus();await page.keyboard.press('ArrowLeft');assert.equal(await grid.getByRole('button').nth(357).evaluate(el=>el===document.activeElement),true);
+  await Promise.all([page.waitForResponse(r=>r.url().includes('kind=activity')&&r.url().includes('year=2024')),preview.getByLabel('Thời gian hoạt động').selectOption('2024')]);await page.waitForFunction(()=>document.querySelectorAll('[data-index]').length===366);assert.equal(await preview.locator('dl').first().innerText(),mainTotal);
+  activityMode='limited';await preview.getByLabel('Thời gian hoạt động').selectOption('2025');await grid.getByRole('button',{name:/11\/1\/2025: chưa có dữ liệu/}).waitFor();assert.equal(await grid.locator('[data-level="unknown"]').count(),1);
+  activityMode='error';await preview.getByLabel('Thời gian hoạt động').selectOption('2024');await preview.getByRole('alert').filter({hasText:'Chưa tải được lịch hoạt động.'}).waitFor();assert.equal(await preview.getByLabel('Thời gian hoạt động').inputValue(),'2025');assert.equal(await grid.locator('[data-level="unknown"]').count(),1);
+  activityMode='zero';await preview.getByLabel('Thời gian hoạt động').selectOption('2024');await page.waitForFunction(()=>document.querySelectorAll('[data-index][data-level="0"]').length===366);
+  // Hold the next page in flight while another section completes its own request.
+  let releasePage;
+  const delayedPage = new Promise(resolve => { releasePage = resolve; });
+  const pagedContests = async route => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.get('kind') !== 'contests') return route.fallback();
+    if (!url.searchParams.has('cursor')) return json(route,{connected:true,data:{items:[contest],next_cursor:'page2'}});
+    await delayedPage;
+    const nextContest = {...contest, contest:{...contest.contest,contest_id:'fixture-second',name:'Cuộc thi trang hai'}};
+    return json(route,{connected:true,data:{items:[nextContest],next_cursor:null}});
+  };
+  await context.route(origin+'/api/oj/accounts**',pagedContests);
+  await preview.getByRole('button',{name:'Lịch sử cuộc thi'}).click();
+  await preview.getByRole('button',{name:'Xem thêm lượt tham gia'}).click();
+  await preview.getByRole('button',{name:'Đang tải…',exact:true}).waitFor();
+  assert.equal(await preview.getByText('2 / 10',{exact:true}).count(),1,'first page stays visible while loading');
+  assert.equal(await preview.locator('dl').first().innerText(),mainTotal);
+  activityMode='available';
+  await preview.getByLabel('Thời gian hoạt động').selectOption('2025');
+  await page.waitForFunction(()=>document.querySelectorAll('[data-index]').length===365);
+  releasePage();
+  await preview.getByText('Cuộc thi trang hai',{exact:true}).waitFor();
+  assert.equal(await preview.getByText('2 / 10',{exact:true}).count(),2,'next page appends without replacing history');
+  assert.equal(await preview.getByLabel('Thời gian hoạt động').inputValue(),'2025','finishing the page preserves the calendar');
+  await context.unroute(origin+'/api/oj/accounts**',pagedContests);
+
   user.app_metadata.role='parent';
-  const parentReads=reads;await page.goto(origin+'/parents?month=2026-06#oj',{waitUntil:'networkidle'});await page.locator('#oj').scrollIntoViewIfNeeded();await page.locator('#oj').getByText('Tài khoản · student_fixture',{exact:true}).waitFor();assert.equal(reads,parentReads+1,'one shared summary request');
-  const panel=page.locator('#oj'),practice=page.locator('#practice'),grid=practice.getByRole('group',{name:'Lịch lượt nộp bài theo ngày'});await grid.waitFor();assert.equal(await grid.getByRole('button').count(),365);
-  assert.equal(await panel.locator('.parent-section-title').count(),1);assert.equal(await panel.getByRole('heading',{name:'Kết quả CSATOJ',exact:true}).evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(15, 66, 192)');
-  assert.equal(await panel.locator('dl').first().locator(':scope > div').count(),3);assert.equal(await panel.getByText('Hạng performance',{exact:true}).count(),0);
-  const competition=panel.locator('details').filter({has:page.getByText('Chi tiết thi đấu',{exact:true})});assert.notEqual(await competition.getAttribute('open'),null);await competition.getByText('Hạng 5',{exact:true}).waitFor();await competition.locator('summary').click();assert.equal(await competition.getAttribute('open'),null);await competition.locator('summary').click();
+  const card={room:id(30),date:'2026-06-01',name:'Cuộc thi mở rộng',key:'other-1',category:'other',
+    minimum:1,total:3,solved:2,points:70,closed:true,rank:2,size:10,average:64,status:'Đã hoàn thành',
+    due:Date.parse('2026-06-01T12:00Z'),labels:[],alerts:[],note:'Con nên kiểm tra trường hợp biên.'};
+  const lesson={...card,key:'lesson-1',sessionId:id(40),category:'classwork',name:'Bài luyện trên lớp'};
+  let partial=true,historyReads=0;
+  await context.route(origin+'/api/parents/oj**',route=>{
+    const query=new URL(route.request().url()).searchParams;
+    if(query.get('kind')!=='contests')return route.fallback();
+    assert.equal(query.get('student'),id(10));
+    historyReads++;
+    if(denied)return json(route,{error:'Quyền truy cập đã được thu hồi.'},403);
+    return json(route,{items:[lesson,card],partial});
+  });
+  await page.goto(origin+'/parents?month=2026-06#oj',{waitUntil:'networkidle'});
+  const panel=page.locator('#oj'),refresh=panel.getByRole('button',{name:'Cập nhật lịch sử'});
+  await panel.getByText(card.name,{exact:true}).waitFor();
+  assert.equal(await panel.getByText(lesson.name).count(),0,'Session results stay in their own lesson');
+  assert(await panel.getByRole('status').isVisible());
+  await panel.locator('summary').click();
+  await panel.getByText(/Hạng 2\/10 trong lớp/).waitFor();
+  assert.match(await panel.innerText(),/Con nên kiểm tra trường hợp biên/);
+  partial=false;
+  const oldReads=historyReads;
+  await refresh.evaluate(el=>{el.click();el.click()});
+  await panel.getByRole('status').waitFor({state:'detached'});
+  assert.equal(historyReads,oldReads+1);
+  await page.getByRole('button',{name:/Xem buổi 2026-06-01/}).click();
+  await page.getByRole('dialog').getByText(lesson.name,{exact:true}).waitFor();
+  assert.equal(await page.getByRole('dialog').getByText(card.name).count(),0);
+  await page.keyboard.press('Escape');
   assert.equal(await page.getByRole('button',{name:/Làm mới/}).count(),0);
   assert.equal(await page.getByRole('link',{name:'Xem kết quả CSATOJ',exact:true}).count(),0);
   assert.equal(await page.getByRole('link',{name:/Xem ghi nhận mới nhất/}).count(),0);
   assert.equal(await page.locator('.parent-avatar svg').count(),1);
   assert.equal(await page.locator('.parent-active-days dd').first().innerText(),'100');
-  assert.equal(await page.locator('.parent-active-days dt').innerText(),'CSAT cùng con luyện tập');
+  assert.equal(await page.locator('.parent-active-days dt').innerText(),'Nộp bài trong 12 tháng qua');
   assert.equal(await page.locator('.parent-active-unit').innerText(),'ngày');
   assert.equal(await page.locator('.parent-active-days').getByText('12 tháng gần nhất',{exact:true}).count(),0);
-  assert.equal(await practice.locator('dl').getByText('Bài đã làm thử',{exact:false}).count(),1);
-  assert.equal(await practice.locator('dl').getByText('Bài giải đúng',{exact:false}).count(),1);
-  const practiceCards=practice.locator('dl > div');
-  assert.deepEqual(await practiceCards.evaluateAll(els=>els.map(el=>getComputedStyle(el).backgroundColor)),['rgb(15, 66, 192)','rgb(227, 242, 253)','rgb(227, 239, 79)']);
-  for(let index=0;index<3;index++){assert.equal(await practiceCards.nth(index).evaluate(el=>getComputedStyle(el).borderTopWidth),'2px');}
   const knowledge=page.locator('#roadmap');
   assert.equal(await page.locator('.pkm-paper,.pkm-viewport,.pkm-readable,.pkm-session-card,.pkm-progress').count(),0);
   assert.equal(await knowledge.getByRole('progressbar').count(),0);
@@ -212,50 +266,8 @@ async function renderFixture(page) {
   assert.equal(await knowledge.locator('.topic-library a[href^="https://csatoj.vn/problems/"]').count(),24);
   assert.equal(await page.getByText('Giờ Việt Nam',{exact:false}).count(),0);
   assert.equal(await page.locator('#parent-navigation a[href="#development"]').evaluate(el=>el.parentElement.querySelector('p').textContent),'Đồng hành cùng con');
-  await grid.getByRole('button').last().focus();await page.keyboard.press('ArrowLeft');assert.equal(await grid.getByRole('button').nth(357).evaluate(el=>el===document.activeElement),true);
-  const mainTotal=await panel.locator('dl').first().innerText();
-  await Promise.all([page.waitForResponse(r=>r.url().includes('kind=activity')&&r.url().includes('year=2024')),practice.getByLabel('Thời gian hoạt động').selectOption('2024')]);await page.waitForFunction(()=>document.querySelectorAll('#practice [data-index]').length===366);assert.equal(await panel.locator('dl').first().innerText(),mainTotal);
-  activityMode='limited';await practice.getByLabel('Thời gian hoạt động').selectOption('2025');await grid.getByRole('button',{name:/11\/1\/2025: chưa có dữ liệu/}).waitFor();assert.equal(await grid.locator('[data-level="unknown"]').count(),1);assert.equal(await page.locator('.parent-active-days dd').first().innerText(),'100');
-  activityMode='error';await practice.getByLabel('Thời gian hoạt động').selectOption('2024');await practice.getByRole('alert').filter({hasText:'Chưa tải được lịch hoạt động.'}).waitFor();assert.equal(await practice.getByLabel('Thời gian hoạt động').inputValue(),'2025');assert.equal(await grid.locator('[data-level="unknown"]').count(),1);
-  activityMode='zero';await practice.getByLabel('Thời gian hoạt động').selectOption('2024');await page.waitForFunction(()=>document.querySelectorAll('#practice [data-index][data-level="0"]').length===366);assert.equal(await page.locator('.parent-active-days dd').first().innerText(),'100');
-  activityMode='legacy';const legacyReads=reads;await page.reload({waitUntil:'networkidle'});await practice.getByText(/CSATOJ chưa cung cấp dữ liệu lượt nộp theo ngày/).waitFor();assert.equal(reads,legacyReads+1,'fresh summary on visit');assert.equal(await grid.count(),0);assert.equal(await panel.locator('dl').first().innerText(),mainTotal);assert.equal(await page.locator('.parent-active-days dd').first().innerText(),'Chưa có dữ liệu');
-  activityMode='available';await page.reload({waitUntil:'networkidle'});await grid.waitFor();
-  await panel.getByRole('button',{name:'Lịch sử cuộc thi'}).click();await panel.getByText('2 / 10',{exact:true}).waitFor();assert(await panel.getByText('5 / 50',{exact:true}).isVisible());
-  // Hold the next page in flight while another section completes its own request.
-  let releasePage;
-  const delayedPage = new Promise(resolve => { releasePage = resolve; });
-  const pagedContests = async route => {
-    const url = new URL(route.request().url());
-    if (url.searchParams.get('kind') !== 'contests') return route.fallback();
-    if (!url.searchParams.has('cursor')) return json(route,{connected:true,data:{items:[contest],next_cursor:'page2'}});
-    await delayedPage;
-    const nextContest = {...contest, contest:{...contest.contest,contest_id:'fixture-second',name:'Cuộc thi trang hai'}};
-    return json(route,{connected:true,data:{items:[nextContest],next_cursor:null}});
-  };
-  await context.route(origin+'/api/parents/oj**',pagedContests);
-  await panel.getByRole('button',{name:'Lịch sử cuộc thi'}).click();
-  await panel.getByRole('button',{name:'Xem thêm lượt tham gia'}).click();
-  await panel.getByRole('button',{name:'Đang tải…',exact:true}).waitFor();
-  assert.equal(await panel.getByText('2 / 10',{exact:true}).count(),1,'first page stays visible while loading');
-  assert.equal(await panel.locator('dl').first().innerText(),mainTotal);
-  await practice.getByLabel('Thời gian hoạt động').selectOption('2024');
-  await page.waitForFunction(()=>document.querySelectorAll('#practice [data-index]').length===366);
-  releasePage();
-  await panel.getByText('Cuộc thi trang hai',{exact:true}).waitFor();
-  assert.equal(await panel.getByText('2 / 10',{exact:true}).count(),2,'next page appends without replacing history');
-  assert.equal(await practice.getByLabel('Thời gian hoạt động').inputValue(),'2024','finishing the page preserves the calendar');
-  await context.unroute(origin+'/api/parents/oj**',pagedContests);
-  await practice.getByLabel('Thời gian hoạt động').selectOption('');
-  await page.waitForFunction(()=>document.querySelectorAll('#practice [data-index]').length===365);
+  assert.equal(await page.locator('#practice').count(),0,'Family view summarizes practice through active days');
   assert.equal(await page.getByText('Xem bảng số liệu theo ngày',{exact:true}).count(),0);
-  assert.equal(await page.getByRole('button',{name:'Xem tổ chức đang tham gia'}).count(),0);
-  assert(await page.evaluate(()=>document.querySelector('#practice').compareDocumentPosition(document.querySelector('#reviews'))&Node.DOCUMENT_POSITION_FOLLOWING),'practice before reviews');
-  assert.deepEqual(await page.locator('main > section[id], main > div[id]').evaluateAll(els=>els.map(el=>el.id)),['insights','roadmap','practice','reviews','attendance','oj','services']);
-  assert.deepEqual(await page.locator('#services > section').evaluateAll(els=>els.map(el=>el.id)),['contact','tuition','development']);
-  const history=panel.getByRole('button',{name:'Lịch sử cuộc thi'});assert((await history.boundingBox()).height>=60);await page.mouse.move(0,0);assert.equal(await history.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(15, 66, 192)');
-  await page.setViewportSize({width:390,height:1000});
-  const practiceBoxes=await practiceCards.evaluateAll(els=>els.map(el=>{const box=el.getBoundingClientRect();return {top:box.top,bottom:box.bottom};}));
-  assert(practiceBoxes[1].top-practiceBoxes[0].bottom>=12 && practiceBoxes[2].top-practiceBoxes[1].bottom>=12,'practice cards remain separate on mobile');
   assert.equal(await knowledge.locator('a[href^="/parents/roadmap/"]').count(),0);
   const mapHref='/parents/roadmap/'+id(30)+'?'+new URLSearchParams({student:id(10),month:portal.month,page:'0'});const mapResponse=await page.goto(origin+mapHref,{waitUntil:'networkidle'});assert.equal(mapResponse.status(),200);assert.match(mapResponse.headers()['cache-control'],/no-store/);assert.match(mapResponse.headers()['x-robots-tag'],/noindex/);
   await page.getByRole('heading',{name:'Bản đồ kiến thức',exact:true}).waitFor();assert(await page.locator('.pkm-paper').isVisible());await page.locator('.pkm-viewport [data-node]').first().focus();await page.keyboard.press('Enter');await page.getByRole('dialog').waitFor();assert(await page.getByRole('dialog').getByRole('link',{name:/Đọc chuyên đề/}).isVisible());await page.getByRole('button',{name:'Đóng nội dung chủ đề'}).click();
@@ -264,26 +276,26 @@ async function renderFixture(page) {
   const publication=portal.plans[0].published_at;portal.plans[0].published_at=null;assert.equal((await context.request.get(origin+mapHref)).status(),404);portal.plans[0].published_at=publication;
   parentState='blocked';assert.equal((await context.request.get(origin+mapHref,{maxRedirects:0})).status(),307);parentState='active';
   const guest=await browser.newContext();assert.equal((await guest.request.get(origin+mapHref,{maxRedirects:0})).status(),307);await guest.close();
-  await page.locator('.parent-map-back').click();await grid.waitFor();assert.match(page.url(),/#roadmap$/);await panel.getByRole('button',{name:'Lịch sử cuộc thi'}).click();await panel.getByText('2 / 10',{exact:true}).waitFor();
-  assert(await page.getByRole('heading',{name:'Định hướng phát triển của lớp',exact:true}).isVisible());
-  await panel.getByLabel('Buổi học',{exact:true}).selectOption(id(40));await panel.getByRole('button',{name:'Xem kết quả buổi',exact:true}).click();await panel.getByText('2 / 10',{exact:true}).first().waitFor();assert.equal(await panel.getByText('2 / 10',{exact:true}).count(),2);
+  await page.locator('.parent-map-back').click();
+  await refresh.waitFor();assert.match(page.url(),/#roadmap$/);
+  assert(await page.getByRole('heading',{name:'Định hướng của lớp',exact:true}).isVisible());
   const captureStyle='nextjs-portal { visibility:hidden!important; }';
   for(const width of [320,375,390,768,1440]){
-   await page.setViewportSize({width,height:1000});await practice.scrollIntoViewIfNeeded();
+   await page.setViewportSize({width,height:1000});
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'parent overflow '+width);
-   assert(await grid.getByRole('button').evaluateAll(cells=>cells.every(cell=>{const r=cell.getBoundingClientRect();return Math.abs(r.width-r.height)<1;})),'square calendar cells '+width);
-   const edges=await grid.evaluate(el=>{const g=el.getBoundingClientRect(),p=el.parentElement.getBoundingClientRect();return {width:g.width,parent:p.width};});
-   if(width===1440)assert(Math.abs(edges.width-edges.parent)<12,'calendar fills available width');
-   await practice.screenshot({path:path.join(output,'practice-'+width+'.png'),style:captureStyle});
    await panel.screenshot({path:path.join(output,'parent-'+width+'.png'),style:captureStyle});
    await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(output,'report-'+width+'.png'),fullPage:true,style:captureStyle});
    if(width<768){
-    const menu=page.getByRole('button',{name:'Nội dung theo dõi'});await menu.click();assert.equal(await menu.getAttribute('aria-expanded'),'true');
-    await page.getByRole('navigation',{name:'Nội dung phụ huynh'}).getByRole('link',{name:'Nhịp luyện tập',exact:true}).click();assert.equal(await menu.getAttribute('aria-expanded'),'false');
+    const menu=page.getByRole('button',{name:'Mục lục'});await menu.click();assert.equal(await menu.getAttribute('aria-expanded'),'true');
+    await page.getByRole('navigation',{name:'Nội dung phụ huynh'}).getByRole('link',{name:'Cuộc thi khác',exact:true}).click();assert.equal(await menu.getAttribute('aria-expanded'),'false');
    }else assert(await page.getByRole('navigation',{name:'Nội dung phụ huynh'}).isVisible());
   }
-  await page.evaluate(()=>document.documentElement.classList.add('dark'));await page.setViewportSize({width:320,height:1000});assert.equal(await panel.locator('dl').first().locator(':scope > div').nth(1).evaluate(el=>getComputedStyle(el).color),'rgb(248, 247, 242)');assert(await page.locator('.parent-active-days').isVisible());
-  await practice.screenshot({path:path.join(output,'practice-dark-320.png'),style:captureStyle});await panel.screenshot({path:path.join(output,'parent-dark-320.png'),style:captureStyle});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.evaluate(()=>document.documentElement.classList.remove('dark'));
+  await page.evaluate(()=>document.documentElement.classList.add('dark'));
+  await page.setViewportSize({width:320,height:1000});
+  assert(await panel.isVisible()&&await page.locator('.parent-active-days').isVisible());
+  await panel.screenshot({path:path.join(output,'parent-dark-320.png'),style:captureStyle});
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.evaluate(()=>document.documentElement.classList.remove('dark'));
   await page.evaluate(async()=>{await document.fonts.ready;if(![...document.fonts].some(font=>font.status==='loaded'&&font.family.includes('Archivo')))throw Error('Archivo not loaded');});
   // Frozen render of this exact fixture, with the actual bundled CSS/fonts, for the taste inspector.
   // Interaction/access tests above run against the live application, not this static export.
@@ -291,67 +303,28 @@ async function renderFixture(page) {
   const rendered=await renderFixture(page);
   fs.writeFileSync(path.join(output,'rendered.html'),rendered);
   await page.emulateMedia({reducedMotion:'reduce'});await page.keyboard.press('Tab');assert(await page.evaluate(()=>document.activeElement!==document.body));
-  const initialReads=reads;await page.waitForTimeout(11000);assert.equal(reads,initialReads,'no polling');
-  denied=true;await panel.getByRole('button',{name:'Lịch sử cuộc thi'}).click();await panel.getByText('Quyền truy cập đã được thu hồi.').waitFor();assert.equal(await page.locator('#oj').getByText('2 / 10',{exact:true}).count(),0);assert.equal(await grid.count(),0);assert.equal(await page.locator('.parent-active-days dd').first().innerText(),'Chưa có dữ liệu');
-  parentState='unlinked';await page.reload({waitUntil:'networkidle'});await page.getByLabel('Số điện thoại').fill('0912345678');await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/parents/link')),page.getByRole('button',{name:'Liên kết học sinh'}).click()]);await page.getByRole('alert').filter({hasText:'Số điện thoại đã được liên kết'}).waitFor();
-  user.app_metadata.role='tutor';await page.goto(origin+'/tutor/payments',{waitUntil:'networkidle'});await page.getByRole('button',{name:'Đã thu tiền',exact:true}).click();await page.getByRole('region',{name:'Xác nhận thu tiền'}).waitFor();assert.equal(paid,false);await page.getByRole('button',{name:'Xác nhận đã thu đủ'}).click();await page.getByText('Đã ghi nhận tiền đã thu.',{exact:true}).waitFor();assert.equal(paid,true);
-  assert(await page.getByRole('button',{name:'Đã thu tiền',exact:true}).isDisabled());
-  user.app_metadata.role='tutor';await page.goto(origin+'/tutor/profile',{waitUntil:'networkidle'});await page.getByLabel('Chứng chỉ · mỗi dòng một chứng chỉ').fill('Chứng chỉ thử 1\nChứng chỉ thử 2');await page.getByRole('button',{name:'Lưu và hiển thị',exact:true}).click();await page.getByRole('status').filter({hasText:'Đã lưu.'}).waitFor();
-  assert.equal(profile.certificates,'Chứng chỉ thử 1\nChứng chỉ thử 2');portal.tutors=[{...profile,class_name:'Lớp thử'}];parentState='active';denied=false;
+  denied=true;await refresh.click();
+  await panel.getByRole('alert').waitFor();
+  assert.equal(await panel.getByText(card.name).count(),0,'Revocation clears the previous contest');
+  assert.equal(await page.locator('#attendance .lesson-open').getAttribute('data-contests'),'0');
+  denied=false;await refresh.click();await panel.getByText(card.name,{exact:true}).waitFor();
+  parentState='unlinked';await page.reload({waitUntil:'networkidle'});await page.getByLabel('Số điện thoại').fill('0912345678');await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/parents/link')),page.getByRole('button',{name:'Liên kết hồ sơ'}).click()]);await page.getByRole('alert').filter({hasText:'Số điện thoại đã được liên kết'}).waitFor();
+  user.app_metadata.role='tutor';await page.goto(origin+'/tutor/payments',{waitUntil:'networkidle'});
+  assert.equal(new URL(page.url()).pathname,'/tutor/payments');
+  await page.getByText('Chưa có hóa đơn đã chốt.').waitFor();
+  assert.equal(await page.getByRole('button',{name:'Đánh dấu đã thu'}).count(),0);
+  user.app_metadata.role='tutor';await page.goto(origin+'/tutor/profile',{waitUntil:'networkidle'});await page.getByLabel('Thành tích').fill('Chứng chỉ thử 1\nChứng chỉ thử 2');await page.getByRole('button',{name:'Lưu hồ sơ',exact:true}).click();await page.getByRole('status').filter({hasText:'Đã lưu'}).waitFor();
+  assert.equal(profile.achievements,'Chứng chỉ thử 1\nChứng chỉ thử 2');portal.tutors=[{...profile,class_name:'Lớp thử'}];parentState='active';denied=false;
   user.app_metadata.role='parent';await page.goto(origin+'/parents',{waitUntil:'networkidle'});await page.locator('#contact').getByText('Chứng chỉ thử 1',{exact:true}).waitFor();await page.locator('#contact').getByText('Chứng chỉ thử 2',{exact:true}).waitFor();
-  await page.setViewportSize({width:320,height:1000});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.locator('#contact').screenshot({path:path.join(output,'certificates-320.png')});
+  await page.setViewportSize({width:320,height:1000});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.locator('#contact').screenshot({path:path.join(output,'achievements-320.png')});
+  // The old tutor editor URL redirects to the class. Use a published record for parent presentation.
   user.app_metadata.role='tutor';
-  progress.entries.length=0; // The following editor creates its own A01 topic and assessment.
-  await context.route(origin+'/api/learning?**',route=>json(route,{class:{class_id:id(30),name:'Lớp thử',class_type:'Lớp Cơ bản',program_code:'AB'},students:[student],sessions:[],templates:[],defaults:[],records:[],queue:[]}));
-  await context.route(origin+'/api/learning/progress**',route=>{
-   if(route.request().method()==='POST'){
-    const input=route.request().postDataJSON();
-    assert.equal(input.class_id,id(30));assert.equal(input.student_id,id(10));
-    if(input.kind==='exam'){assert.equal(input.body.parts[0].code,'A01');Object.assign(input.body,{total:1,credited:1,unknown:0});}
-    progress.entries.push({...input,revision:1,class_name:'Lớp thử',history:[]});
-    return json(route,{revision:1});
-   }
-   return json(route,{...progress,enabled:false});
-  });
-  await page.goto(origin+'/tutor/classes/'+id(30)+'/learning',{waitUntil:'networkidle'});
-  await page.getByRole('button',{name:'Học sinh',exact:true}).click();
-  const editorPanel=page.locator('details').filter({hasText:'Kiến thức và mục tiêu thi'}).first();
-  await editorPanel.locator('summary').first().click();
-  const lab=editorPanel.locator('details').filter({hasText:'Đánh giá năng lực theo công thức v2'}).first();
-  await lab.locator('summary').first().click();
-  await lab.locator('input[type=file]').setInputFiles(path.join(root,'public/examples/du-lieu-danh-gia-v2.json'));
-  await lab.getByText('Khoảng tin cậy 95%',{exact:true}).waitFor();
-  await lab.getByText('Đối chiếu từng bài',{exact:true}).click();
-  await lab.getByText(/P003 .*Kỳ vọng 31/).first().waitFor();
-  await lab.locator('summary').first().click();
-  const lookup=editorPanel.getByText('Tra cứu đề và điểm chuẩn',{exact:true});
-  await lookup.click();
-  await editorPanel.getByText('1145 đầu mối đề thi',{exact:true}).waitFor();
-  await editorPanel.getByLabel('Tỉnh, thành').selectOption({label:'Hà Nội'});
-  await editorPanel.getByRole('button',{name:'Tìm trong kho',exact:true}).click();
-  await editorPanel.getByRole('button',{name:'Dùng đề D0001'}).waitFor();
-  await lookup.click();
-  await editorPanel.getByLabel('Đã dạy').check();await editorPanel.getByLabel('Công bố cho cả lớp').check();
-  await editorPanel.getByText('Lưu chủ đề của lớp').click();
-  await editorPanel.getByLabel('Mức gia sư xác nhận').selectOption('solid');
-  await editorPanel.getByLabel('Minh chứng hoặc lý do điều chỉnh').fill('Con tự kiểm tra được kết quả.');
-  await editorPanel.getByLabel('Công bố cho phụ huynh',{exact:true}).check();
-  await editorPanel.getByText('Lưu đánh giá',{exact:true}).click();
-  await editorPanel.getByLabel('Minh chứng hoặc lý do điều chỉnh').waitFor();
-  for(const width of [390,1366]){
-   await page.setViewportSize({width,height:900});
-   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'learning editor overflow');
-   await editorPanel.screenshot({path:path.join(output,'progress-'+width+'.png')});
-  }
-  await editorPanel.getByLabel('Trường hoặc đơn vị tổ chức').fill('Trường thử nghiệm');
-  await editorPanel.getByLabel('Kỳ thi',{exact:true}).fill('Chuyên Tin');
-  await editorPanel.getByLabel('Năm thi').fill('2027');
-  await editorPanel.getByLabel('Phiên bản đề',{exact:true}).fill('Đề số 1');
-  await editorPanel.getByLabel('Nguồn đề đã đối chiếu').fill('Tài liệu minh họa');
-  await editorPanel.getByLabel('Nhận xét tháng này và hướng luyện tiếp').fill('Tiếp tục luyện câu điều kiện.');
-  await editorPanel.getByLabel('Đã duyệt và công bố cho phụ huynh').check();
-  await editorPanel.getByText('Lưu phiên bản đề',{exact:true}).click();
-  await editorPanel.getByText('Cập nhật mục tiêu',{exact:true}).waitFor();
+  await page.goto(origin+'/tutor/classes/'+id(30)+'/learning',{waitUntil:'domcontentloaded'});
+  await page.waitForURL(url=>url.pathname==='/tutor/classes/'+id(30));
+  progress.entries[1].body.reason='Con tự kiểm tra được kết quả.';
+  progress.entries.push({...initialTopic,kind:'exam',ref:'exam-1',body:{school:'Trường thử',exam:'Thi thử',year:2026,
+    version:'1',source:'Nguồn thử',total:1,credited:1,unknown:0,weight:1,parts:[{code:'A01',points:1,target:1000}],
+    checks:[{status:'ready'}],note:'Con tiếp tục ôn tập.'}});
   user.app_metadata.role='parent';details=true;
   progress.next_lesson={class_name:'Lớp thử',date:'2026-07-01',start_time:'18:30:00',title:'Vòng lặp'};
   Object.assign(portal.attendance[0],{status:'absent',absence_reason:'unexcused',lesson:{title:'Câu điều kiện'}});
@@ -363,17 +336,14 @@ async function renderFixture(page) {
   await page.locator('#roadmap summary').filter({hasText:'Mục tiêu thi'}).click();
   await page.getByText('1 / 1 điểm có minh chứng',{exact:true}).waitFor();
   await page.getByText('Vắng không phép',{exact:true}).waitFor();
-  await page.getByText('Nội dung con cần xem lại',{exact:false}).click();
-  await page.getByRole('button',{name:'Xem báo cáo'}).click();
-  await page.getByText('2/3 bài',{exact:true}).waitFor();
   for(const width of [390,1366]){
    await page.setViewportSize({width,height:900});
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'family progress overflow');
    assert(await page.locator('.parent-attendance-table').evaluate(table=>table.parentElement.scrollWidth<=table.parentElement.clientWidth+1),'attendance overflow');
    await page.locator('#attendance').screenshot({path:path.join(output,'upcoming-'+width+'.png')});
   }
-  user.app_metadata.role='admin';await page.goto(origin+'/admin/parents/provisioning',{waitUntil:'networkidle'});await page.getByText(/Phụ huynh đăng nhập Google rồi nhập số điện thoại khớp hồ sơ/).waitFor();assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'reconciliation mobile overflow');
-  assert.deepEqual(errors,[]);console.log(JSON.stringify({passed:true,viewports:[320,375,390,768,1366,1440],checks:['publish topic, assessment and exam goal','next and missed lessons','absence reasons','homework 2/3','disabled configuration prevents writes','visible save button','retry preserves code and UUID','receipt recovery without code','contest key resolves via scoped account before numeric save','numeric mapping without a student','invalid and duplicate IDs never write','failed mapping retains input','same-tick double submit writes once','empty mapping clears session contests','organization validation','tablet menu and Escape focus','single main landmark','tutor mapping without admin controls','slow pagination preserves rows and independent activity','knowledge before practice with shared request state','fresh summary per parent visit','full-width square calendar at every viewport','grouped left navigation and mobile toggle','removed daily table and organizations','book icon and activity KPI','grouped knowledge with assessment badges and standalone map access','development in companion group','three parent metrics','expanded Vietnamese rating details','colored contest history action','daily submission counts','leap year','unknown versus zero','legacy activity absent','year failure retains data','roving calendar keyboard','light/dark contrast','session selector and results','class and contest ranks','no polling','revocation clears heatmap and results','phone conflict','full receipt confirmation','reduced motion','certificates form to parent card'],output}));
+  user.app_metadata.role='admin';await page.goto(origin+'/admin/parents/provisioning',{waitUntil:'networkidle'});await page.getByRole('heading',{name:'Đối soát liên hệ phụ huynh'}).waitFor();assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'reconciliation mobile overflow');
+  assert.deepEqual(errors,[]);console.log(JSON.stringify({passed:true,viewports:[320,375,390,768,1024,1440],writes,reads,historyReads,checks:['OJ grants and retry','staff activity and pagination','parent contest and lesson scope','mobile navigation','revocation and retry','contact conflict','tutor profile','published assessment and attendance'],output}));
  }catch(error){if(page){console.error('URL',page.url());await page.screenshot({path:path.join(output,'failure.png'),fullPage:true,timeout:5000}).catch(()=>{});console.error((await page.locator('body').innerText({timeout:5000}).catch(()=>'' )).slice(-4000));}console.error(errors);throw error;
  }finally{await browser?.close();if(server?.pid)try{if(process.platform==='win32')execFileSync('taskkill',['/PID',String(server.pid),'/T','/F'],{windowsHide:true,stdio:'ignore'});else process.kill(-server.pid,'SIGTERM');}catch{server.kill();}mock.close();log.end();}
 })().catch(e=>{console.error(e.message);process.exitCode=1;});

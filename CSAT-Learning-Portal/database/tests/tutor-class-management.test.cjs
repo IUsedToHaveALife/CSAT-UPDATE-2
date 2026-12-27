@@ -1,17 +1,17 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {portalDB,as,id,value,parent}=require('./portal-upgrade-helper.cjs');
-async function ready(existing){
+async function ready(existing, last='99999999_99'){
  const db=await portalDB('20261109_38',existing,{skipLegacyOJ:true});
  await db.exec('reset role;truncate learning_history,csat_internal.curriculum_migration_snapshots,learning_records');
- for(const name of fs.readdirSync(path.join(__dirname,'../migrations')).filter(n=>n.endsWith('.sql')&&n>='20261109_39').sort())await db.exec(fs.readFileSync(path.join(__dirname,'../migrations',name),'utf8'));
+ for(const name of fs.readdirSync(path.join(__dirname,'../migrations')).filter(n=>n.endsWith('.sql')&&n>='20261109_39'&&n.slice(0,11)<=last).sort())await db.exec(fs.readFileSync(path.join(__dirname,'../migrations',name),'utf8'));
  await as(db);return db;
 }
 const student={name:'New fixture student',parent_name:'Fixture parent',parent_number:'0912345678'};
 const create=(db,n=901,data=student,fee=100000,cid=id(30))=>value(db,'select tutor_create_class_student($1,$2,$3,$4)',[cid,data,fee,id(n)]);
 const extend=(db,n=920,cid=id(30),extra={})=>value(db,"select manage_class('extend',$1,$2,$3)",[cid,{start_date:'2027-01-01',end_date:'2027-01-31',schedule_configs:[{dayOfWeek:1,start_time:'18:00',end_time:'19:00'}],...extra},id(n)]);
 
-test('42 creates a student/contact/enrollment atomically, retries once and exposes no global roster',async()=>{
- const db=await ready();try{
+test('Before 81: 42 creates a student/contact/enrollment atomically, retries once and exposes no global roster',async()=>{
+ const db=await ready(undefined,'20270106_80');try{
   await value(db,'select admin_save_student(null,$1,null)',[{name:'Unrelated fixture student'}]);
   await as(db,'tutor');const before=await value(db,'select count(*)::int from students');
   const result=await create(db);assert.deepEqual(await create(db),result);
@@ -34,17 +34,17 @@ test('42 creates a student/contact/enrollment atomically, retries once and expos
  }finally{await db.close();}
 });
 
-test('42 denies foreign, inactive, banned and reassigned tutors including replay; parent/admin cannot use tutor creation',async()=>{
- const db=await ready();try{
-  const foreign=await value(db,'select create_class_with_learning($1,$2)',[{name:'Other tutor class',program_code:'K',tutor_id:id(21),csat_fee_per_session:0,start_date:'2026-01-01',end_date:'2027-12-31',students:[],sessions:[]},id(910)]);
+test('Before 81: 42 denies foreign, inactive, banned and reassigned tutors including replay; parent/admin cannot use tutor creation',async()=>{
+ const db=await ready(undefined,'20270106_80');try{
+  const foreign=await value(db,'select create_class_with_learning($1,$2)',[{name:'Other tutor class',program_code:'A2',class_type:'Kèm riêng',tutor_id:id(21),csat_fee_per_session:0,start_date:'2026-01-01',end_date:'2027-12-31',students:[],sessions:[]},id(910)]);
   await assert.rejects(()=>create(db),{code:'42501'});
   await as(db,'tutor');await assert.rejects(()=>create(db,911,student,0,foreign.class_id),{code:'42501'});
   await assert.rejects(()=>extend(db,912,foreign.class_id),{code:'42501'});
-  await assert.rejects(()=>value(db,"select admin_set_class_program($1,'A',1,'Fixture reason')",[foreign.class_id]),{code:'42501'});
+  await assert.rejects(()=>value(db,"select class_course($1,jsonb_build_object('action','configure','code','A1','revision',1,'type','Thông thường','reason','Fixture reason'))",[foreign.class_id]),{code:'42501'});
   await create(db);await extend(db);
   await as(db);await value(db,"select manage_class('change_tutor',$1,$2,$3)",[id(30),{new_tutor_id:id(21)},id(913)]);
   await as(db,'tutor');await assert.rejects(()=>create(db),{code:'42501'});await assert.rejects(()=>extend(db),{code:'42501'});
-  await assert.rejects(()=>value(db,"select admin_set_class_program($1,'A',1,'Fixture reason')",[id(30)]),{code:'42501'});
+  await assert.rejects(()=>value(db,"select class_course($1,jsonb_build_object('action','configure','code','A1','revision',1,'type','Thông thường','reason','Fixture reason'))",[id(30)]),{code:'42501'});
   await parent(db);await assert.rejects(()=>create(db),{code:'42501'});
   await db.exec('reset role');await db.query('update auth.users set banned_until=now()+interval \'1 day\' where id=$1',[id(2)]);await as(db,'tutor');
   await assert.rejects(()=>create(db),{code:'42501'});
@@ -59,17 +59,17 @@ test('42 renewal preserves snapshots and rolls back conflicts; classification re
   await assert.rejects(()=>extend(db,921),{code:'23505'});
   await assert.rejects(()=>extend(db,922,id(30),{end_date:'2028-01-31'}),{code:'22023'});
   await assert.rejects(()=>extend(db,923,id(30),{schedule_configs:[]}),{code:'22023'});
-  const set=()=>value(db,"select admin_set_class_program($1,'ABC',1,'Tutor fixture classification')",[id(30)]);
-  await assert.rejects(set,{code:'42501'});
+  const set=()=>value(db,"select class_course($1,$2)",[id(30),{action:'configure',revision:1,code:'A1B',type:'Chủ lực',reason:'Fixture classification'}]);
+  await assert.rejects(value(db,"select admin_set_class_program($1,'ABC',1,'Legacy classification')",[id(30)]),{code:'42501'});
   for(const action of ['enroll','update_student_fee','update_csat_fee','change_tutor','rename_class','set_status'])await assert.rejects(()=>value(db,'select manage_class($1,$2,$3,$4)',[action,id(30),{},id(925)]),{code:'42501'});
   await as(db);assert.deepEqual(await value(db,"select jsonb_agg(to_jsonb(s) order by session_id) from sessions s where date<'2027-01-01'"),before);
-  assert.equal(await set(),2);await assert.rejects(set,{code:'40001'});
-  assert.equal(await value(db,"select count(*)::int from class_program_history where class_id=$1 and actor_id=$2 and new_code='ABC'",[id(30),id(1)]),1);
-  const k=await value(db,'select create_class_with_learning($1,$2)',[{name:'Sourced K',program_code:'K',tutor_id:id(20),csat_fee_per_session:0,start_date:'2026-01-01',end_date:'2027-12-31',source_parts:['A'],students:[],sessions:[]},id(930)]);
-  await assert.rejects(()=>value(db,"select admin_set_class_program($1,'E',1,'Keep E separate')",[k.class_id]),{code:'22023'});
+  assert.equal((await set()).revision,2);await assert.rejects(set,{code:'40001'});
+  assert.equal(await value(db,"select count(*)::int from class_program_history where class_id=$1 and actor_id=$2 and new_code='A1B'",[id(30),id(1)]),1);
+  const k=await value(db,'select create_class_with_learning($1,$2)',[{name:'Sourced K',program_code:'A2',class_type:'Kèm riêng',tutor_id:id(20),csat_fee_per_session:0,start_date:'2026-01-01',end_date:'2027-12-31',students:[],sessions:[]},id(930)]);
+  await assert.rejects(()=>value(db,"select class_course($1,jsonb_build_object('action','configure','code','E','revision',1,'type','Chủ lực','reason','Keep E separate'))",[k.class_id]),{code:'22023'});
  }finally{await db.close();}
 });
-test('63 tutors can save lesson notes only, admins retain course editing', async () => {
+test('63 tutors can save lesson notes only, Portal course editing retired', async () => {
  const db=await ready();
  try {
   const body={goal:'',focus_tags:[],next_step:'',stage_index:null,title:'Test',content:'Notes',continuation:'',program:null,format:null,template_id:null};
@@ -84,7 +84,7 @@ test('63 tutors can save lesson notes only, admins retain course editing', async
   await assert.rejects(()=>save('session',null,id(41)),{code:'40001'});
   await as(db);
   assert.equal((await save('student',id(10),null,{...body,goal:'Goal'})).draft.goal,'Goal');
-  assert.equal((await save('class',null,null,{...body,program:'custom',format:'group'})).draft.program,'custom');
+  await assert.rejects(save('class',null,null,{...body,program:'custom',format:'group'}),{code:'22023'});
  } finally {await db.close();}
 });
 module.exports={ready,create,extend};

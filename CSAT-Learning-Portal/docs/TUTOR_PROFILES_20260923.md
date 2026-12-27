@@ -4,21 +4,17 @@ Tài liệu này sở hữu hồ sơ và vòng đời avatar, không phải danh
 
 ## Nội dung và vận hành
 
-Migration31 bổ sung `certificates` vào profile/RPC/API/form/admin/gia sư/JSON parent/thẻ; giữ chứng chỉ khi client cũ không gửi trường. Thành tích và chứng chỉ nhiều dòng, mỗi dòng một mục, tối đa2.000 ký tự; đại học200; giới thiệu2.000. Không upload bằng/chứng chỉ. Thông tin nền chỉ admin sửa; trống được ẩn.
+Trên UPDATE 2 local, gia sư hoạt động sửa hồ sơ của mình tại `/tutor/profile`. Admin cập nhật hồ sơ và liên hệ tại `/admin/tutors/[id]`. Lưu có hiệu lực ngay. Phụ huynh xem họ tên, ảnh, trường THPT, niên khóa, đại học, ngành và thành tích theo lớp của con sau khi tải lại. Ẩn mục trống. Thành tích gồm cả chứng chỉ, mỗi dòng một mục, tổng cộng tối đa 4.001 ký tự.
 
-Tạo/sửa/xóa hồ sơ và avatar qua luồng có quyền hiện hành; không suy trạng thái dữ liệu từ các đợt reset cũ. [Runbook](PORTAL_GOOGLE_GRANTS_ROLLOUT.md). Chưa nghiệm thu upload/thay/gỡ ảnh trên Supabase thử thật.
+Migration 85 chuyển dữ liệu sau 84. Sao lưu trước khi chuyển. Giá trị nền mặc định không xác nhận trường đã học. Đối soát các mô tả không khớp tên trường và mức dạy ngoài danh sách trước khi chuyển. Không công bố liên hệ hay lịch rảnh. RPC tutor_profile_detail và save_tutor_profile dùng phiên cá nhân hoặc Admin. Thông tin phân công nằm trong csat_internal.tutor_work với phiên bản riêng. Admin local dùng cùng bảng qua teaching.cjs.
 
-Gia sư hoạt động sửa hồ sơ của mình tại `/tutor/profile`. Admin sửa tại `/admin/tutors/[id]`. Lưu thành công công bố ngay, không có luồng duyệt. Phụ huynh thấy bản mới khi tải lại trang. Thông tin nền mặc định: “Cựu học sinh chuyên Tin trường THPT Chuyên Phan Bội Châu”; chỉ admin thay đổi ngoại lệ, kể cả để trống để ẩn. Tên giữ nguồn `tutors.name` và quy trình admin hiện có.
-
-Giới thiệu dùng lại trường `introduction`, tối đa 2.000 ký tự, khuyến nghị 2–4 câu khoảng 300–600 ký tự. Ngành học/trường đại học tối đa 200 ký tự mỗi trường. Thành tích tối đa 2.000 ký tự, mỗi dòng một mục. Mục trống không xuất hiện trước phụ huynh. Thẻ gộp theo tutor_id, liệt kê các lớp của con; không lấy email/số điện thoại riêng.
-
-Khi có xung đột, form giữ nội dung nhập và khóa Lưu. Chọn “Tải bản đã lưu để đối chiếu”, sau đó chọn bản đã lưu hoặc giữ nội dung nhập để lưu theo phiên bản mới. Đây là quyết định chủ động của người dùng; không tự ghi đè.
+Khi có xung đột, biểu mẫu khóa lưu và nhắc người dùng sao chép phần cần giữ trước khi tải lại trang.
 
 ## Database và Storage
 
 Schema22/31 đã áp Supabase hiện tại03/11 cùng dependency19/21/29/30/32; không chạy lại. Ngày04/11 đã tạo bucket/policy avatar riêng và nhập10 hồ sơ/ảnh; SQL/RPC/Storage/public URL được kiểm trong đợt maintenance. Chưa nghiệm thu UI upload/thay/gỡ qua phiên gia sư thật; không coi thao tác import là nghiệm thu mọi luồng UI.
 
-Migration `20260923_22_tutor_profiles.sql` sau 21; không sửa migration cũ. Mở rộng tutor_public_profiles, RPC save_tutor_profile kiểm tra ownership/background/revision, giữ audit_business_write, mở rộng JSON parent_learning_portal nhưng giữ chữ ký. Đường ghi profile cũ của admin_learning_settings bị chặn để tránh bỏ qua revision.
+Migration `20260923_22_tutor_profiles.sql` sau 21; không sửa migration cũ. Mở rộng tutor_public_profiles, RPC save_tutor_profile kiểm tra quyền và phiên bản, giữ audit_business_write, mở rộng JSON parent_learning_portal nhưng giữ chữ ký. Đường ghi profile cũ của admin_learning_settings bị chặn để tránh bỏ qua revision.
 
 `tutor_avatar_assets` lưu trạng thái pending → ready → attached → retired → deleting. Bản ghi được tạo trước upload. Nếu kết quả lưu RPC không chắc chắn, tuyệt đối không xóa ảnh vừa tải: có thể database đã commit. Tệp chưa gắn quá 24 giờ được công cụ cleanup xử lý qua RPC claim; trạng thái deleting không được gắn lại. Ảnh đang được hồ sơ tham chiếu luôn bị loại khỏi cleanup. Khi đổi/gỡ ảnh thành công, ứng dụng thử dọn ảnh retired ngay. Lỗi Storage hoặc xóa registry để lại việc dọn cho lần sau.
 
@@ -54,9 +50,9 @@ Mỗi lượt tối đa 500 tệp, chỉ ghi số lượng tổng hợp. Nếu c
 ## Kiểm thử
 
 - `node --test database/tests/*.test.cjs`: migration, quyền, history, ảnh, lỗi API, concurrency và backup/restore PostgreSQL.
-- `node scripts/run-tutor-profile-ui.cjs`: Next.js localhost, fake auth/business/Storage, không gọi production. Chạy khi không có next dev của workspace khác đang dùng .next/dev.
+- `node scripts/run-tutor-profile-ui.cjs`: Chỉ chạy với parent.cjs khởi động bằng CSAT_PROFILE_TEST=disposable và dữ liệu giả. Máy chủ này không ghi checkpoint. Khởi động lại không có biến đó sau khi thử.
 - TypeScript, lint và production build.
-- Ảnh QA: `scratch/tutor-profile-qa/` (ngoài Git).
+
 
 Nghiệm thu Storage thực cần môi trường Supabase thử và quyền tạo bucket/upload. Kiểm thử giả lập không thay thế bước đó.
 

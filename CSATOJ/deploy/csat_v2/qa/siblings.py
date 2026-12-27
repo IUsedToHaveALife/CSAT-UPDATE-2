@@ -3,7 +3,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 import requests
 
-base='http://127.0.0.1:3116'
+from portal_login import ORIGIN as base
 home=base+'/parents'
 sid=lambda n:'20000000-0000-4000-8000-'+str(n).zfill(12)
 with sync_playwright() as pw:

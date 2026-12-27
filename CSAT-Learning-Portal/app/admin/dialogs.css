@@ -1,0 +1,159 @@
+/* Base UI portals live under body. Scope their styles to the mounted admin layout. */
+[data-admin-portal] { isolation: isolate; }
+body:has([data-admin-portal]) {
+  --dialog-inset: clamp(14px, 2vw, 20px);
+  --dialog-limit: min(94dvh, 100dvh - 24px);
+}
+body:has([data-admin-portal]) :is(dialog[open], [data-slot=dialog-content]) {
+  border-radius: 16px;
+  max-height: var(--dialog-limit);
+  box-shadow: 0 20px 72px #0f172a30;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  scroll-padding-block: 88px;
+}
+body:has([data-admin-portal]) [data-slot=dialog-overlay],
+body:has([data-admin-portal]) dialog[open]::backdrop {
+  background: rgb(15 23 42 / 32%);
+  backdrop-filter: blur(3px);
+}
+body:has([data-admin-portal] dialog[open]) { overflow: hidden; }
+[data-admin-portal] dialog[open]:has(> form) {
+  overflow: auto;
+  padding: 0;
+}
+[data-admin-portal] dialog[open] > form {
+  --inset: var(--dialog-inset);
+  gap: 12px;
+  padding: 0 var(--inset);
+}
+[data-admin-portal] dialog[open] > form > :is(h2,header):first-child,
+[data-admin-portal] dialog[open] > form > [data-admin-actions] {
+  margin-inline: calc(-1 * var(--inset));
+  padding: 12px var(--inset);
+  background: var(--card);
+  z-index: 2;
+}
+[data-admin-portal] dialog[open] > form > :is(h2,header):first-child {
+  position: sticky;
+  top: 0;
+  border-bottom: 1px solid var(--border);
+}
+[data-admin-portal] dialog[open] > form > [data-admin-actions] {
+  position: sticky;
+  bottom: 0;
+  justify-content: flex-end;
+  border-top: 1px solid var(--border);
+}
+body:has([data-admin-portal]) [data-slot=dialog-content]:not(.overflow-hidden):has(> [data-slot=dialog-header]) {
+  grid-template-columns: minmax(0,1fr);
+  grid-auto-rows: max-content;
+  overflow-y: auto;
+  gap: 12px;
+  padding: 0 var(--dialog-inset);
+}
+body:has([data-admin-portal]) [data-slot=dialog-content] > [data-slot=dialog-header] {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+body:has([data-admin-portal]) [data-slot=dialog-content]:not(.overflow-hidden) > [data-slot=dialog-header] {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--popover);
+  margin-inline: calc(-1 * var(--dialog-inset));
+  padding: 14px var(--dialog-inset);
+  border-bottom: 1px solid var(--border);
+}
+body:has([data-admin-portal]) [data-slot=dialog-content]:has(> [data-slot=dialog-close]) > [data-slot=dialog-header] {
+  padding-right: 48px;
+}
+body:has([data-admin-portal]) [data-slot=dialog-content]:not(.overflow-hidden):has(> [data-slot=dialog-header]) > [data-slot=dialog-close] {
+  grid-area: 1 / 1;
+  position: sticky;
+  top: 8px;
+  right: auto;
+  place-self: start end;
+  margin-top: 8px;
+  z-index: 3;
+}
+body:has([data-admin-portal]) [data-slot=dialog-content] [data-slot=dialog-footer] {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--popover);
+  flex-flow: row wrap;
+  justify-content: flex-end;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  padding: 12px var(--dialog-inset);
+  margin-inline: calc(-1 * var(--dialog-inset));
+  margin-bottom: 0;
+}
+body:has([data-admin-portal]) :is([data-slot=dialog-title], dialog[open] h2) {
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+body:has([data-admin-portal]) [data-slot=dialog-content] [data-admin-actions] {
+  position: sticky;
+  bottom: 0;
+  padding-block: 10px;
+  background: var(--popover);
+  justify-content: flex-end;
+}
+@media (max-height: 520px) {
+  body:has([data-admin-portal]) :is(dialog[open] > form > :first-child, [data-slot=dialog-header], [data-slot=dialog-footer], [data-admin-actions]) {
+    position: static !important;
+  }
+}
+
+body:has([data-admin-portal]) [data-slot=dialog-content]:not(.overflow-hidden):has(> [data-slot=dialog-header]):not(:has([data-slot=dialog-footer])) {
+  padding-bottom: 14px;
+}
+
+[data-admin-portal] dialog[open] > form :is(label, fieldset, [data-enrollment-fields]) { min-width: 0; }
+[data-admin-portal] dialog[open] > form > header { justify-content: space-between; }
+[data-admin-portal] dialog[open] > form :is(select,input:not([type=checkbox]),textarea) {
+  text-overflow: ellipsis;
+  min-height: 40px;
+}
+[data-admin-portal] dialog[open] > form :is(select,input,textarea):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+[data-admin-portal] dialog[open] [data-admin-actions] button:not([type=button]),
+body:has([data-admin-portal]) [data-slot=dialog-footer] button[type=submit]:not([data-variant=destructive]) {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+}
+body:has([data-admin-portal]) [data-slot=dialog-footer] button { min-height: 40px; }
+body:has([data-admin-portal]) [data-slot=dialog-content]:has(> [data-slot=dialog-footer]:nth-child(2)) > [data-slot=dialog-header] {
+  position: static;
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+@media(min-width:561px) {
+  [data-admin-portal] dialog [data-enrollment-fields] { grid-template-columns: minmax(0,1.55fr) minmax(0,1fr); }
+  [data-admin-portal] dialog [data-session-time] { grid-template-columns: minmax(0,1.3fr) repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:560px) {
+  [data-admin-portal] dialog [data-session-time] { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  [data-admin-portal] dialog [data-session-time] label:first-child { grid-column: 1/-1; }
+  [data-admin-portal] dialog [data-admin-actions] button { flex: 1 1 auto; }
+  [data-admin-portal] dialog[open] input[type=time] { padding-inline: 3px; }
+}
+
+/* A weekday picker is portaled outside the schedule dialog. */
+body:has([data-admin-portal]):has([data-slot=dialog-content]) .isolate:has(> [data-slot=popover-content]) {
+  z-index: 1050;
+}
+body:has([data-admin-portal]) [data-slot=dialog-content] fieldset {
+  min-inline-size: 0;
+}
+body:has([data-admin-portal]) [data-slot=dialog-footer] button {
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+}

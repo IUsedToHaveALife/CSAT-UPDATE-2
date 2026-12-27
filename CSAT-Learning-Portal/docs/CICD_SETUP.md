@@ -1,5 +1,7 @@
 # CI và workflow phát hành
 
+> Tài liệu kế thừa. Các mốc Git, phát hành và môi trường cũ chỉ dùng để đối chiếu. Khi làm CSAT UPDATE 2, xem [hướng dẫn hiện hành](../README.md).
+
 Tài liệu mô tả pipeline trong mã, không xác nhận GitHub Actions/deployment đang xanh. Trạng thái và bằng chứng hosted xem [PROJECT_STATUS](PROJECT_STATUS.md).
 
 ## Pipeline hiện có trong mã

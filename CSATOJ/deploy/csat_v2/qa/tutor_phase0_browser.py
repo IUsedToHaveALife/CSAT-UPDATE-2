@@ -30,7 +30,8 @@ def review(c,n):
 
 def check_profile(n,name):
     expect(p.locator('h1').filter(has_text='Hồ sơ học sinh')).to_contain_text(name)
-    for tab in ['Lớp học','Học phí','Nhận xét','Điểm danh']:
+    expect(p.get_by_role('tab',name='Học phí',exact=True)).to_have_count(0)
+    for tab in ['Lớp học','Nhận xét','Điểm danh']:
         control=p.get_by_role('tab',name=tab,exact=True)
         control.click()
         expect(control).to_have_attribute('aria-selected','true')

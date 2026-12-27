@@ -11,7 +11,8 @@ export async function GET(_request: Request, context: { params: Promise<{ studen
     if (!parsed.success) response = NextResponse.json({ error: 'Mã học sinh không hợp lệ.' }, { status: 422 });
     else {
       const result = await session.supabase.rpc('student_detail', { p_student_id: parsed.data });
-      response = result.error?.code === 'PGRST202'
+      const legacyProfile = result.data?.student && ('notes' in result.data.student || result.data.payments?.length);
+      response = result.error?.code === 'PGRST202' || legacyProfile
         ? NextResponse.json({ error: 'Hồ sơ đầy đủ chưa được bật trên môi trường này. Vui lòng liên hệ CSAT.' }, { status: 503 })
         : result.error ? businessError(result.error) : NextResponse.json(result.data);
     }

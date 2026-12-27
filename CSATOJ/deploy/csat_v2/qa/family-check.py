@@ -6,7 +6,7 @@ from pathlib import Path
 import requests
 from playwright.sync_api import expect, sync_playwright
 
-host = 'http://127.0.0.1:3116'
+from portal_login import ORIGIN as host
 view = host + '/parents?student=20000000-0000-4000-8000-000000000010&preview=new'
 s = requests.Session()
 s.trust_env = False

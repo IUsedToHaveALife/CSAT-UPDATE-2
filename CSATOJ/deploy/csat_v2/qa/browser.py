@@ -5,7 +5,7 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 oj = 'http://127.0.0.1:19765'
-portal = 'http://127.0.0.1:3116'
+from portal_login import ORIGIN as portal
 action = sys.argv[1]
 with sync_playwright() as runner:
     browser = runner.chromium.launch(channel='msedge', headless=True)
@@ -35,24 +35,7 @@ with sync_playwright() as runner:
             and 'grant_revision' not in page.content()
             and 'v2qa24' not in page.content()
         )
-        original = page.locator('#insights h3').all_text_contents()
         assert not page.locator('#comparison').count()
-        page.goto(portal + '/parents?student=20000000-0000-4000-8000-000000000010&preview=compare', wait_until='domcontentloaded', timeout=60000)
-        panel = page.locator('#comparison')
-        expect(panel).to_be_visible(timeout=12000)
-        expect(panel.locator('.compare-topic')).to_have_count(3)
-        columns = panel.locator('.compare-columns > div')
-        assert columns.first.locator('.compare-item strong').all_text_contents() == original
-        updated = columns.last.locator('.compare-item strong').all_text_contents()
-        assert 0 < len(updated) <= 3 and updated != original
-        expect(panel).to_contain_text({'parent-before':'12/23', 'parent-wrong':'12/24','parent-correct':'13/24'}[action])
-        print(panel.inner_text(), flush=True)
-        panel.screenshot(caret='initial', path='outputs/compare-' + action + '.png')
-        Path('outputs/compare-' + action + '.json').write_text(json.dumps(dict(
-            current=original, updated=updated, topics=panel.locator('.compare-topic').all_inner_texts()
-        ), ensure_ascii=False, indent=2),encoding='utf8')
-        page.goto(portal + '/parents?student=20000000-0000-4000-8000-000000000010&preview=new', wait_until='domcontentloaded', timeout=60000)
-        expect(page.locator('#insights h3')).to_have_text(updated)
         expect(page.locator('#roadmap + #reviews')).to_have_count(1)
         expect(page.locator('.topic-item')).to_have_count(3)
         assert not any(t in page.locator('body').inner_text() for t in ('Năng lực theo mô hình','θ =','Cách đánh giá kiến thức','Theo quy tắc'))
@@ -61,14 +44,15 @@ with sync_playwright() as runner:
         scores = [float(v) for v in goals.locator('[data-score]').evaluate_all('els=>els.map(e=>e.dataset.score)')]
         assert 0 < scores[0] < 10 and 0 < scores[1] < 20
         Path('outputs/goals-' + action + '.json').write_text(json.dumps(scores),encoding='utf8')
-        page.locator('#attendance .ch-toggle').first.click(timeout=25000)
-        homework=page.locator('#attendance .ch-homework')
+        page.locator('#attendance .lesson-open:not([data-contests="0"])').first.click(timeout=25000)
+        homework=page.locator('[role="dialog"] .ch-homework')
         expect(homework).to_be_visible(timeout=25000)
         assert 'Kết quả CSATOJ' not in page.inner_text('body')
         assert 'Cuộc thi cá nhân không liên kết' not in page.inner_text('body')
         homework.locator('summary').click()
         expect(homework).to_contain_text({'parent-before':'Còn 1 bài chưa nộp','parent-wrong':'Bài 2, 3 cần sửa','parent-correct':'Bài 2 cần sửa'}[action])
         homework.screenshot(caret='initial',path='outputs/history-'+action+'.png')
+        page.keyboard.press('Escape')
         panel = page.locator('#insights + #family-support')
         expect(panel).to_be_visible()
         expect(panel.locator('.family-tip')).to_have_count(1)
@@ -100,8 +84,7 @@ with sync_playwright() as runner:
             page.set_viewport_size({'width':390,'height':844})
             for mode in ('new','compare'):
                 page.goto(portal + '/parents?student=20000000-0000-4000-8000-000000000010&preview=' + mode, wait_until='domcontentloaded', timeout=60000)
-                if mode=='compare':expect(page.locator('#comparison')).to_be_visible()
-                else:expect(page.locator('#comparison')).to_have_count(0)
+                expect(page.locator('#comparison')).to_have_count(0)
                 expect(page.locator('.parent-active-number')).to_have_text('1',timeout=15000)
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                 if mode == 'new':

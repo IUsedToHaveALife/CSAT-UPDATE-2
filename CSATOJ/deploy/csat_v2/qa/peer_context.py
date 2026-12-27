@@ -1,4 +1,4 @@
-"""Only synthetic profiles on loopback. Restore baseline after any grade changes."""
+"""Only synthetic profiles on loopback. Check automatic grades and restore benchmarks."""
 from portal_login import ORIGIN,login,parent_page
 from playwright.sync_api import sync_playwright,expect
 cid='20000000-0000-4000-8000-000000000030'
@@ -57,22 +57,13 @@ with sync_playwright() as w:
    h.wait_for_timeout(850)
    expect(h.locator('[data-peer]')).to_be_visible()
    h.locator('[data-peer]').evaluate('e=>e.open=true')
-   h.evaluate("window.scrollTo({top:innerWidth>=1000?0:document.getElementById('insights').getBoundingClientRect().top+scrollY-95,behavior:'instant'})")
+   h.locator('[data-peer]').evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})")
   page.add_style_tag(content='nextjs-portal{display:none!important}')
   page.evaluate('document.fonts.ready')
   page.wait_for_timeout(400)
   if page==h:expect(h.locator('[data-peer] p').first).to_be_in_viewport()
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-  page.screenshot(path='outputs/bon-tang-'+name+'.png',animations='disabled')
- def save(grade):
-  if not p.get_by_label('Khối lớp',exact=True).is_visible():
-   p.get_by_text('· Học lập trình từ',exact=False).first.click()
-  p.get_by_label('Khối lớp',exact=True).select_option(str(grade))
-  with p.expect_response(lambda r:r.url.endswith('/api/tutor/publication') and r.request.post_data_json.get('action')=='profile') as result:
-   p.get_by_role('button',name='Lưu thông tin',exact=True).click()
-  print('save grade',grade,result.value.status)
-  assert result.value.ok,(result.value.status,result.value.text()[:140])
-  assert call(s).json()['peerProfile']['grade']==grade
+  page.screenshot(path='.local/bon-tang-'+name+'.png',animations='disabled')
  try:
   peer=parent()
   expect(peer).to_have_attribute('data-tier','1')
@@ -89,6 +80,9 @@ with sync_playwright() as w:
   h.evaluate("window.scrollTo({top:0,behavior:'instant'})")
   snap(h,'phu-huynh')
   text=peer.locator('[data-note]').all_inner_texts()
+  # The same browser page shows the sibling before the tutor comparison.
+  details=peer.locator('p').all_text_contents()
+  assert details
   for width in (320,390,768):
    h.set_viewport_size({'width':width,'height':1020})
    h.locator('#insights').evaluate('e=>window.scrollTo({top:e.getBoundingClientRect().top+scrollY-100,behavior:"instant"})')
@@ -98,33 +92,21 @@ with sync_playwright() as w:
   expect(parent('12')).to_have_count(0)
   visit(p,ORIGIN+'/tutor/classes/'+cid+'/students/'+student+'/learning')
   p.get_by_text('Khối 9 · Học lập trình từ',exact=False).first.click()
-  expect(p.get_by_label('Khối lớp',exact=True)).to_have_value('9')
+  expect(p.get_by_label('Khối lớp',exact=True)).to_have_count(0)
+  expect(p.get_by_text('Khối 9 theo ngày sinh',exact=False)).to_be_visible()
   snap(p,'gia-su')
-  save(8)
-  expect(parent()).to_have_attribute('data-tier','2')
-  snap(h,'mo-rong')
-  assert scores()==baseline and h.locator('#insights h3').all_inner_texts()==quick
-  save(7)
-  expect(parent()).to_have_attribute('data-tier','3')
-  snap(h,'lo-trinh')
-  assert scores()==baseline and h.locator('#insights h3').all_inner_texts()==quick
-  save(9)
-  expect(parent()).to_have_attribute('data-tier','1')
-  assert scores()==baseline and h.locator('#insights h3').all_inner_texts()==quick
   p.get_by_role('button',name='Xem trước cho phụ huynh',exact=True).click()
   expect(p.locator('main [data-preview] [data-peer]')).to_be_visible()
   preview=p.locator('main [data-preview] [data-peer]')
   assert preview.locator('[data-note]').all_inner_texts()==text
-  assert preview.locator('p').all_text_contents()==peer.locator('p').all_text_contents()
+  assert preview.locator('p').all_text_contents()==details
   print('PASS tutor preview and parent details match')
   current=call(s).json()['peerProfile']
   assert call(s,'profile',current['version'],dict(payload,grade=3)).ok
-  expect(parent()).to_have_attribute('data-tier','4')
-  snap(h,'ca-nhan')
+  assert call(s).json()['peerProfile']['grade']==9
+  expect(parent()).to_have_attribute('data-tier','1')
   assert scores()==baseline
-  current=call(s).json()['peerProfile']
-  assert call(s,'profile',current['version'],payload).ok
-  print('PASS personal baseline without peers or benchmark')
+  print('PASS grade is derived even if an old client sends another grade')
   table['levels'][2][3]=1000
   response=update(table)
   assert response.ok,(response.status_code,response.text[:200])
@@ -140,9 +122,9 @@ with sync_playwright() as w:
   expect(h.locator('[data-peer]')).to_have_attribute('data-tier','1')
   h.evaluate("window.scrollTo({top:0,behavior:'instant'})")
   h.wait_for_timeout(500)
-  h.screenshot(path='outputs/bon-tang-ho-so.png',animations='disabled')
+  h.screenshot(path='.local/bon-tang-ho-so.png',animations='disabled')
   print('PASS admin change, stale revision and restore')
-  print('PASS sibling isolation, 9 to 8 to 7 and back, v2 quick labels & exam scores unchanged, tutor preview matches')
+  print('PASS sibling isolation, automatic grade, v2 quick labels & exam scores unchanged, tutor preview matches')
  finally:
   current=call(s).json()['peerProfile']
   if current['grade']!=9 or current['started']!=original['started']:

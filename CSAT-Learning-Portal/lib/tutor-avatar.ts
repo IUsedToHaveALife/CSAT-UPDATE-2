@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { MAX_AVATAR_BYTES } from './tutor-profile';
+import { MAX_AVATAR_BYTES } from './tutor-profile.ts';
 
 export async function normalizeTutorAvatar(file: File): Promise<Buffer> {
   if (!file.size || file.size > MAX_AVATAR_BYTES) throw new Error('Ảnh phải nhỏ hơn hoặc bằng 3 MB.');

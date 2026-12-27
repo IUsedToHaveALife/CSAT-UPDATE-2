@@ -35,7 +35,7 @@ export function TutorPayoutLedger({ periodId, tutorId, ledger, onUpdated }: Prop
   }
   return <details className="border-t px-4 py-3 text-sm">
     <summary className="cursor-pointer">Đã chi {money(ledger.paid)} · {ledger.remaining < 0
-      ? 'Chi vượt sau điều chỉnh ' + money(-ledger.remaining) : 'Còn phải trả ' + money(ledger.remaining)}</summary>
+      ? (ledger.paid + ledger.remaining < 0 ? 'Lương âm · Cần đối soát ' : 'Chi vượt sau điều chỉnh ') + money(-ledger.remaining) : 'Còn phải trả ' + money(ledger.remaining)}</summary>
     <ul className="mt-2 divide-y">
       {ledger.payouts.map(p => <li key={p.payout_id} className="break-words py-2">
         {p.paid_on ? 'Chi ngày ' + p.paid_on.split('-').reverse().join('/') : 'Chưa ghi ngày thực chi'} · {p.reference} · <strong>{money(p.amount)}</strong>
@@ -43,7 +43,8 @@ export function TutorPayoutLedger({ periodId, tutorId, ledger, onUpdated }: Prop
         <p className="text-xs text-muted-foreground">Ghi sổ lúc {new Date(p.recorded_at).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</p>
       </li>)}
     </ul>
-    {tutorId && ledger.remaining > 0 && <form onSubmit={submit}>
+    {tutorId && ledger.remaining > 0 && process.env.NEXT_PUBLIC_CSAT_LOCAL_LESSONS==='1'&&<a href={'/admin/billing?view=salary&focus='+periodId+':'+tutorId}>Ghi nhận thực chi →</a>}
+    {tutorId && ledger.remaining > 0 && process.env.NEXT_PUBLIC_CSAT_LOCAL_LESSONS!=='1'&& <form onSubmit={submit}>
       <p className="text-muted-foreground">Chỉ ghi nhận khoản đã thanh toán bên ngoài. Portal không chuyển tiền.</p>
       <fieldset className="mt-2 flex flex-wrap items-end gap-2" disabled={busy}>
         <label>Số tiền đã chi (đồng)

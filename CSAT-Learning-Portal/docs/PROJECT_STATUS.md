@@ -1,5 +1,7 @@
 # CSAT UPDATE 2 — Trạng thái dự án và việc còn lại
 
+> Tài liệu kế thừa. Các mốc Git, phát hành và môi trường cũ chỉ dùng để đối chiếu. Khi làm CSAT UPDATE 2, xem [hướng dẫn hiện hành](../README.md).
+
 ## Repository và môi trường
 
 Các mốc dưới đây là bằng chứng tại lần kiểm, không phải số liệu live. Mã, migration, deployment và nghiệm thu hai hệ thống được ghi riêng.

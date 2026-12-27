@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const curricula = require('../../lib/learning-curriculum-20260922.json');
 const roadmap = require('../../public/self-study/roadmap.d09f0efd29b0.json');
 const { composedCurriculumPreview, effectiveStages } = require('../../lib/curriculum.ts');
-const { classProgramOptions, classProgramTags, classCodeFromTags, classCodesMatchingTags, canSelectClassTag } = require('../../lib/class-programs.ts');
+const { classProgramOptions, classKind, classProgramLabel, CLASS_TYPES } = require('../../lib/class-programs.ts');
 
 test('A/B/C curricula cover the approved roadmap identities; C includes every D topic', () => {
   for (const [part, count, stages] of [['A', 9, 3], ['B', 15, 4], ['C', 19, 6]]) {
@@ -17,24 +17,16 @@ test('A/B/C curricula cover the approved roadmap identities; C includes every D 
   }
 });
 
-test('class tags combine A/B/C, keep E/K exclusive and match any selected source tag', () => {
-  for (const code of ['A', 'B', 'AB', 'C', 'AC', 'BC', 'ABC', 'E', 'K']) assert.equal(classCodeFromTags(classProgramTags(code).reverse()), code);
-  for (const tags of [[], ['A', 'E'], ['E', 'K'], ['K', 'B'], ['A', 'A']]) assert.equal(classCodeFromTags(tags), '');
-  assert.equal(canSelectClassTag(['A'], 'E'), false);
-  assert.equal(canSelectClassTag(['A'], 'K'), false);
-  assert.equal(canSelectClassTag(['E'], 'A'), false);
-  assert.equal(canSelectClassTag(['E'], 'E'), true);
-  assert.equal(canSelectClassTag(['A'], 'B'), true);
-  assert.deepEqual(classCodesMatchingTags(['A', 'B']), ['A', 'B', 'AB', 'AC', 'BC', 'ABC']);
-  assert.deepEqual(classCodesMatchingTags(['C']), ['C', 'AC', 'BC', 'ABC']);
-  assert.deepEqual(classCodesMatchingTags(['E']), ['E']);
-  assert.deepEqual(classCodesMatchingTags(['K']), ['K']);
-  assert.deepEqual(classProgramTags('PREVOI'), []);
-  assert.deepEqual(classProgramTags('constructor'), []);
+test('class type remains independent and old program labels stay readable',()=>{
+ assert.deepEqual(CLASS_TYPES,['Thông thường','Chủ lực','Kèm riêng']);
+ assert.equal(classKind('Kèm riêng','BC'),'Kèm riêng');
+ assert.equal(classKind('Lớp E','E'),'Chủ lực');
+ for(const code of ['A','AB','ABC','PREVOI','E','K'])assert.ok(classProgramLabel(code));
+ assert.equal(classProgramLabel('constructor'),'');
 });
 
 test('every selectable combined class previews whole V2 sources in order, without changing templates', () => {
-  assert.deepEqual(classProgramOptions.map(o => o.value), ['A', 'B', 'AB', 'C', 'AC', 'BC', 'ABC', 'E', 'K']);
+  assert.deepEqual(classProgramOptions.map(o => o.value), ['A1','A2','B','C','A1B','A2B','BC']);
   const templates = curricula.map((t, i) => ({ ...t, version: 2, template_id: String(i) }));
   const before = structuredClone(templates);
   for (const [code, count] of [['AB', 24], ['AC', 28], ['BC', 34], ['ABC', 43]]) {

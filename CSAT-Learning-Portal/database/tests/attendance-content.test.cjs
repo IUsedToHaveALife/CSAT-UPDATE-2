@@ -1,0 +1,91 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {localPortalDB,as,id,value,parent}=require('./portal-upgrade-helper.cjs');
+test('71 · attendance commits goals, topics and course together, with revisions and role checks',async()=>{
+ const db=await localPortalDB(), room=id(30), sid=id(41);
+ try{
+  const call=(fn,arg)=>value(db,'select '+fn+'($1,$2)',[room,arg]);
+  const read=()=>call('lesson_content',{action:'read',sid});
+  const marks=[{student_id:id(10),status:'attended',notes:'Test'}];
+  const submit=(content,rows=marks)=>value(db,'select take_attendance_safe($1,$2)',[sid,JSON.stringify(content?{marks:rows,content}:rows)]);
+  const topics=async()=> (await value(db,"select tutor_publication($1,null,'read',null,null)",[room])).entries.filter(x=>x.published&&x.body.taught).map(x=>x.ref);
+  await as(db);
+  await as(db,'tutor');
+  const legacy=await read();
+  assert.equal(legacy.course,null);
+  await value(db,'select take_attendance_safe($1,$2)',[id(42),JSON.stringify({marks,content:{
+    course:null,revision:null,seq:0,mode:'review',topics:[],items:{}
+  }})]);
+  await as(db);
+  const before=await call('class_course',{action:'read'});
+  await call('class_course',{action:'configure',code:'A1',type:'Kèm riêng',reason:'Kiểm thử lớp',revision:before.revision});
+  const key=(await read()).items[0].key;
+  const goals={action:'goals',key,topics:['A01','A02'],previous:[]};
+  await assert.rejects(call('lesson_content',goals),{code:'42501'});
+  const sync=lessons=>value(db,'select csat_internal.replace_oj_goals($1)',[{complete:true,lessons}]);
+  await assert.rejects(sync([]),{code:'42501'});
+  await db.exec('reset role');
+  const original=global.fetch;
+  try{
+   global.fetch=async(url,opts)=>{
+    assert.equal(JSON.parse(opts.body).op,'goalSnapshot');
+    return Response.json({instance:'test',data:{complete:true,lessons:[{code:key,topics:goals.topics,review:['A03']}]}});
+   };
+   const worker=require('../../scripts/local/assignments.cjs').assignments(db,{manage:'fixture',instance:'test'},'https://127.0.0.1:19766',as,value);
+   await worker.syncGoals(true);
+  }finally{global.fetch=original}
+  await assert.rejects(sync([{code:key,topics:['A01'],review:['A01']}]),{code:'23514'});
+  await assert.rejects(sync([{code:key,topics:['Z99'],review:[]}]),{code:'22023'});
+  await db.query("insert into oj_session_contests(session_id,contest_ids,revision,updated_by) values($1,'{555}',1,$2)",[sid,id(2)]);
+  await db.query("insert into csat_internal.oj_contest_groups values($1,555,'classwork')",[sid]);
+  await db.query("insert into csat_internal.lesson_sources values($1,555,'classwork',$2)",[sid,key]);
+  await as(db,'tutor');
+  await assert.rejects(call('lesson_content',goals),{code:'42501'});
+  const doc=await read();
+  assert.deepEqual(doc.items[0].goals,goals.topics);
+  assert.deepEqual(doc.items[0].review,['A03']);
+  assert(doc.items[0].linked);assert(!doc.items[1].linked);
+  const input={course:doc.course,revision:doc.revision,seq:0,mode:'teach',items:{[key]:'done'},topics:['A01']};
+  await assert.rejects(submit(),{code:'22023'});
+  await assert.rejects(submit({...input,topics:[]}),{code:'22023'});
+  await assert.rejects(submit({...input,topics:['Z99']}),{code:'22023'});
+  await assert.rejects(submit({...input,items:{fake:'done'}}),{code:'22023'});
+  assert.equal((await read()).seq,0);
+  await db.exec('reset role');
+  assert.equal(await value(db,"select count(*)::int from session_attendance where session_id=$1 and notes='Test'",[sid]),0);
+  await as(db,'tutor');
+  await submit(input);
+  const saved=await read();
+  assert.equal(saved.mark.items[key],'done');
+  assert.deepEqual(saved.topics,['A01']);assert((await topics()).includes('A01'));
+  await assert.rejects(submit(input),{code:'40001'});
+  await db.exec('reset role');
+  await sync([]);
+  await as(db,'tutor');
+  assert.deepEqual((await read()).items[0].goals,[]);
+  assert.deepEqual((await read()).topics,['A01']);
+  const edit={...input,seq:saved.seq,revision:saved.revision};
+  await submit(edit);assert.equal((await read()).seq,saved.seq);
+  await assert.rejects(submit({...edit,topics:['A02']}),{code:'22023'});
+  await submit({...edit,items:{},topics:['A02'],reason:'Bổ sung ngoài mẫu'});
+  assert.deepEqual(await topics(),['A02']);
+  const custom=await read();
+  await submit({...edit,revision:custom.revision,seq:custom.seq,mode:'review',items:{},topics:[],reason:'Ôn lại'});
+  assert.deepEqual(await topics(),[]);
+  await db.exec('reset role');
+  await db.query("update sessions set date=(now() at time zone 'Asia/Ho_Chi_Minh')::date,start_time='00:00',end_time='00:01',tutor_id_snapshot=null,status='scheduled' where session_id=$1",[sid]);
+  await as(db,'tutor');
+  const ready=await read();
+  await submit({...edit,revision:ready.revision,seq:ready.seq,mode:'review',items:{},topics:[]});
+  await db.exec('reset role');
+  await db.exec('create table csat_internal.cover(sid uuid primary key,tutor uuid,note text)');
+  await db.query("insert into csat_internal.cover values($1,$2,'Test')",[sid,id(21)]);
+  await db.query("update sessions set date=(now() at time zone 'Asia/Ho_Chi_Minh')::date,start_time='00:00',end_time='00:01',tutor_id_snapshot=$2 where session_id=$1",[sid,id(21)]);
+  await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({role:'authenticated',sub:id(3),app_metadata:{role:'tutor'}})]);
+  await db.exec('set role authenticated');
+  await assert.rejects(call('lesson_content',{sid:id(42)}),{code:'42501'});
+  await assert.rejects(read(),{code:'42501'});
+  await assert.rejects(submit(edit),{code:'42501'});
+  await parent(db);
+  await assert.rejects(read(),{code:'42501'});
+ }finally{await db.close()}
+});

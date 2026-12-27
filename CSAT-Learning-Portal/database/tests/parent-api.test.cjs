@@ -70,7 +70,7 @@ function load(relative,s) {
     if(name==='@/lib/rate-limit') return {rateLimit:()=>({success:!s.limited}),getClientIp:()=> '127.0.0.1'};
     if(name==='@/lib/parents'||name==='./parents') return load('lib/parents.ts',s);
     if(name==='@/lib/parent-lookup') return load('lib/parent-lookup.ts',s);
-    if(name.startsWith('@/')) return load(name.slice(2)+'.ts',s);
+    if(name.startsWith('@/')) return load(name.slice(2)+(name.endsWith('.ts')?'':'.ts'),s);
     return baseRequire(name);
   };
   mod._compile(compiled,filename);return mod.exports;
@@ -420,9 +420,12 @@ test('legacy student API uses the atomic admin RPC, checks Origin/revision and n
 test('contact import marks shared normalized phone for review even when parent names match',()=>{
  const {previewParentImport}=load('lib/parent-import.ts',state());
  const source=[{student_id:id(11),name:'Student A',parent_name:'Parent',parent_number:'0912345678'},{student_id:id(12),name:'Student B',parent_name:'Parent',parent_number:'+84912345678'}];
+ assert.equal(previewParentImport([{...source[0],parent_name:null}],[])[0].status,'ready');
  assert.ok(previewParentImport(source,[]).every(row=>row.status==='review'));
  assert.equal(previewParentImport(source.slice(0,1),[])[0].status,'ready');
  const existing={parent_id:id(2),phone:'0912345678',active:true,display_name:'Parent',parent_student_links:[{student_id:id(11)}]};
+ assert.deepEqual(previewParentImport(source,[existing]).map(r=>r.status),['existing','review']);
+ assert.deepEqual(previewParentImport(source,[{...existing,parent_student_links:source.map(({student_id})=>({student_id}))}]).map(r=>r.status),['existing','existing']);
  assert.equal(previewParentImport(source.slice(0,1),[existing])[0].status,'existing');
  assert.equal(previewParentImport(source.slice(1),[existing])[0].status,'review');
  assert.equal(previewParentImport(source.slice(0,1),[{...existing,phone:'0987654321'}])[0].status,'review');
@@ -452,4 +455,32 @@ test('verification bootstrap distinguishes server cookie-write failure and emits
  assert.equal(body.proof,undefined);assert.equal(body.cookieReady,undefined);assert.equal(s.calls.length,0);assert.equal(s.cookies.length,0);
  assert.deepEqual(logs,[['[CSAT login verification]',{requestId:body.requestId,stage:'bootstrap-cookie',code:'CSAT-SERVER'}]]);
  assert.ok(!JSON.stringify(body).includes('Synthetic private provider detail'));
+});
+
+test('admin directory resolves one normalized phone or account, never a fuzzy match', async () => {
+  const identity={auth_uid:id(91),state:'blocked',revision:6};
+  const s=state({parent_accounts:[
+    {parent_id:id(2),phone:'0912345678',parent_identity_links:[identity]},
+    {parent_id:id(3),phone:'0912345679',parent_identity_links:[]},
+  ]});
+  const {GET}=load(manage,s);
+  const lookup=(view,q)=>GET(new Request('https://portal.test/api?'+new URLSearchParams({view,q})));
+  const result=await (await lookup('phone','+84 912.345.678')).json();
+  assert.equal(result.total,1);
+  assert.deepEqual(result.parents[0].parent_identity_links,identity);
+  const byId=await (await lookup('account',id(3))).json();
+  assert.deepEqual(byId.parents.map(p=>p.phone),['0912345679']);
+  assert.equal(byId.parents[0].parent_identity_links,null);
+  assert.equal((await lookup('phone','0912')).status,400);
+  assert.equal((await lookup('account','')).status,400);
+  assert.equal((await (await lookup('phone','0987654321')).json()).total,0);
+  assert.equal(did(s,'ilike').length,0);
+});
+
+test('stale family changes require a refresh without retrying the write', async () => {
+  const s=state({rpcError:{code:'40001'}});
+  const response=await post(manage,s,{...createBody,action:'update',parentId:id(2),revision:1,active:true});
+  assert.equal(response.status,409);
+  assert.equal((await response.json()).conflict,'revision');
+  assert.equal(did(s,'admin_save_family').length,1);
 });

@@ -1,6 +1,6 @@
 # So sánh mô hình nhận xét tháng trên CSAT UPDATE 2 local
 
-Bộ đo chạy trên CPU qua hàm `monthReview` của repo CSAT-Learning-Portal đặt cạnh thư mục CSATOJ. Đầu vào là các tình huống giả lập, gồm 5 hồ sơ phát lại từ dữ kiện mẫu đã ghi ở giai đoạn 7 và 8. Không đọc cơ sở dữ liệu, không đăng nhập Portal, không sửa bản nháp, không tự động đổi mô hình trên cổng 3116.
+Bộ đo chạy trên CPU qua hàm `monthReview` của repo CSAT-Learning-Portal đặt cạnh thư mục CSATOJ. Đầu vào là các tình huống giả lập, gồm 5 hồ sơ phát lại từ dữ kiện mẫu đã ghi ở giai đoạn 7 và 8. Không đọc cơ sở dữ liệu, không đăng nhập Portal, không sửa bản nháp, không tự động đổi mô hình trên cổng 3126.
 
 ## Chạy lại
 

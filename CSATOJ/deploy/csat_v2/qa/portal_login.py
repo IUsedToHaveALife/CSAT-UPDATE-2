@@ -3,12 +3,14 @@ from pathlib import Path
 import re
 import requests
 
-ORIGIN = 'http://127.0.0.1:3116'
+ORIGIN = 'http://127.0.0.1:3126'
 PATHS = {'phu-huynh':'/qa-parent', 'gia-su':'/qa-teacher', 'quan-tri':'/qa-admin'}
 
 
 def login(role='phu-huynh', client=None):
     form = Path('.local', role+'.html').read_text(encoding='utf8')
+    if f'action="{ORIGIN}{PATHS[role]}"' not in form:
+        raise ValueError('Tệp đăng nhập không thuộc phiên CSAT UPDATE 2.')
     client = client or requests.Session()
     client.trust_env = False
     response = client.post(ORIGIN+PATHS[role], data={'ticket':re.search(r'name="ticket" value="([^"]+)"',form)[1]},

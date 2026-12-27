@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 
 type Kind = 'student' | 'tutor' | 'parent';
-type Pending = { kind: Kind; id: string; mode: 'archive' | 'hard'; requestId: string; revision?: number; operationId?: string };
+type Pending = { kind: Kind; id: string; mode: 'hard'; requestId: string; revision?: number; operationId?: string };
 const storageKey = 'csat.account-removals.v1';
 const changedEvent = 'csat:account-removals';
 const completionEvent = 'csat:account-removal-complete';
@@ -16,7 +16,7 @@ function pendingRemovals(): Pending[] {
   try {
     const data: unknown = JSON.parse(localStorage.getItem(storageKey) || '[]');
     return Array.isArray(data) ? data.filter((p): p is Pending => p && ['student', 'tutor', 'parent'].includes(p.kind)
-      && ['archive', 'hard'].includes(p.mode) && typeof p.id === 'string' && uuid.test(p.id)
+      && p.mode === 'hard' && typeof p.id === 'string' && uuid.test(p.id)
       && typeof p.requestId === 'string' && uuid.test(p.requestId)
       && (p.operationId === undefined || typeof p.operationId === 'string' && uuid.test(p.operationId))
       && (p.revision === undefined || Number.isInteger(p.revision) && p.revision > 0)) : [];
@@ -40,7 +40,7 @@ async function executeRemoval(pending: Pending) {
   remember(pending);
   const plural = pending.kind === 'parent' ? 'parents' : pending.kind === 'student' ? 'students' : 'tutors';
   const body = pending.operationId ? { action: 'resume_removal', operationId: pending.operationId } : {
-    action: pending.kind === 'parent' ? 'delete' : pending.mode === 'archive' ? 'archive' : 'hard_delete',
+    action: pending.kind === 'parent' ? 'delete' : 'hard_delete',
     [pending.kind === 'parent' ? 'parentId' : `${pending.kind}_id`]: pending.id,
     requestId: pending.requestId, ...(pending.revision !== undefined ? { revision: pending.revision } : {}),
   };
@@ -58,25 +58,24 @@ async function executeRemoval(pending: Pending) {
   window.dispatchEvent(new CustomEvent(completionEvent, { detail: { kind: pending.kind, message: data.message || 'Đã hoàn tất thao tác.' } }));
 }
 
-export function AccountRemovalActions({ kind, id, name, revision, archived = false, onComplete }: {
-  kind: Kind; id: string; name: string; revision?: number; archived?: boolean; onComplete: () => void;
+export function AccountRemovalActions({ kind, id, name, revision, onComplete }: {
+  kind: Kind; id: string; name: string; revision?: number; onComplete: () => void;
 }) {
-  const [mode, setMode] = useState<'archive' | 'hard'>('hard');
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const inFlight = useRef(false);
   const pending = useRef<Pending | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
-  function choose(next: 'archive' | 'hard', button: HTMLButtonElement) {
+  function choose(button: HTMLButtonElement) {
     trigger.current = button;
-    pending.current = pendingRemovals().find(p => p.kind === kind && p.id === id && p.mode === next) ?? null;
-    setMode(next); setError(''); setOpen(true);
+    pending.current = pendingRemovals().find(p => p.kind === kind && p.id === id) ?? null;
+    setError(''); setOpen(true);
   }
   async function submit() {
     if (inFlight.current) return;
     inFlight.current = true; setBusy(true); setError('');
-    pending.current ??= { kind, id, mode, revision, requestId: crypto.randomUUID() };
+    pending.current ??= { kind, id, mode: 'hard', revision, requestId: crypto.randomUUID() };
     try {
       await submitRemoval(pending.current);
       pending.current = null; setOpen(false); onComplete();
@@ -84,31 +83,26 @@ export function AccountRemovalActions({ kind, id, name, revision, archived = fal
       setError(err instanceof Error ? err.message : 'Chưa hoàn tất thao tác. Chọn Thử lại để tiếp tục.');
     } finally { inFlight.current = false; setBusy(false); }
   }
-  const title = mode === 'archive' ? 'Lưu trữ' : 'Xóa hoàn toàn';
+  const title = 'Xóa hoàn toàn';
   return <>
-    {kind !== 'parent' && <Button type="button" variant="outline" size="sm" disabled={busy || archived}
-      onClick={event => choose('archive', event.currentTarget)}>Lưu trữ</Button>}
     <Button type="button" variant="destructive" size="sm" disabled={busy}
-      onClick={event => choose('hard', event.currentTarget)}>Xóa hoàn toàn</Button>
+      onClick={event => choose(event.currentTarget)}>Xóa hoàn toàn</Button>
     <Dialog open={open} onOpenChange={next => { if (!inFlight.current) setOpen(next); }}>
       <DialogContent showCloseButton={!busy} finalFocus={trigger}>
         <DialogHeader>
           <DialogTitle>{title} {name}?</DialogTitle>
-          <DialogDescription>{mode === 'hard'
-            ? kind === 'parent'
+          <DialogDescription>{kind === 'parent'
               ? 'Hồ sơ phụ huynh, liên kết và tài khoản đăng nhập Portal sẽ bị xóa vĩnh viễn, không thể khôi phục. Học sinh và dữ liệu học tập, tài chính của học sinh được giữ.'
               : kind === 'tutor'
                 ? 'Hồ sơ, tài khoản đăng nhập và dữ liệu riêng của gia sư sẽ bị xóa vĩnh viễn, không thể khôi phục. Gỡ phân công và hủy các buổi chưa học sắp tới; giữ buổi đã học và dữ liệu dùng chung của lớp, học sinh.'
                 : 'Hồ sơ và dữ liệu riêng của học sinh sẽ bị xóa vĩnh viễn. Giữ tài khoản gia đình. Không thể khôi phục; lịch sử và tổng báo cáo có thể thay đổi. Dữ liệu dùng chung của người khác được giữ.'
-            : kind === 'student'
-              ? 'Giữ hồ sơ và lịch sử học sinh, ngừng tham gia các buổi tương lai. Chỉ gỡ liên kết của học sinh này. Tài khoản gia đình được giữ lại.'
-              : 'Giữ hồ sơ và lịch sử, khóa đăng nhập, gỡ phân công và hủy các buổi chưa học sắp tới.'}</DialogDescription>
+}</DialogDescription>
         </DialogHeader>
         {busy && <p role="status">Đang xử lý…</p>}
         {error && <p role="alert" className="text-destructive">{error}</p>}
         <DialogFooter>
           <Button type="button" variant="outline" disabled={busy} onClick={() => setOpen(false)}>Hủy</Button>
-          <Button type="button" variant={mode === 'hard' ? 'destructive' : 'default'} disabled={busy} onClick={() => void submit()}>
+          <Button type="button" variant="destructive" disabled={busy} onClick={() => void submit()}>
             {busy ? 'Đang xử lý…' : error ? 'Thử lại' : title}
           </Button>
         </DialogFooter>
@@ -145,7 +139,7 @@ export function AccountRemovalRecovery({ kind, onComplete }: { kind: Kind; onCom
     {pending.length > 0 && <p>Thao tác đã ghi nhận hoặc chưa xác nhận xong. Chọn Thử lại để tiếp tục.</p>}
     {message && <p role="status">{message}</p>}
     {pending.map(p => <div key={p.requestId} className="flex flex-wrap items-center gap-3">
-      <span className="text-sm">{p.mode === 'hard' ? 'Xóa hoàn toàn' : 'Lưu trữ'} · {p.requestId.slice(0, 8)}</span>
+      <span className="text-sm">Xóa hoàn toàn · {p.requestId.slice(0, 8)}</span>
       <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void retry(p)}>Thử lại</Button>
     </div>)}
   </section>;

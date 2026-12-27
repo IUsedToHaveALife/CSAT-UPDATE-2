@@ -1,0 +1,1709 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="/icon/csatoj-logo-compact.svg" />
+    <title>Kho bài &amp; contest · CSATOJ</title>
+    <link rel="stylesheet" href="/api/csat/v2/studio/assets/katex.min.css" />
+    <script defer src="/api/csat/v2/studio/assets/katex.min.js"></script>
+    <script defer src="/api/csat/v2/studio/assets/contrib/auto-render.min.js"></script>
+    <script defer src="/api/csat/v2/studio/assets/xlsx.full.min.js"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+        color: #172e41;
+        background: #f4f7fa;
+        --teal: #066b60;
+        --line: #dbe3e9;
+      }
+      main,
+      header > div {
+        max-width: 1450px;
+        margin: auto;
+        padding: 20px 4vw;
+      }
+      header {
+        background: white;
+        border-bottom: 1px solid var(--line);
+      }
+      header > div {
+        padding-block: 12px;
+      }
+      a,
+      .link {
+        color: var(--teal);
+        font-weight: 650;
+        text-decoration: none;
+      }
+      strong {
+        font-weight: 650;
+      }
+      header strong {
+        font-size: 19px;
+        letter-spacing: -0.6px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0 0 10px;
+      }
+      h1 {
+        font-size: 25px;
+        letter-spacing: -0.7px;
+      }
+      h2 {
+        font-size: 19px;
+      }
+      h3 {
+        font-size: 15px;
+      }
+      small,
+      .muted {
+        color: #596e7d;
+        font-size: 13px;
+      }
+      small {
+        display: block;
+      }
+      code {
+        font:
+          13px ui-monospace,
+          monospace;
+        overflow-wrap: anywhere;
+      }
+      button,
+      select,
+      input,
+      textarea {
+        font: inherit;
+        border-radius: 8px;
+        border: 1px solid #cbd7df;
+        padding: 8px 10px;
+        background: white;
+        color: inherit;
+        max-width: 100%;
+        min-width: 0;
+      }
+      label {
+        display: grid;
+        gap: 4px;
+        font-size: 13px;
+        font-weight: 550;
+        min-width: 0;
+      }
+      label input,
+      label textarea,
+      label select {
+        font-size: 14px;
+        font-weight: 400;
+        width: 100%;
+      }
+      input[type='checkbox'] {
+        accent-color: var(--teal);
+        width: 16px;
+        height: 16px;
+        vertical-align: middle;
+      }
+      button {
+        cursor: pointer;
+        font-weight: 580;
+        line-height: 1.35;
+      }
+      button:hover,
+      button.on,
+      nav button:hover {
+        color: #075f55;
+        border-color: #97cec6;
+        background: #e8f6f2;
+      }
+      button.primary {
+        background: var(--teal);
+        color: white;
+        border-color: var(--teal);
+      }
+      button.primary:hover {
+        background: #06554c;
+      }
+      button.link {
+        padding: 2px 0;
+        text-align: left;
+        border: none;
+        background: none;
+      }
+      button.link:hover {
+        text-decoration: underline;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: wait;
+      }
+      nav,
+      .row,
+      .bar,
+      .actions,
+      .check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .bar {
+        justify-content: space-between;
+      }
+      .actions {
+        margin-top: 16px;
+      }
+      nav button {
+        background: none;
+        border-color: transparent;
+      }
+      .card {
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 18px;
+        margin: 12px 0;
+      }
+      .grid,
+      .two {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+        gap: 12px;
+        margin: 12px 0;
+        align-items: start;
+      }
+      .two {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .grow {
+        flex: 1;
+        min-width: min(245px, 100%);
+      }
+      .scroll {
+        overflow: auto;
+        max-width: 100%;
+      }
+      table {
+        border-spacing: 0;
+        width: 100%;
+        text-align: left;
+      }
+      td,
+      th {
+        padding: 11px 10px;
+        border-bottom: 1px solid #e4eaee;
+        vertical-align: middle;
+      }
+      th {
+        background: #f4f7fa;
+        font-size: 12px;
+        color: #536675;
+        white-space: nowrap;
+      }
+      td input[type='number'] {
+        width: 84px;
+      }
+      tr:last-child td {
+        border: none;
+      }
+      tr:hover {
+        background: #f9fbfc;
+      }
+      td strong {
+        display: block;
+      }
+      td {
+        min-width: 55px;
+      }
+      .badge {
+        display: inline-block;
+        padding: 3px 9px;
+        background: #e4f5ef;
+        border-radius: 6px;
+        color: #066759;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .warn {
+        background: #fff4dc;
+        color: #884300;
+      }
+      .note,
+      .error {
+        padding: 12px 16px;
+        border-radius: 9px;
+        margin: 12px 0;
+      }
+      .note {
+        background: #e7f0fb;
+        color: #1c4969;
+      }
+      .error {
+        background: #ffedeb;
+        color: #962416;
+      }
+      #msg {
+        position: sticky;
+        top: 4px;
+        z-index: 4;
+        box-shadow: 0 2px 14px #2342;
+      }
+      #msg:empty {
+        display: none;
+      }
+      .preview {
+        min-height: 238px;
+        overflow: auto;
+        max-height: 440px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 15px;
+        font-size: 15px;
+        overflow-wrap: anywhere;
+      }
+      .goalRow { display:grid; grid-template-columns:1fr auto auto; gap:6px; align-items:center; padding:8px 0; border-bottom:1px solid #e2e8f0 }
+      .goalRow button {padding:6px 9px}
+      .goalRow [aria-pressed=true] {background:#244ad5;color:white}
+      dialog {
+        width: min(640px, 94vw);
+        border: 0;
+        border-radius: 15px;
+        padding: 24px;
+        color: inherit;
+      }
+      dialog::backdrop {
+        background: #102e4380;
+      }
+      textarea {
+        resize: vertical;
+      }
+      hr {
+        border: 0;
+        border-top: 1px solid var(--line);
+      }
+      .picked {
+        background: #edf9f5;
+      }
+      @media (max-width: 720px) {
+        .two {
+          grid-template-columns: 1fr;
+        }
+        .card {
+          padding: 12px;
+        }
+        .row > * {
+          max-width: 100%;
+        }
+        nav {
+          gap: 3px;
+        }
+        nav button {
+          padding: 6px;
+        }
+        .grid {
+          grid-template-columns: repeat(auto-fit, minmax(min(144px, 100%), 1fr));
+        }
+        td {
+          min-width: 95px;
+        }
+        td:first-child {
+          min-width: auto;
+        }
+        .bar {
+          align-items: start;
+        }
+      }
+      .stat {
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 14px 17px;
+      }
+      .stat.warn {
+        background: #fff6e1;
+      }
+      .stat b {
+        font-size: 24px;
+        display: block;
+      }
+      .diff {
+        white-space: pre-wrap;
+        min-width: 170px;
+        max-width: 430px;
+        overflow-wrap: anywhere;
+        vertical-align: top;
+      }
+      #auditRows {
+        margin-top: 14px;
+      }
+      #health h1 {
+        margin-bottom: 0;
+      }
+      progress {
+        accent-color: var(--teal);
+      }
+      #jobDetail,
+      #gradingForm,
+      #gradePreview,
+      #change {
+        scroll-margin-top: 20px;
+      }
+      #filters {
+        grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      }
+      #filters label {
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <div class="row"><strong>CSATOJ</strong><span class="badge">Admin · Local</span></div>
+        <nav id="nav"></nav>
+        <a href="http://127.0.0.1:3126/admin/classes">← Portal</a>
+      </div>
+    </header>
+    <main>
+      <div id="msg" role="status"></div>
+      <div id="view">Đang tải kho bài…</div>
+    </main>
+    <dialog id="dialog"></dialog>
+    <script>
+      'use strict';
+      const $ = (id) => document.getElementById(id),
+        val = (id) => $(id).value,
+        num = (id) => Number(val(id)),
+        esc = (x) =>
+          String(x ?? '')
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+            .replaceAll('"', '&quot;')
+            .replaceAll("'", '&#39;');
+      const text = (s) =>
+        String(s || '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replaceAll('đ', 'd');
+      const fmt = (x) =>
+        new Date(x).toLocaleString('vi-VN', {
+          dateStyle: 'short',
+          timeStyle: 'short',
+          timeZone: 'Asia/Ho_Chi_Minh',
+        });
+      const local = (x) => new Date(+new Date(x) + 25200000).toISOString().slice(0, 16);
+      const iso = (x) => new Date(x + ':00+07:00').toISOString();
+      const scopes = { org: 'Nội bộ tổ chức', hidden: 'Bản ẩn', public: 'Công khai' },
+        kinds = { classwork: 'Trên lớp', homework: 'BTVN', other: 'Khác' };
+      const badge = (s, w = false) => `<span class="badge ${w ? 'warn' : ''}">${esc(s)}</span>`;
+      const field = (id, label, value = '', attrs = '') =>
+        `<label>${label}<input id="${id}" value="${esc(value)}" ${attrs}></label>`;
+      const area = (id, label, value = '', rows = 4) =>
+        `<label>${label}<textarea id="${id}" rows="${rows}">${esc(value)}</textarea></label>`;
+      const select = (id, label, options, value) =>
+        `<label>${label}<select id="${id}">${Object.entries(options)
+          .map(
+            ([k, v]) =>
+              `<option value="${esc(k)}" ${String(value) === k ? 'selected' : ''}>${esc(v)}</option>`,
+          )
+          .join('')}</select></label>`;
+      const check = (id, label, on = false) =>
+        `<label class="check"><input id="${id}" type="checkbox" ${on ? 'checked' : ''}>${esc(label)}</label>`;
+      const table = (heads, rows) =>
+        `<div class="scroll"><table><thead><tr>${heads.map((h) => '<th>' + h + '</th>').join('')}</tr></thead><tbody>${rows.join('') || `<tr><td colspan="${heads.length}">Chưa có dữ liệu phù hợp.</td></tr>`}</tbody></table></div>`;
+      const actions = new Map();
+      let count = 0,
+        busy = false,
+        D,
+        P,
+        byId,
+        rooms,
+        courseNames,
+        tab = 'bank',
+        selection = new Set(),
+        filters = {},
+        page = 0;
+      function btn(label, fn, kind = '') {
+        actions.set(++count, fn);
+        return `<button ${busy ? 'disabled' : ''} data-action="${count}" class="${kind}">${esc(label)}</button>`;
+      }
+      const primary = (s, f) => btn(s, f, 'primary'),
+        link = (s, f) => btn(s, f, 'link');
+      function notify(s, error = false) {
+        $('msg').className = error ? 'error' : 'note';
+        $('msg').textContent = s;
+      }
+      async function run(fn) {
+        if (busy) return;
+        busy = true;
+        document.querySelectorAll('button[data-action]').forEach((b) => (b.disabled = true));
+        notify('');
+        try {
+          await fn();
+        } catch (e) {
+          notify(e.message, true);
+        } finally {
+          busy = false;
+          document.querySelectorAll('button[data-action]').forEach((b) => (b.disabled = false));
+        }
+      }
+      document.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-action]');
+        if (b && !busy) {
+          const fn = actions.get(+b.dataset.action);
+          if (fn) {
+            run(fn);
+          }
+        }
+      });
+      function modal(title, body, yes, fn) {
+        const d = $('dialog');
+        d.innerHTML = `<h2>${esc(title)}</h2>${body}<div class="actions">${btn('Đóng', () => d.close())}${
+          yes
+            ? primary(yes, async () => {
+                d.close();
+                await fn();
+              })
+            : ''
+        }</div>`;
+        d.showModal();
+      }
+      async function api(op, data = {}) {
+        const r = await fetch('/api/csat/v2/studio/action/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '__CSRF__' },
+          body: JSON.stringify({ ...data, op }),
+        });
+        const result = await r.json();
+        if (!r.ok) throw Error(result.error || 'Cần đăng nhập lại CSATOJ.');
+        return result;
+      }
+      async function refresh() {
+        D = await api('index');
+        if (!D.permissions.includes('grade')) delete tabs.grading;
+        if (!D.permissions.includes('template')) {
+          delete tabs.bank; delete tabs.templates; delete tabs.contests;
+        }
+        P = new Map(D.problems.map((p) => [p.code, p]));
+        byId = new Map(D.contests.map((c) => [c.id, c]));
+        rooms = Object.fromEntries(D.classes.map((c) => [c.id, c.name]));
+        courseNames = [...new Set(D.templates.map((t) => t.course))].sort();
+        for (const p of P.values()) {
+          p.courses = new Set();
+          p.used = [];
+        }
+        for (const t of D.templates) for (const x of t.problems) P.get(x.code)?.courses.add(t.course);
+        for (const c of D.contests) {
+          c.rooms = D.classes.filter(
+            (r) =>
+              r.other.includes(c.id) || D.sessions.some((s) => s.class_id === r.id && s.ids.includes(c.id)),
+          );
+          for (const x of c.problems) P.get(x.code)?.used.push(c);
+        }
+      }
+      const tabs = {
+        bank: 'Kho bài',
+        contests: 'Contest',
+        templates: 'Giáo trình',
+        grading: 'Máy chấm',
+        history: 'Lịch sử',
+      };
+      function screen(name, body) {
+        stopWatch();
+        activeJob = null;
+        tab = name;
+        const url = new URL(location.href);
+        if (name === 'bank') url.searchParams.delete('tab');
+        else url.searchParams.set('tab', name);
+        history.replaceState(null, '', url);
+        $('view').oninput = null;
+        queueMicrotask(() => {
+          const live = new Set(
+            Array.from(document.querySelectorAll('[data-action]'), (b) => +b.dataset.action),
+          );
+          actions.forEach((_, i) => {
+            if (!live.has(i)) actions.delete(i);
+          });
+        });
+        $('nav').innerHTML = Object.entries(tabs)
+          .map(([k, v]) => btn(v, () => go(k), k === tab ? 'on' : ''))
+          .join('');
+        $('view').innerHTML = body;
+        scrollTo(0, 0);
+      }
+      function go(k) {
+        return {
+          bank,
+          contests: () => catalog(false),
+          templates: () => catalog(true),
+          grading: () => grading(),
+          history: historyView,
+        }[k]();
+      }
+      async function saved(k, msg) {
+        await refresh();
+        await go(k);
+        notify(msg);
+      }
+      function orgs(id, any = false) {
+        return select(
+          'org',
+          'Tổ chức',
+          { ...(any ? { '': 'Tất cả' } : {}), ...Object.fromEntries(D.orgs.map((o) => [o.id, o.name])) },
+          id ?? (any ? '' : D.orgs[0]?.id),
+        );
+      }
+      function orgName(id) {
+        return D.orgs.find((o) => o.id === id)?.name || '';
+      }
+      const choices = (v) => Object.fromEntries(v.map((k) => [k, k]));
+      const levels = choices([...'ABCDEF']);
+      function impact(x) {
+        const cs = x.contests.map((i) => byId.get(i)).filter(Boolean),
+          names = new Set(cs.flatMap((c) => c.rooms.map((r) => r.name)));
+        return `<p><strong>${x.count} bài · ${x.submissions} lượt nộp · ${cs.length} contest · ${names.size} lớp</strong></p><p>${esc(cs.map((c) => c.name).join(', '))}</p><p>${esc([...names].join(', '))}</p>`;
+      }
+      function bank() {
+        const controls = {
+          level: ['Mức độ', levels],
+          course: ['Giáo trình', choices(courseNames)],
+          scope: ['Phạm vi', scopes],
+          quality: [
+            'Kiểm tra',
+            { missing: 'Thiếu test', noac: 'Chưa có AC', ac: 'Có AC', empty: 'Thiếu kiến thức' },
+          ],
+          usage: [
+            'Sử dụng',
+            {
+              used: 'Đã vào contest',
+              unused: 'Chưa vào contest',
+              sent: 'Đã giao lớp',
+              free: 'Chưa giao lớp',
+            },
+          ],
+          orgFilter: ['Tổ chức', Object.fromEntries(D.orgs.map((o) => [o.id, o.name]))],
+        };
+        screen(
+          'bank',
+          `<div class="bar"><h1>Kho bài <small>${P.size.toLocaleString('vi-VN')} bài trên CSATOJ</small></h1><div class="row">${btn('Tải lại', () => saved('bank', 'Đã tải kho bài.'))}${primary('+ Soạn bài', () => problem())}</div></div>
+ <div class="card"><div class="grid">${field('search', 'Mã, tên, kiến thức', filters.search, 'placeholder="Tìm bài…"')}${field('author', 'Nguồn hoặc tác giả', filters.author)}${Object.entries(
+   controls,
+ )
+   .map(([k, [name, v]]) => select(k, name, { '': 'Tất cả', ...v }, filters[k]))
+   .join('')}</div>
+ <div class="row">${btn('Xóa bộ lọc', () => {
+   filters = {};
+   page = 0;
+   bank();
+ })}${btn('Lưu bộ lọc', () => {
+   localStorage.setItem('oj-search', JSON.stringify(filters));
+   notify('Đã lưu bộ lọc trên máy này.');
+ })}${btn('Bộ lọc đã lưu', () => {
+   filters = JSON.parse(localStorage.getItem('oj-search') || '{}');
+   page = 0;
+   bank();
+ })}</div></div>
+ <div class="card"><div id="tools"></div><div id="results"></div></div>`,
+        );
+        const update = () => {
+          const list = D.problems.filter(
+            (p) =>
+              (!filters.level || filters.level === p.level) &&
+              (!filters.scope || filters.scope === p.scope) &&
+              (!filters.orgFilter || p.org === Number(filters.orgFilter)) &&
+              (!filters.course || p.courses.has(filters.course)) &&
+              text([p.code, p.name, p.topics, p.labels].join(' ')).includes(text(filters.search)) &&
+              text(p.author + ' ' + p.source).includes(text(filters.author)) &&
+              (!filters.quality ||
+                { missing: !p.tests, noac: !p.ac, ac: p.ac, empty: !p.topics }[filters.quality]) &&
+              (!filters.usage ||
+                {
+                  used: p.used.length,
+                  unused: !p.used.length,
+                  sent: p.used.some((c) => c.rooms.length),
+                  free: !p.used.some((c) => c.rooms.length),
+                }[filters.usage]),
+          );
+          function tools() {
+            const codes = [...selection];
+            $('tools').innerHTML =
+              `<div class="bar"><strong>${list.length} kết quả · Đã chọn ${codes.length}</strong><div class="row">${btn(
+                'Chọn cả ' + list.length,
+                () => {
+                  list.forEach((p) => selection.add(p.code));
+                  update();
+                },
+              )}${btn('Bỏ chọn', () => {
+                selection.clear();
+                update();
+              })}${btn('Xuất Excel', () => excel(codes.length ? codes.map((c) => P.get(c)) : list))}</div></div>
+   <div class="row" style="margin:12px 0">${codes.length ? btn('Sửa hàng loạt', () => bulk(codes)) + btn('Thêm vào contest', () => destination(false, codes)) + btn('Thêm vào mẫu', () => destination(true, codes)) : ''}</div>`;
+          }
+          tools();
+          paginate(
+            list,
+            ['', 'Bài tập', 'Mức · Kiến thức', 'Phạm vi', 'Kiểm tra', 'Đã dùng', ''],
+            (p) =>
+              `<tr class="${selection.has(p.code) ? 'picked' : ''}"><td><input type="checkbox" aria-label="Chọn ${esc(p.code)}" value="${esc(p.code)}" ${selection.has(p.code) ? 'checked' : ''}></td><td>${link(p.name, () => problem(p.code))}<small><code>${esc(p.code)}</code> · ${esc([...p.courses].join(', '))}</small></td><td title="${esc(p.labels)}">${badge(p.level || '—')} ${esc(p.topics)}</td><td>${esc(scopes[p.scope])}<small>${esc(orgName(p.org))}</small></td><td>${badge(!p.tests ? 'Thiếu test' : p.ac ? 'Có AC' : 'Chưa AC', !p.tests || !p.ac)}</td><td>${link(p.used.length + ' contest', async () => modal(p.name, impact((await api('detail', { code: p.code })).impact)))}</td><td>${btn('Sao chép', () => problem(p.code, true))}</td></tr>`,
+            update,
+          );
+          $('results').onchange = (e) => {
+            const box = e.target;
+            box.checked ? selection.add(box.value) : selection.delete(box.value);
+            box.closest('tr').classList.toggle('picked', box.checked);
+            tools();
+          };
+        };
+        for (const id of ['search', 'author', ...Object.keys(controls)])
+          $(id).oninput = () => {
+            filters[id] = val(id);
+            page = 0;
+            update();
+          };
+        update();
+      }
+      function paginate(list, headers, row, update) {
+        const total = Math.max(1, Math.ceil(list.length / 25));
+        page = Math.min(total - 1, page);
+        $('results').innerHTML =
+          table(headers, list.slice(page * 25, page * 25 + 25).map(row)) +
+          `<div class="bar actions">${btn('← Trước', () => {
+            page = Math.max(0, page - 1);
+            update();
+          })}<span>Trang ${page + 1} / ${total}</span>${btn('Sau →', () => {
+            page++;
+            update();
+          })}</div>`;
+      }
+      function excel(ps) {
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(
+          wb,
+          XLSX.utils.json_to_sheet(
+            ps.map((p) => ({
+              Mã: p.code,
+              Tên: p.name,
+              Mức: p.level,
+              'Kiến thức': p.topics,
+              Nguồn: p.source,
+              'Tác giả': p.author,
+              'Giáo trình': [...p.courses].join(', '),
+              'Phạm vi': scopes[p.scope],
+              'Tổ chức': orgName(p.org),
+              'Bộ test': p.tests ? 'Có' : 'Thiếu',
+              AC: p.ac ? 'Có' : 'Chưa',
+              Contest: p.used.map((c) => c.key).join(', '),
+              Lớp: [...new Set(p.used.flatMap((c) => c.rooms.map((r) => r.name)))].join(', '),
+            })),
+          ),
+          'Kho bài',
+        );
+        XLSX.writeFile(wb, 'Kho-bai-CSATOJ.xlsx');
+      }
+      function destination(t, codes) {
+        const options = t
+          ? D.templates.map((x) => [x.code, x.code + ' · ' + x.title])
+          : D.contests.map((x) => [x.key, x.name]);
+        modal(
+          'Thêm ' + codes.length + ' bài',
+          select('dest', t ? 'Mẫu' : 'Contest', { '': 'Tạo mới', ...Object.fromEntries(options) }, ''),
+          'Mở trình soạn',
+          () =>
+            editor(
+              t,
+              (t ? D.templates : D.contests).find((x) => (t ? x.code : x.key) === val('dest')),
+              false,
+              codes,
+            ),
+        );
+      }
+      function bulk(codes) {
+        modal(
+          'Sửa ' + codes.length + ' bài',
+          `<div class="grid">${select('bLevel', 'Mức', { '': 'Giữ nguyên', ...levels })}${field('bTopic', 'Thay mã kiến thức', '', 'placeholder="Để trống để giữ nguyên"')}${select('bScope', 'Phạm vi', { '': 'Giữ nguyên', ...scopes })}${orgs()}</div>`,
+          'Xem tác động',
+          async () => {
+            const changes = {};
+            if (val('bLevel')) changes.level = val('bLevel');
+            if (val('bTopic').trim()) changes.topics = val('bTopic');
+            if (val('bScope')) Object.assign(changes, { scope: val('bScope'), org: num('org') });
+            if (!Object.keys(changes).length) throw Error('Chưa chọn thay đổi.');
+            const result = await api('bulk', { codes, changes });
+            modal(
+              'Xác nhận sửa hàng loạt',
+              impact(result) +
+                `<p>${esc([changes.level, changes.topics, scopes[changes.scope], changes.scope === 'org' ? orgName(changes.org) : ''].filter(Boolean).join(' · '))}</p>${changes.scope ? '<p class="warn">Quyền xem đề có thể thay đổi cả trong contest đã giao.</p>' : ''}`,
+              'Áp dụng',
+              async () => {
+                await api('bulk', { codes, changes, confirm: result.signature });
+                selection.clear();
+                await saved('bank', 'Đã cập nhật ' + codes.length + ' bài.');
+              },
+            );
+          },
+        );
+      }
+      async function problem(code, copy = false) {
+        const p = code ? await api('detail', { code }) : {},
+          editing = !!code && !copy,
+          m = editing ? p.meta : {},
+          active = m.versions?.find((v) => v.id === m.active) || m.original;
+        let archive = '',
+          pairs = [],
+          timer,
+          seq = 0;
+        screen(
+          'bank',
+          `<div class="bar"><h1>${editing ? 'Chỉnh sửa bài' : copy ? 'Sao chép thành bản nháp' : 'Soạn bài'}</h1>${btn('← Kho bài', bank)}</div>
+ <div class="card"><h2>1. Thông tin bài</h2><div class="grid">
+ ${field('code', 'Mã bài', editing ? code : '', editing ? 'readonly' : 'maxlength="32" placeholder="vd. tong_hai_so"')}${field('name', 'Tên bài', p.name, 'maxlength="100"')}${select('level', 'Mức độ', { '': 'Chưa chọn', ...levels }, p.level)}${field('topics', 'Mã kiến thức', p.topics)}${field('source', 'Nguồn', p.source)}</div>
+ <div class="two">${area('description', 'Đề bài · Markdown, công thức ~a+b~', p.description, 13)}<div><strong>Xem trước</strong><div class="preview" id="preview"></div></div></div>
+ </div><div class="card"><h2>2. Bộ test và giới hạn</h2><div class="grid">
+ ${field('seconds', 'Thời gian (giây)', p.seconds ?? 2, 'type="number" step="0.1"')}${field('memory', 'Bộ nhớ (MB)', p.memory ?? 256, 'type="number"')}${field('points', 'Điểm bài', p.points ?? 100, 'type="number"')}</div>
+ ${copy ? check('copyTests', 'Sao chép bộ test đang dùng của ' + code, p.tests) : ''}
+ ${active ? `<p>${badge(active.count + ' test')} ${esc(active.checker)} · ${esc(active.groups.map((g) => g.points).join(' + '))} điểm</p>` : ''}
+ <label>Tải ZIP mới · tối đa 600 KB, mỗi test có một cặp .in và .out<input type="file" id="archive" accept=".zip"></label>
+ <div id="groups"></div>
+ ${
+   m.versions?.length
+     ? `<details><summary>Phiên bản đã lưu (${m.versions.length})</summary>${table(
+         ['Ngày', 'Test', 'Checker', ''],
+         m.versions.map(
+           (v) =>
+             `<tr><td>${v.date.includes('T') ? fmt(v.date) : esc(v.date)}</td><td>${v.count}</td><td>${esc(v.checker)}</td><td>${m.active === v.id ? badge('Đang dùng') : btn('Khôi phục', () => confirmSave(v.id))}</td></tr>`,
+         ),
+       )}</details>`
+     : ''
+ }</div>
+ <div class="card"><h2>3. Lưu và kiểm tra</h2>${editing ? impact(p.impact) : ''}
+ <div class="grid">${select('scope', 'Phạm vi', scopes, editing ? p.scope : 'hidden')}${orgs(p.org)}</div>
+ <div class="row">${!editing ? btn('Lưu nháp', () => saveProblem('hidden')) : ''}${primary('Lưu theo phạm vi đã chọn', () => confirmSave())}
+ ${editing && p.tests ? btn('Chấm lại lượt nộp', () => grading({ code })) : ''}</div></div>
+ <div class="card"><h2>4. Chạy lời giải chuẩn</h2>
+ ${
+   editing && p.tests
+     ? `<p class="muted">Bộ chấm dùng phiên bản đã lưu. Lời giải được chạy trên bài kiểm tra ẩn riêng.</p>
+ ${select('language', 'Ngôn ngữ', { CPP17: 'C++17', PY3: 'Python 3' })}${area('solution', 'Mã nguồn', '', 6)}
+ <div class="actions">${primary('Chạy thử', async () => {
+   await api('reference', { code, version: p.version, language: val('language'), source: val('solution') });
+   await verdict(true);
+ })}${btn('Xem kết quả', () => verdict(false))}<span id="verdict">${badge(m.verdict?.result || m.verdict?.status || 'Chưa chạy')}</span></div>`
+     : 'Lưu bản nháp có bộ test để chạy thử.'
+ }</div>`,
+        );
+        async function verdict(wait) {
+          for (let i = 0; i < (wait ? 15 : 1) && $('verdict'); i++) {
+            const v = (await api('detail', { code })).meta.verdict;
+            if (!$('verdict')) return;
+            $('verdict').innerHTML = badge(
+              v?.result ? v.result + ' · ' + (v.points ?? 0) + ' điểm' : v?.status || 'Chưa chạy',
+              v?.result !== 'AC',
+            );
+            if (v?.result) break;
+            await new Promise((r) => setTimeout(r, 1000));
+          }
+        }
+        function preview() {
+          clearTimeout(timer);
+          const i = ++seq;
+          timer = setTimeout(async () => {
+            try {
+              const html = (await api('markdown', { text: val('description') })).html;
+              if (i !== seq || !$('preview')) return;
+              $('preview').innerHTML = html;
+              if (window.renderMathInElement)
+                renderMathInElement($('preview'), {
+                  throwOnError: false,
+                  delimiters: [
+                    { left: '$$', right: '$$', display: true },
+                    { left: '$', right: '$', display: false },
+                    { left: '~', right: '~', display: false },
+                  ],
+                });
+            } catch {
+              if ($('preview')) $('preview').textContent = 'Chưa tải được bản xem trước.';
+            }
+          }, 300);
+        }
+        $('description').oninput = preview;
+        preview();
+        $('archive').onchange = () =>
+          run(async () => {
+            archive = '';
+            $('groups').innerHTML = '';
+            const file = $('archive').files[0];
+            if (!file) return;
+            if (file.size > 614400) throw Error('ZIP vượt 600 KB.');
+            const bytes = new Uint8Array(await file.arrayBuffer());
+            let raw = '';
+            for (let i = 0; i < bytes.length; i += 8192)
+              raw += String.fromCharCode(...bytes.slice(i, i + 8192));
+            const encoded = btoa(raw);
+            pairs = (await api('zip', { zip: encoded })).pairs;
+            archive = encoded;
+            $('groups').innerHTML =
+              `<p class="note">Đủ ${pairs.length} cặp · ${esc(pairs.map((p, i) => i + 1 + '. ' + p).join(', '))}</p><div class="grid">${select('checker', 'Checker', { standard: 'Chuẩn', identical: 'Khớp tuyệt đối', rstripped: 'Bỏ khoảng trắng cuối dòng' })}${area('subtasks', 'Mỗi dòng ghi số thứ tự test cuối và điểm subtask', pairs.length + ' 100', 3)}</div><small>Ví dụ 2 30 rồi 5 70 nghĩa là test 1–2 được 30 điểm, test 3–5 được 70 điểm.</small>`;
+          });
+        function confirmSave(restore) {
+          const scope = val('scope');
+          modal(
+            restore ? 'Khôi phục bộ test và lưu bài' : 'Xác nhận lưu bài',
+            `<p>${esc(val('name'))} · ${esc(scopes[scope])} ${esc(scope === 'org' ? orgName(num('org')) : '')}</p>${editing ? impact(p.impact) + differences({ scope: p.scope, org: p.org, points: p.points }, { scope, org: scope === 'org' ? num('org') : scope === 'hidden' ? p.org : null, points: num('points') }) : ''}
+${restore ? '<p>Khôi phục bộ test ' + esc(restore) + '</p>' : archive ? '<p>Bộ mới · ' + pairs.length + ' test · ' + esc(val('checker')) + '</p>' : ''}
+<p>Các lượt nộp cũ giữ điểm cho đến khi chấm lại.</p>`,
+            'Xác nhận',
+            () => saveProblem(scope, restore),
+          );
+        }
+        async function saveProblem(scope, restore) {
+          if (!restore && $('archive').files.length && !archive)
+            throw Error('Kiểm tra lại ZIP trước khi lưu.');
+          const test = restore
+            ? { restore }
+            : archive
+              ? {
+                  zip: archive,
+                  checker: val('checker'),
+                  groups: val('subtasks')
+                    .trim()
+                    .split(/\n/)
+                    .map((line) => {
+                      const [end, points] = line.trim().split(/\s+/).map(Number);
+                      return { end, points };
+                    }),
+                }
+              : copy && $('copyTests').checked
+                ? { copyFrom: code }
+                : {};
+          const result = await api('problem', {
+            ...test,
+            copiedFrom: copy ? code : null,
+            version: editing ? p.version : null,
+            code: val('code').trim(),
+            name: val('name'),
+            source: val('source'),
+            description: val('description'),
+            scope,
+            org: num('org'),
+            topics: val('topics'),
+            level: val('level'),
+            points: num('points'),
+            seconds: num('seconds'),
+            memory: num('memory'),
+          });
+          await refresh();
+          await problem(result.code);
+          notify(restore ? 'Đã khôi phục bộ test.' : 'Đã lưu ' + result.code + ' · ' + scopes[result.scope]);
+        }
+      }
+      function state(c) {
+        return c.scope === 'hidden'
+          ? 'hidden'
+          : Date.parse(c.start) > Date.now()
+            ? 'future'
+            : Date.parse(c.end) > Date.now()
+              ? 'live'
+              : 'ended';
+      }
+      const states = { hidden: 'Bản ẩn', future: 'Sắp mở', live: 'Đang mở', ended: 'Đã đóng' },
+        access = { ...scopes, invite: 'Theo lời mời' };
+      function lifecycle(x) {
+        const names = {published:'Đã công bố', draft:'Bản nháp', archived:'Ngừng sử dụng'};
+        const change = (action, label) => btn(label, () => modal(label,
+          '<p>' + esc(x.title) + ' · v' + x.version + '</p><p>Các bản đã giao cho lớp được giữ nguyên.</p>',
+          'Xác nhận', async () => {
+            await api('lifecycle', {action, code:x.code, version:x.version});
+            await saved('templates', 'Đã cập nhật mẫu.');
+          }));
+        return badge(names[x.stage] + ' · v' + x.version)
+          + (D.permissions.includes('lifecycle') ?
+              (x.stage !== 'published' ? change('publish','Công bố') : '')
+              + (x.stage !== 'archived' ? change('archive','Ngừng dùng') : '')
+              + (x.stage === 'draft' && x.everPublished === false ? change('delete','Xóa nháp') : '') : '');
+      }
+      function hasGoals(g) {
+        return !!(g && (g.topics.length || g.review.length));
+      }
+      function goalButton(x, updated) {
+        const key = D.goalKeys[x.code], g = D.lessonGoals[key];
+        if (!g || x.stage !== 'published') return '<small>Duyệt sau khi công bố mẫu trên lớp</small>';
+        const label = g.stale ? 'Duyệt lại' : [...g.topics, ...g.review].join(', ') || 'Đặt kiến thức';
+        return D.permissions.includes('lessonGoals')
+          ? btn(label, () => editGoals(key, updated))
+          : badge(label === 'Đặt kiến thức' ? 'Chưa duyệt' : label);
+      }
+
+      function editGoals(code, updated) {
+        const x = D.templates.find(t => t.code === code), g = D.lessonGoals[code];
+        const dialog = $('dialog');
+        const selected = Object.fromEntries([...g.topics.map(k => [k,'new']), ...g.review.map(k => [k,'review'])]);
+        dialog.innerHTML = `<h2>Kiến thức buổi ${x.lesson} · ${esc(x.course)}</h2>
+          <strong>${esc(x.title)}</strong>
+          <p class="muted">Dùng chung cho mẫu trên lớp và bài tập về nhà. Portal chỉ đánh dấu sẵn kiến thức mới khi điểm danh.</p>
+          ${field('goalSearch','Tìm theo mã hoặc tên kiến thức','','type="search"')}
+          <p id="goalSummary" aria-live="polite"></p>
+          <div id="goalRows" style="max-height:42vh;overflow:auto"></div>
+          <p id="goalError" class="error" role="alert" hidden></p>
+          <div class="actions">${btn('Hủy',()=>dialog.close())}${primary('Duyệt kiến thức',saveGoals)}</div>`;
+        const keys = Object.keys(D.topicNames).sort((a,b)=>Number(!!selected[b])-Number(!!selected[a]));
+        const group = kind => keys.filter(k => selected[k] === kind);
+        function summary(){
+          $('goalSummary').textContent = 'Mới · '+(group('new').join(', ')||'—')+'   /   Ôn tập · '+(group('review').join(', ')||'—');
+        }
+        function draw(){
+          const query = text(val('goalSearch'));
+          $('goalRows').innerHTML = keys.filter(k=>text(k+' '+D.topicNames[k]).includes(query)).map(k=>
+            `<div class="goalRow"><span>${esc(k)} · ${esc(D.topicNames[k])}</span>`+
+            ['new','review'].map(kind=>`<button type="button" data-key="${k}" data-kind="${kind}" aria-label="${k} ${kind==='new'?'kiến thức mới':'ôn tập'}" aria-pressed="${selected[k]===kind}">${kind==='new'?'Mới':'Ôn tập'}</button>`).join('')+'</div>'
+          ).join('') || '<p>Không tìm thấy kiến thức.</p>';
+        }
+        $('goalRows').onclick=e=>{
+          const b=e.target.closest('button');
+          if(!b||busy)return;
+          const {key,kind}=b.dataset;
+          selected[key]=selected[key]===kind?'':kind;
+          for(const choice of b.parentElement.querySelectorAll('button'))choice.setAttribute('aria-pressed',String(choice.dataset.kind===selected[key]));
+          summary();
+        };
+        $('goalSearch').oninput=draw;
+        async function saveGoals(){
+          try {
+            const next=await api('lessonGoals',{code,version:g.version,revision:g.revision,topics:group('new'),review:group('review')});
+            D.lessonGoals[code]=next;
+            dialog.close();
+            if(updated)updated();
+            else $('editorGoals').innerHTML='<strong>Kiến thức buổi học</strong>'+goalButton(x);
+            notify('Đã duyệt kiến thức cho cả buổi. Portal sẽ tự đồng bộ.');
+          } catch(e) {
+            $('goalError').hidden=false;
+            $('goalError').textContent=e.message;
+          }
+        }
+        draw();summary();dialog.showModal();
+      }
+      function catalog(t) {
+        page = 0;
+        const items = t ? D.templates : D.contests;
+        screen(
+          t ? 'templates' : 'contests',
+          `<div class="bar"><h1>${t ? 'Mẫu giáo trình' : 'Contest'} <small>${items.length} ${t ? 'mẫu · bản nháp chỉ áp dụng sau khi công bố' : 'contest trên OJ'}</small></h1>${primary(t ? '+ Tạo mẫu' : '+ Tạo contest', () => editor(t))}</div>
+ ${t?`<div class="row"><strong id="goalCount"></strong>${btn('Xem buổi chưa duyệt',()=>{
+          $('kind').value='classwork';$('goalFilter').value='missing';$('search').value='';page=0;update();
+        })}<small>Mỗi buổi dùng chung kiến thức cho cả trên lớp và BTVN.</small></div>`:''}
+ <div class="card"><div class="grid">${field('search', t ? 'Tìm tên, mã mẫu hoặc bài' : 'Tìm tên, mã, bài, gia sư')}
+ ${t ? select('course', 'Khóa', { '': 'Tất cả', ...choices(courseNames) }, '') + select('kind', 'Nhóm', { '': 'Tất cả', classwork: 'Trên lớp', homework: 'BTVN' }, '') + select('goalFilter','Kiến thức',{'':'Tất cả',missing:'Chưa duyệt',ready:'Đã duyệt'},'') : orgs('', true) + select('room', 'Lớp', { '': 'Tất cả', ...rooms }, '') + select('state', 'Trạng thái', { '': 'Tất cả', ...states }, '') + select('rights', 'Phạm vi', { '': 'Tất cả', ...access }, '')}</div><div id="results"></div></div>`,
+        );
+        function update() {
+          if(t){
+            const all=Object.values(D.lessonGoals);
+            $('goalCount').textContent='Đã duyệt kiến thức · '+all.filter(hasGoals).length+'/'+all.length+' buổi';
+          }
+          const list = items.filter(
+            (x) =>
+              text(
+                [
+                  x.name,
+                  x.title,
+                  x.key,
+                  x.code,
+                  x.authors,
+                  x.problems.map((p) => p.code),
+                  x.rooms?.map((r) => r.tutor),
+                  D.classes.filter((r) => r.org && r.org === x.org).map((r) => r.tutor),
+                ].join(' '),
+              ).includes(text(val('search'))) &&
+              (t
+                ? (!val('course') || x.course === val('course')) &&
+                  (!val('kind') || x.category === val('kind')) &&
+                  (!val('goalFilter') || (val('goalFilter') === 'ready') === hasGoals(D.lessonGoals[D.goalKeys[x.code]]))
+                : (!val('org') || x.org === num('org')) &&
+                  (!val('room') || x.rooms.some((r) => r.id === val('room'))) &&
+                  (!val('state') || state(x) === val('state')) &&
+                  (!val('rights') || x.scope === val('rights'))),
+          );
+          paginate(
+            list,
+            t
+              ? ['Tên mẫu', 'Khóa · Buổi', 'Nhóm', 'Số bài', 'Kiến thức', 'Thao tác']
+              : ['Contest', 'Thời gian · GMT+7', 'Quyền', 'Đã giao', 'Thao tác'],
+            (
+              x,
+            ) => `<tr><td>${link(t ? x.title : x.name, () => editor(t, x))}<small>${esc(t ? x.code : x.key)}</small></td>
+  ${t ? `<td>${esc(x.course)} · ${x.lesson}</td><td>${badge(kinds[x.category])}</td><td>${x.problems.length}</td><td>${goalButton(x,update)}</td>` : `<td>${badge(states[state(x)], state(x) === 'ended')}<small>${fmt(x.start)} → ${fmt(x.end)}</small></td><td>${esc(access[x.scope])}<small>${esc(orgName(x.org))}</small></td><td>${esc(x.rooms.map((r) => r.name).join(', ') || '—')}<small>${x.problems.length} bài</small></td>`}
+  <td><div class="row">${btn('Sao chép', () => editor(t, x, true))}${t ? btn('Tạo contest', () => editor(false, x, true)) : ''}${t ? lifecycle(x) : ''}</div></td></tr>`,
+            update,
+          );
+        }
+        document.querySelectorAll('#view input,#view select').forEach(
+          (e) =>
+            (e.oninput = () => {
+              page = 0;
+              update();
+            }),
+        );
+        update();
+      }
+      function editor(t, item = {}, copy = false, add = []) {
+        const editing = !copy && !!(t ? item.code : item.key),
+          original = editing ? item : undefined;
+        let items = structuredClone(item.problems || []),
+          from;
+        const mode = editing ? item.scope : 'org';
+        function reviewContest() {
+          const rights = val('scope');
+          const invited =
+            rights === 'invite' ? D.users.filter((u) => $('user' + u.id).checked).map((u) => u.id) : [];
+          const org = ['org', 'invite'].includes(rights) ? num('org') : rights === 'hidden' ? item.org : null;
+          const after = {
+            scope: rights,
+            org,
+            invited,
+            problems: items.map((x) => ({ code: x.code, points: x.points ?? 100, limit: x.limit ?? null })),
+          };
+          const before = editing
+            ? { scope: item.scope, org: item.org, invited: item.invited, problems: item.problems }
+            : {};
+          const summary = editing
+            ? '<p>' +
+              (D.participantCounts[item.id] || 0) +
+              ' người tham gia · ' +
+              (D.submissionCounts[item.id] || 0) +
+              ' lượt nộp</p><p>' +
+              esc(item.rooms.map((r) => r.name).join(', ')) +
+              '</p>'
+            : '';
+          return (
+            summary +
+            '<p>' +
+            esc(access[rights]) +
+            ' · ' +
+            esc(val('start')) +
+            ' → ' +
+            esc(val('end')) +
+            '</p>' +
+            differences(before, after)
+          );
+        }
+        screen(
+          t ? 'templates' : 'contests',
+          `<div class="bar"><h1>${editing ? 'Chỉnh sửa' : copy ? 'Sao chép' : 'Tạo'} ${t ? 'mẫu giáo trình' : 'contest'}</h1>${btn('← Danh sách', () => catalog(t))}</div>
+ <div class="card"><div class="two">${field('key', t ? 'Mã mẫu' : 'Mã contest', editing ? item.key || item.code : '', editing ? 'readonly' : t ? '' : 'maxlength="32" placeholder="chu_thuong_va_so"')}${field('name', 'Tên', item.name || item.title, 'maxlength="100"')}</div>
+ ${
+   t
+     ? `<div class="grid">${field('course', 'Khóa', item.course)}${field('lesson', 'Buổi', item.lesson || 1, 'type="number" min="1"')}${select('category', 'Nhóm', { classwork: 'Trên lớp', homework: 'Bài tập về nhà' }, item.category)}</div><p class="muted">Contest đã tạo sẽ giữ nguyên.</p>${editing?'<div id="editorGoals" class="row"><strong>Kiến thức buổi học</strong>'+goalButton(item)+'</div>':''}`
+     : `<div class="grid">${field('start', 'Mở · GMT+7', local(item.start || Date.now()), 'type="datetime-local"')}${field('end', 'Đóng · GMT+7', local(item.end || Date.now() + 7200000), 'type="datetime-local"')}${select('scope', 'Phạm vi', access, mode)}${orgs(item.org)}</div>
+ <div id="invited" class="row">${D.users.map((u) => check('user' + u.id, u.user__username, editing && item.invited?.includes(u.id))).join('')}</div>${area('description', 'Mô tả', item.description, 3)}
+ ${item.rooms?.length ? `<p class="note">Lớp đang sử dụng · ${esc(item.rooms.map((r) => r.name).join(', '))}. Chỉnh sửa thủ công sẽ ngừng theo lịch tự động.</p>` : ''}`
+ }</div>
+ <div class="card"><h2>Danh sách bài</h2>
+ <div class="two"><div>${field('find', 'Tìm bài theo mã, tên, kiến thức')}<div id="hits"></div></div><div>${area('codes', 'Dán danh sách mã bài', '', 2)}<div class="actions">${btn(
+   'Thêm các mã',
+   () =>
+     append(
+       val('codes')
+         .trim()
+         .split(/[\s,;]+/),
+     ),
+ )}</div></div></div>
+ <div id="order"></div><div class="actions">${!t && !editing ? btn('Lưu bản ẩn', () => save('hidden')) : ''}${primary(t ? 'Lưu bản nháp' : 'Xem trước và lưu', () => modal(t ? 'Lưu bản nháp cho lần sử dụng sau' : 'Lưu contest', `<p>${esc(val('name'))} · ${items.length} bài</p>${t ? '' : reviewContest()}`, 'Xác nhận', () => save(t ? '' : val('scope'))))}</div></div>`,
+        );
+        if (!t) {
+          $('scope').onchange = () => {
+            $('invited').style.display = val('scope') === 'invite' ? 'flex' : 'none';
+          };
+          $('scope').onchange();
+        }
+        function append(codes) {
+          const missing = codes.filter((c) => !P.has(c));
+          if (missing.length) throw Error('Mã không có trong kho · ' + missing.join(', '));
+          const unique = [...new Set(codes)].filter((c) => !items.some((x) => x.code === c));
+          items.push(...unique.map((code) => ({ code, points: 100, limit: null })));
+          $('codes').value = '';
+          draw();
+          if (unique.length !== codes.length)
+            notify('Đã bỏ qua ' + (codes.length - unique.length) + ' mã trùng.');
+        }
+        function move(a, b) {
+          if (b < 0 || b >= items.length) return;
+          items.splice(b, 0, items.splice(a, 1)[0]);
+          draw();
+        }
+        function draw() {
+          $('order').innerHTML = table(
+            ['Thứ tự', 'Bài', 'Điểm', 'Lượt nộp', ...(t ? ['Yêu cầu', 'Phút'] : []), ''],
+            items.map(
+              (
+                p,
+                i,
+              ) => `<tr draggable="true"><td>⠿ ${i + 1}</td><td>${esc(P.get(p.code)?.name || 'Thiếu bài')}<small>${esc(p.code)}</small></td>
+  <td>${field('pt' + i, '', p.points ?? 100, 'aria-label="Điểm" type="number"')}</td><td>${field('limit' + i, '', p.limit ?? '', 'aria-label="Lượt nộp" type="number" placeholder="∞"')}</td>
+  ${t ? `<td>${select('need' + i, '', choices(['Bắt buộc', 'Tự chọn', p.required || 'Bắt buộc']), p.required)}</td><td>${field('mins' + i, '', p.minutes ?? 0, 'aria-label="Phút" type="number"')}</td>` : ''}
+  <td><div class="row">${btn('↑', () => move(i, i - 1))}${btn('↓', () => move(i, i + 1))}${btn('Bỏ', () => {
+    items.splice(i, 1);
+    draw();
+  })}</div></td></tr>`,
+            ),
+          );
+          document.querySelectorAll('#order tbody tr[draggable]').forEach((row, i) => {
+            row.ondragstart = (e) => {
+              from = i;
+              e.dataTransfer.setData('text/plain', String(i));
+            };
+            row.ondragover = (e) => e.preventDefault();
+            row.ondrop = (e) => {
+              e.preventDefault();
+              if (from != null) move(from, i);
+              from = null;
+            };
+            row.oninput = () => {
+              Object.assign(items[i], {
+                points: num('pt' + i),
+                limit: val('limit' + i) ? num('limit' + i) : null,
+              });
+              if (t) Object.assign(items[i], { required: val('need' + i), minutes: num('mins' + i) });
+            };
+          });
+        }
+        $('find').oninput = () => {
+          $('hits').innerHTML = D.problems
+            .filter((p) => text(p.code + ' ' + p.name + ' ' + p.topics).includes(text(val('find'))))
+            .slice(0, 6)
+            .map((p) => '<div>' + link('+ ' + p.code + ' · ' + p.name, () => append([p.code])) + '</div>')
+            .join('');
+        };
+        append(add);
+        async function save(scope) {
+          const problems = items.map((p) => ({
+            ...(t ? p : { code: p.code }),
+            points: p.points ?? 100,
+            limit: p.limit ?? null,
+          }));
+          if (t)
+            await api('template', {
+              original,
+              problems,
+              copiedFrom: copy ? item.code : null,
+              code: val('key'),
+              title: val('name'),
+              category: val('category'),
+              course: val('course'),
+              lesson: num('lesson'),
+            });
+          else
+            await api('contest', {
+              original,
+              problems,
+              copiedFrom: copy ? item.key || item.code : null,
+              key: val('key'),
+              name: val('name'),
+              scope,
+              org: ['org', 'invite'].includes(scope) ? num('org') : null,
+              start: editing && val('start') === local(item.start) ? item.start : iso(val('start')),
+              end: editing && val('end') === local(item.end) ? item.end : iso(val('end')),
+              description: val('description'),
+              invited: D.users.filter((u) => $('user' + u.id).checked).map((u) => u.id),
+            });
+          selection.clear();
+          await saved(t ? 'templates' : 'contests', t ? 'Đã lưu nháp. Công bố để áp dụng cho lần giao mới.' : 'Đã lưu contest.');
+        }
+      }
+      const modes = { trial: 'Chấm thử', rejudge: 'Chấm lại', rescore: 'Tính lại điểm' };
+      const outcomes = {
+        pending: 'Đang xử lý',
+        same: 'Không đổi',
+        up: 'Tăng điểm',
+        down: 'Giảm điểm',
+        changed: 'Đổi kết quả',
+        error: 'Cần kiểm tra',
+      };
+      const verdicts = ['AC', 'PAC', 'WA', 'TLE', 'MLE', 'OLE', 'IR', 'RTE', 'CE', 'IE', 'SC', 'AB'];
+      const statusNames = {
+        QU: 'Đang chờ',
+        P: 'Đang xử lý',
+        G: 'Đang chấm',
+        D: 'Hoàn tất',
+        IE: 'Lỗi hệ thống',
+        AB: 'Đã hủy',
+        CE: 'Lỗi biên dịch',
+      };
+      const roomLabel = (id) => rooms[id] || id;
+      const contestTitle = (id) => byId.get(+id)?.name || '#' + id;
+      const score = (x) =>
+        x
+          ? esc(x.result || statusNames[x.status] || '—') +
+            ' · ' +
+            (x.points ?? '—') +
+            (x.contestPoints == null ? '' : '<small>Contest ' + x.contestPoints + '</small>')
+          : '—';
+      const modeNote = {
+        trial: 'Chạy riêng tối đa 3 lượt mới nhất. Điểm chính thức và bảng xếp hạng được giữ nguyên.',
+        rejudge: 'Chạy lại bằng bộ test hiện tại. Kết quả chính thức và điểm contest có thể tăng hoặc giảm.',
+        rescore: 'Tính lại bằng điểm test đã lưu theo thang điểm hiện tại. Không chạy mã nguồn.',
+      };
+      const stats = (values) =>
+        `<div class="grid">${values.map(([label, value, alert]) => `<div class="stat ${alert ? 'warn' : ''}"><small>${esc(label)}</small><b>${esc(value)}</b></div>`).join('')}</div>`;
+      let watch,
+        sessionWatch = 0;
+      function stopWatch() {
+        clearTimeout(watch);
+        sessionWatch++;
+      }
+      function schedule(fn, ms) {
+        const version = sessionWatch;
+        watch = setTimeout(async () => {
+          if (version !== sessionWatch) return;
+          if (busy || document.hidden || $('dialog').open) return schedule(fn, ms);
+          try {
+            await fn(version);
+          } catch {
+            if (version === sessionWatch) notify('Chưa cập nhật được trạng thái. Sẽ thử lại.', true);
+          }
+          if (version === sessionWatch) {
+            const mounted = new Set(
+              [...document.querySelectorAll('[data-action]')].map((e) => Number(e.dataset.action)),
+            );
+            for (const i of actions.keys()) if (!mounted.has(i)) actions.delete(i);
+            schedule(fn, ms);
+          }
+        }, ms);
+      }
+      function dashboardHtml(x) {
+        const online = x.machines.filter((j) => j.online && !j.disabled).length,
+          waiting = x.queue.filter((s) => s.status === 'QU');
+        const overdue = waiting.filter((s) => s.seconds > 120);
+        return `<div class="bar"><h1>Hệ thống chấm bài</h1><small>${fmt(x.at)} · Tự cập nhật mỗi 5 giây</small></div>
+ ${stats([
+   ['Máy sẵn sàng', online + ' / ' + x.machines.length, !online],
+   ['Đang chờ', waiting.length, overdue.length],
+   ['Đang chấm', x.queue.length - waiting.length],
+   ['Chấm lại', x.queue.filter((s) => s.rejudged).length],
+   ['Lỗi hoặc hủy', x.totalErrors, x.totalErrors],
+ ])}
+ ${!online ? '<div class="error">Chưa có máy chấm sẵn sàng.</div>' : ''}
+ ${overdue.length ? `<div class="note">${overdue.length} lượt chờ quá 2 phút. Kiểm tra máy và ngôn ngữ hỗ trợ.</div>` : ''}
+ <div class="card">${table(
+   ['Máy chấm', 'Trạng thái', 'Tải', 'Độ trễ', 'Ngôn ngữ', 'Kết nối từ'],
+   x.machines.map(
+     (j) =>
+       `<tr><td><strong>${esc(j.name)}</strong></td><td>${badge(j.disabled ? 'Đã tắt' : j.online ? 'Online' : 'Offline', !j.online || j.disabled)}</td><td>${j.online && j.load != null ? (100 * j.load).toFixed(1) + '%' : '—'}</td><td>${j.online && j.ping != null ? (j.ping * 1000).toFixed(1) + ' ms' : '—'}</td><td>${esc(j.languages.join(', '))}</td><td>${j.start ? fmt(j.start) : '—'}</td></tr>`,
+   ),
+ )}
+ <h3 style="margin-top:14px">Hàng đợi</h3>${
+   x.queue.length
+     ? table(
+         ['Lượt', 'Tài khoản', 'Bài', 'Trạng thái', 'Từ khi gửi'],
+         x.queue.map(
+           (s) =>
+             `<tr><td>#${s.id}</td><td>${esc(s.user)}</td><td>${esc(s.code)} · ${esc(s.language)}</td><td>${badge(statusNames[s.status])} ${s.rejudged ? 'Chấm lại' : ''}</td><td>${s.seconds} giây</td></tr>`,
+         ),
+       )
+     : '<small>Không có lượt đang chờ hoặc đang chấm.</small>'
+ }</div>
+ ${
+   x.errors.length
+     ? `<div class="card"><h2>Lỗi và lượt hủy gần nhất</h2>${table(
+         ['Lượt', 'Thời điểm', 'Bài', 'Phân loại', ''],
+         x.errors.map(
+           (s) =>
+             `<tr><td>#${s.id}</td><td>${fmt(s.rejudged || s.date)}</td><td>${esc(s.code)}</td><td>${badge(s.error, true)}</td><td>${
+               s.code.startsWith('zzref_')
+                 ? 'Kiểm tra riêng'
+                 : btn('Xem lượt', () => {
+                     clearGrade();
+                     $('gid').value = s.id;
+                     return previewGrade('rejudge');
+                   })
+             }</td></tr>`,
+         ),
+       )}</div>`
+     : ''
+ }`;
+      }
+      function gradeFilters() {
+        const f = {};
+        for (const k of ['id', 'student', 'code', 'room', 'contest', 'result', 'from', 'until']) {
+          const v = val('g' + k).trim();
+          if (v) f[k] = ['from', 'until'].includes(k) ? iso(v) : v;
+        }
+        return f;
+      }
+      function clearGrade() {
+        for (const el of document.querySelectorAll('#filters input,#filters select')) el.value = '';
+        $('gradePreview').innerHTML = '';
+      }
+      async function grading(seed = {}) {
+        const x = await api('dashboard');
+        screen(
+          'grading',
+          `<section id="health">${dashboardHtml(x)}</section>
+ <div class="card" id="gradingForm"><div class="bar"><h2>Chọn lượt nộp</h2>${btn('Xóa bộ lọc', clearGrade)}</div>
+ <p class="muted">Các bộ lọc được kết hợp với nhau. Khi chọn lớp, chỉ lấy lượt của tài khoản đã liên kết thuộc danh sách học sinh của buổi hoặc mục Khác tương ứng. Thời gian tính theo giờ Việt Nam.</p>
+ <div class="grid" id="filters">${field('gid', 'Mã lượt nộp', seed.id, 'type="number" min="1"')}${field('gstudent', 'Tài khoản OJ', seed.student)}${field('gcode', 'Mã bài', seed.code)}
+ ${select('groom', 'Lớp học', { '': 'Tất cả', ...rooms }, seed.room || '')}
+ ${select('gcontest', 'Contest', { '': 'Tất cả', ...Object.fromEntries(D.contests.map((c) => [c.id, c.key + ' · ' + c.name])) }, seed.contest || '')}
+ ${select('gresult', 'Kết quả', { '': 'Tất cả', ...choices(verdicts) }, seed.result || '')}
+ ${field('gfrom', 'Từ', seed.from ? local(seed.from) : '', 'type="datetime-local"')}${field('guntil', 'Đến trước', seed.until ? local(seed.until) : '', 'type="datetime-local"')}</div>
+ <div class="actions">${primary('Xem trước chấm lại', () => previewGrade('rejudge'))}${btn('Chấm thử tối đa 3 lượt', () => previewGrade('trial'))}${btn('Xem trước tính lại điểm', () => previewGrade('rescore'))}</div>
+ <div id="gradePreview"></div></div><section id="jobDetail"></section><section id="recentJobs">${recent(x.jobs)}</section>`,
+        );
+        $('filters').oninput = () => {
+          $('gradePreview').innerHTML = '';
+        };
+        schedule(async (v) => {
+          const data = await api('dashboard');
+          if (v !== sessionWatch) return;
+          $('health').innerHTML = dashboardHtml(data);
+          $('recentJobs').innerHTML = recent(data.jobs);
+          if (activeJob) await showJob(activeJob, false, v);
+        }, 5000);
+        if (Object.keys(seed).length) await previewGrade('rejudge');
+      }
+      function recent(jobs) {
+        return `<div class="card"><h2>Đợt chấm gần nhất</h2>${table(
+          ['Giờ gửi', 'Thao tác', 'Tiến độ', 'Kết quả', ''],
+          jobs.map(
+            (job) =>
+              `<tr><td>${fmt(job.date)}</td><td>${esc(modes[job.mode])}</td><td>${job.done} / ${job.total}</td><td>${summaryBadges(job)}</td><td>${btn('Đối chiếu', () => showJob(job.id, true))}</td></tr>`,
+          ),
+        )}</div>`;
+      }
+      function summaryBadges(job) {
+        return Object.entries(job.counts)
+          .map(([k, n]) => badge(outcomes[k] + ' ' + n, ['error', 'down'].includes(k)))
+          .join(' ');
+      }
+      function filterText(f) {
+        return (
+          [
+            f.id ? '#' + f.id : '',
+            f.student,
+            f.code,
+            f.roomName || rooms[f.room],
+            f.contest ? contestTitle(f.contest) : '',
+            f.result,
+            f.from ? 'Từ ' + fmt(f.from) : '',
+            f.until ? 'Đến trước ' + fmt(f.until) : '',
+          ]
+            .filter(Boolean)
+            .join(' · ') || 'Tất cả lượt nộp'
+        );
+      }
+      async function previewGrade(mode) {
+        const filters = gradeFilters();
+        const data = await api('grade', { mode, filters });
+        if (JSON.stringify(filters) !== JSON.stringify(gradeFilters())) return;
+        const tooMany = mode !== 'trial' && data.eligible > data.limit;
+        const n = data.rows.length;
+        const textInfo = `<h3>${esc(modes[mode])} · ${n} lượt</h3><p>${esc(filterText(filters))}</p><p>${esc(modeNote[mode])}</p>`;
+        $('gradePreview').innerHTML =
+          `<div class="note">${textInfo}<small>${data.matched} lượt phù hợp · ${data.eligible} đủ điều kiện · ${data.matched - data.eligible} bị khóa, đang xử lý hoặc thiếu dữ liệu</small></div>
+ ${tooMany ? '<p class="error">Vượt giới hạn 100 lượt. Hãy thu hẹp bộ lọc trước khi xác nhận.</p>' : ''}
+ <div class="row">${
+   n && !tooMany
+     ? primary('Xác nhận ' + modes[mode].toLowerCase(), () =>
+         modal(
+           'Kiểm tra phạm vi',
+           textInfo,
+           mode === 'trial' ? 'Chạy riêng' : 'Áp dụng cho ' + n + ' lượt',
+           async () => {
+             const job = await api('grade', { mode, filters, confirm: data.signature, nonce: data.nonce });
+             $('gradePreview').innerHTML = '';
+             await showJob(job.id, true);
+           },
+         ),
+       )
+     : ''
+ }</div>
+ ${table(
+   ['Lượt', 'Người nộp', 'Bài', 'Contest', 'Thời điểm', 'Kết quả hiện tại'],
+   data.rows.map(
+     (r) =>
+       `<tr><td>#${r.id}</td><td>${esc(r.user)}</td><td>${esc(r.code)}</td><td>${r.contest ? esc(contestTitle(r.contest)) : 'Tự luyện'}</td><td>${fmt(r.date)}</td><td>${score(r)}</td></tr>`,
+   ),
+ )}`;
+        $('gradePreview').scrollIntoView({ block: 'start' });
+      }
+      let activeJob = null;
+      async function showJob(id, focus, version = sessionWatch) {
+        const job = await api('job', { id });
+        if (version !== sessionWatch || (!focus && activeJob && id !== activeJob)) return;
+        const sync = job.sync;
+        activeJob = !job.finished || sync?.done < sync?.total ? id : null;
+        const syncLabel =
+          job.mode === 'trial'
+            ? 'Chấm thử riêng, giữ nguyên điểm chính thức.'
+            : !job.finished
+              ? 'Đang xử lý…'
+              : sync?.total
+                ? 'Portal đã đồng bộ ' +
+                  sync.done +
+                  ' / ' +
+                  sync.total +
+                  ' kết quả theo buổi. Chu kỳ kiểm tra 1 phút.'
+                : 'Portal tự đồng bộ kết quả theo buổi mỗi phút khi có kết nối.';
+        $('jobDetail').innerHTML =
+          `<div class="card"><div class="bar"><h2>${esc(modes[job.mode])} · ${job.done} / ${job.total} lượt</h2>${btn('Cập nhật', () => showJob(id, false))}</div>
+ <p>${esc(filterText(job.filters))} · ${fmt(job.date)}</p>
+ <progress max="${job.total}" value="${job.done}" style="width:100%"></progress><div>${summaryBadges(job)}</div>
+ <p class="note">${esc(syncLabel)}</p>
+ ${table(
+   ['Lượt', 'Tài khoản', 'Bài', 'Trước', 'Sau', 'Thay đổi'],
+   job.rows.map(
+     (r) =>
+       `<tr><td>#${r.before.id}</td><td>${esc(r.before.user)}</td><td>${esc(r.before.code)}</td><td>${score(r.before)}</td><td>${score(r.after)}</td><td>${badge(outcomes[r.state], ['error', 'down'].includes(r.state))}<small>${esc(r.reason || r.after?.error)}</small></td></tr>`,
+   ),
+ )}
+ ${job.mode === 'trial' && job.finished ? btn('Xem trước chấm lại toàn bộ phạm vi', () => grading(job.filters)) : ''}</div>`;
+        if (focus) $('jobDetail').scrollIntoView({ block: 'start' });
+      }
+      const ops = {
+        ...modes,
+        plan: 'Tạo bản cho lớp',
+        problem: 'Lưu bài',
+        contest: 'Lưu contest',
+        reference: 'Chạy lời giải',
+        lessonGoals: 'Duyệt kiến thức', template: 'Lưu mẫu', lifecycle: 'Trạng thái mẫu',
+        bulk: 'Sửa hàng loạt',
+        follow: 'Đồng bộ lịch',
+        restore: 'Khôi phục',
+        unlink: 'Gỡ liên kết',
+        create: 'Gia sư tạo contest',
+      };
+      const auditFields = {
+        name: 'Tên',
+        title: 'Tiêu đề',
+        description: 'Nội dung đề hoặc mô tả',
+        seconds: 'Thời gian (giây)',
+        memory: 'Bộ nhớ (MB)',
+        source: 'Nguồn',
+        points: 'Điểm',
+        scope: 'Phạm vi',
+        level: 'Mức độ',
+        topics: 'Kiến thức',
+        org: 'Tổ chức',
+        test: 'Bộ test',
+        tests: 'Có bộ test',
+        start: 'Mở',
+        end: 'Đóng',
+        problems: 'Danh sách bài',
+        invited: 'Tài khoản mời',
+        ids: 'Contest',
+        labels: 'Phân nhóm',
+        active: 'Hoạt động',
+        course: 'Khóa',
+        lesson: 'Buổi',
+        category: 'Nhóm',
+        day: 'Ngày',
+        time: 'Giờ',
+        author: 'Tác giả',
+        duration: 'Thời lượng',
+        code: 'Mã',
+        key: 'Mã contest',
+        classId: 'Lớp',
+        session: 'Buổi',
+        required: 'Bắt buộc',
+        minutes: 'Số phút',
+        kind: 'Loại',
+      };
+      function actorName(id) {
+        return id?.endsWith('000000000001')
+          ? 'Admin local'
+          : id?.endsWith('000000000002')
+            ? 'Gia sư mẫu'
+            : id || 'Phiên bản cũ';
+      }
+      function valueText(k, v) {
+        if (v == null) return '—';
+        if (k === 'invited')
+          return v.map((n) => D.users.find((u) => u.id === n)?.user__username || '#' + n).join(', ') || '—';
+        if (k === 'labels' && Array.isArray(v))
+          return v.map((x) => contestTitle(x.contest_id) + ' · ' + kinds[x.category]).join('\n') || '—';
+        if (typeof v === 'object' && Object.hasOwn(v, 'public'))
+          return [
+            v.shownLevel || 'Chưa xếp mức',
+            v.shownTopics || 'Chưa có chủ đề',
+            !v.public ? 'Bản ẩn' : v.private ? 'Nội bộ ' + orgName(v.org) : 'Công khai',
+          ].join(' · ');
+        if (k === 'scope') return access[v] || v;
+        if (k === 'category') return kinds[v] || v;
+        if (k === 'org') return orgName(v) || v;
+        if (k === 'test')
+          return [
+            v.id || 'Bản ban đầu',
+            v.count + ' test',
+            v.checker,
+            (v.groups || []).map((g) => 'Đến test ' + g.end + ' · ' + g.points + ' điểm').join(', '),
+          ].join(' · ');
+        if (k === 'classId') return roomLabel(v);
+        if (k === 'start' || k === 'end') return fmt(v);
+        if (k === 'problems' && Array.isArray(v))
+          return v
+            .map(
+              (p, i) =>
+                i +
+                1 +
+                '. ' +
+                p.code +
+                ' · ' +
+                (p.points ?? 100) +
+                ' điểm · ' +
+                (p.limit || '∞') +
+                ' lượt' +
+                (p.required ? ' · ' + p.required + ' · ' + p.minutes + ' phút' : ''),
+            )
+            .join('\n');
+        if (Array.isArray(v) && v.every((n) => typeof n === 'number'))
+          return v.map((n) => contestTitle(n)).join(', ') || '—';
+        if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+        return typeof v === 'object' ? JSON.stringify(v, null, 2) : String(v);
+      }
+      function differences(before, after) {
+        const keys = [...new Set([...Object.keys(before || {}), ...Object.keys(after || {})])].filter(
+          (k) =>
+            !['version', 'storage'].includes(k) && JSON.stringify(before?.[k]) !== JSON.stringify(after?.[k]),
+        );
+        const rows = keys.map(
+          (k) =>
+            `<tr><td>${esc(auditFields[k] || k)}</td><td class="diff">${esc(valueText(k, before?.[k]))}</td><td class="diff">${esc(valueText(k, after?.[k]))}</td></tr>`,
+        );
+        return rows.length ? table(['Mục', 'Trước', 'Sau'], rows) : '';
+      }
+      function mappings() {
+        const links = [];
+        for (const c of D.classes)
+          for (const id of c.other)
+            links.push({ classId: c.id, session: null, category: 'other', contestId: id });
+        for (const s of D.sessions)
+          for (const g of s.labels || [])
+            links.push({
+              classId: s.class_id,
+              day: s.day,
+              session: s.id,
+              category: g.category,
+              contestId: +g.contest_id,
+            });
+        return links;
+      }
+      async function historyView() {
+        await refresh();
+        const links = mappings();
+        screen(
+          'history',
+          `<div class="bar"><h1>Nhật ký quản trị</h1>${btn('Tải lại', historyView)}</div>
+ <div class="card">
+ <div class="grid">${field('query', 'Tìm theo mã, nguồn, lớp hoặc người thực hiện')}${select('kind', 'Thao tác', { '': 'Tất cả', ...ops }, '')}</div>
+ <div class="row">${primary('Tra cứu', () => journalPage())}<span id="batch"></span></div><div id="auditRows"></div></div>
+ <div id="change"></div>
+ <div class="card"><div class="bar"><h2>Liên kết contest trên Portal</h2>${select('selectedRoom', 'Lớp', { '': 'Tất cả', ...rooms }, '')}</div><div id="links"></div></div>`,
+        );
+        $('query').onkeydown = (e) => {
+          if (e.key === 'Enter') run(() => journalPage());
+        };
+        $('kind').onchange = () => run(() => journalPage());
+        function renderLinks() {
+          const list = links.filter((x) => !val('selectedRoom') || x.classId === val('selectedRoom'));
+          $('links').innerHTML = table(
+            ['Lớp', 'Buổi', 'Contest', 'Nhóm', 'Theo lịch', ''],
+            list.map((x) => {
+              const plan = D.plans.find((p) => p.id === x.contestId);
+              return `<tr><td>${esc(roomLabel(x.classId))}</td><td>${esc(x.day || 'Theo lớp')}</td><td>${esc(contestTitle(x.contestId))}<small>${esc(byId.get(x.contestId)?.key)}</small></td><td>${badge(kinds[x.category])}</td><td>${badge(plan?.warning || (plan?.cancelled ? 'Đã ẩn' : plan?.follow ? 'Đang bật' : 'Tắt'), !!plan?.warning)}</td><td><a href="http://127.0.0.1:3126/admin/oj/assign?room=${encodeURIComponent(x.classId)}&session=${encodeURIComponent(x.session || '')}">Mở lớp</a></td></tr>`;
+            }),
+          );
+        }
+        $('selectedRoom').onchange = renderLinks;
+        renderLinks();
+        await journalPage();
+      }
+      async function journalPage(offset = 0, batch = '') {
+        const data = await api('history', { offset, batch, kind: val('kind'), query: val('query').trim() });
+        $('batch').innerHTML = batch ? btn('Bỏ lọc đợt giao', () => journalPage()) : '';
+        $('change').innerHTML = '';
+        $('auditRows').innerHTML = `<p class="muted">${data.total} thao tác · Mới nhất trước</p>${table(
+          ['Thời điểm', 'Người thực hiện', 'Thao tác', 'Đối tượng', ''],
+          data.items.map(
+            (r) => `<tr>
+ <td>${fmt(r.date)}</td><td title="${esc(r.actor)}">${esc(actorName(r.actor))}</td><td>${esc(ops[r.op] || r.op)} ${r.outcome ? badge({ ok: 'Đã lưu', existing: 'Đã có', failed: 'Lỗi' }[r.outcome], r.outcome === 'failed') : ''}</td>
+ <td>${esc(r.object)}<small>${esc([r.roomName || rooms[r.room], kinds[r.category], r.source].filter(Boolean).join(' · '))}</small></td>
+ <td><div class="row">${btn(r.job ? 'Đối chiếu' : 'Chi tiết', async () => {
+   if (r.job) {
+     await grading();
+     await showJob(r.job, true);
+   } else await showChange(r.id);
+ })}${
+   r.batch && !batch
+     ? btn('Cùng đợt', () => {
+         $('query').value = '';
+         $('kind').value = '';
+         return journalPage(0, r.batch);
+       })
+     : ''
+ }</div></td></tr>`,
+          ),
+        )}
+ <div class="row">${offset > 0 ? btn('← Trước', () => journalPage(offset - 30, batch)) : ''}${offset + 30 < data.total ? btn('Tiếp →', () => journalPage(offset + 30, batch)) : ''}</div>`;
+      }
+      async function showChange(id) {
+        const r = await api('entry', { id });
+        $('change').innerHTML =
+          `<div class="card"><div class="bar"><h2>${esc(ops[r.op] || r.op)} · ${esc(r.object)}</h2>${btn(
+            'Đóng chi tiết',
+            () => {
+              $('change').innerHTML = '';
+            },
+          )}</div>
+ <p>${esc(actorName(r.actor))} · ${r.date ? fmt(r.date) : 'Nhật ký cũ'} ${esc(r.roomName || rooms[r.room])} ${esc(kinds[r.category])}</p>
+ ${r.source ? `<p>Nguồn · ${esc(r.source)}</p>` : ''}
+ ${r.reason ? `<p class="error">${esc(r.reason)}</p>` : ''}
+ ${r.submission ? `<p>Lượt #${r.submission} · ${esc(r.language)}</p>` : ''}
+ ${r.impact?.contests ? impact(r.impact) : r.impact ? `<p>${esc(r.impact.name)} · ${r.impact.submissions} lượt nộp · ${r.impact.participants} người tham gia</p>` : ''}
+ ${differences(r.before, r.after)}
+ ${
+   r.canRestore
+     ? primary('Xem trước khôi phục', async () => {
+         const preview = await api('restore', { id });
+         modal(
+           'Khôi phục thay đổi',
+           `<p>Dữ liệu sẽ trở về cột <strong>Trước</strong> của thao tác đã chọn.</p>${preview.impact.contests ? impact(preview.impact) : ''}${differences(r.after, r.before)}<p>Điểm cũ được giữ cho đến khi chấm lại.</p>`,
+           'Khôi phục',
+           async () => {
+             await api('restore', { id, confirm: preview.signature });
+             await historyView();
+             notify('Đã khôi phục và ghi nhật ký.');
+           },
+         );
+       })
+     : '<small>Không có thao tác khôi phục tự động cho bản ghi này.</small>'
+ }</div>`;
+        $('change').scrollIntoView({ block: 'start' });
+      }
+      run(async () => {
+        await refresh();
+        const target = new URL(location.href).searchParams.get('tab');
+        await go(Object.hasOwn(tabs, target) ? target : Object.keys(tabs)[0]);
+        const code=new URL(location.href).searchParams.get('lesson');
+        if(tab==='templates'&&new URL(location.href).searchParams.get('goals')==='missing'){
+          $('kind').value='classwork';$('goalFilter').value='missing';
+          $('goalFilter').dispatchEvent(new Event('input'));
+        }
+        if(tab==='templates'&&code){
+          $('search').value=code;
+          $('search').dispatchEvent(new Event('input'));
+          const row=D.templates.find(t=>t.code===code);
+          if(row?.stage==='published'&&D.goalKeys[code]&&D.permissions.includes('lessonGoals'))
+            editGoals(D.goalKeys[code],()=> $('search').dispatchEvent(new Event('input')));
+        }
+      });
+    </script>
+  </body>
+</html>

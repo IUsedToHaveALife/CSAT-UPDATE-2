@@ -1,35 +1,35 @@
 'use client';
+import {useConfirm} from '@/components/ui/use-dialog';
 
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, BookOpen, ChevronRight, Clock3, Copy, Plus, Search, X } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Copy, Plus, Search, X } from 'lucide-react';
 import { ContestBuilder } from './ContestBuilder';
 import type { OJGroups } from '@/lib/oj-grants';
 
-const labels = {classwork:'Trên lớp', homework:'Bài tập về nhà', other:'Cuộc thi khác'};
+import {localContestUrl,ContestTabs,ContestRow,categoryNames as labels,contestInput as input,contestButton as button,contestMain as main} from './ContestControls';
 const phases = {live:'Đang diễn ra', upcoming:'Sắp diễn ra', ended:'Đã kết thúc'};
 type Category = keyof typeof labels;
 type Room = {id:string; name:string; org:number|null};
-type Lesson = {session_id:string; class_id:string; day:string; time:string; total:number; status:string};
-type Schedule = {classes:Room[]; lessons:Lesson[]};
+type Lesson = {session_id:string; class_id:string; day:string; time:string; finish:string; total:number; status:string};
+export type Schedule = {classes:Pick<Room,'id'|'name'>[]; lessons:Lesson[]};
 type Item = {
  id:number; name:string; key:string; org:string|null; scope:'class'|'copy'|'public'; state:keyof typeof phases;
  start:string; end:string; mine:boolean; reason:string; version:string; duration:number|null;
  problems:{code:string; name:string; points:number; limit:number|null}[];
 };
+import {suggested,hintName,type TemplateHint} from '@/lib/course-progress';
 type Catalog = {
+ minimums?:Record<number,number|null>;
+ track?:TemplateHint[];
  items:Item[]; room:Room; lesson?:Lesson; version:string; other:number[]; missing:string[]; verified:number;
  used:{id:number;day:string}[];
  current?:{session_id:string; contest_ids:number[]; contest_groups:OJGroups; revision:number};
 };
 
 const panel='min-w-0 rounded-2xl border border-border bg-card text-card-foreground shadow-sm';
-const input='min-w-0 min-h-11 rounded-lg border border-input bg-background px-3 py-2 text-sm';
-const button='inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-semibold hover:bg-muted disabled:opacity-50';
-const main='inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-teal-800 px-4 text-sm font-semibold text-white hover:bg-teal-900 disabled:opacity-50';
 const date=(day:string)=>day.split('-').reverse().join('/');
 const time=(s:string)=>new Date(s).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'});
 const normalized=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
-const link=(item:Item)=>'http://127.0.0.1:19765/contest/'+encodeURIComponent(item.key);
 const errorText=(e:unknown)=>e instanceof Error?e.message:'Không kết nối được máy thử.';
 
 export async function lessonRequest<T>(body:object,signal?:AbortSignal):Promise<T>{
@@ -40,65 +40,28 @@ export async function lessonRequest<T>(body:object,signal?:AbortSignal):Promise<
  return result;
 }
 
-export function LessonSchedule(){
- const [schedule,setSchedule]=useState<Schedule>();
- const [filter,setFilter]=useState('');
- const [error,setError]=useState('');
- useEffect(()=>{
-   const controller=new AbortController();
-   lessonRequest<Schedule>({op:'schedule'},controller.signal).then(setSchedule).catch(e=>{if(!controller.signal.aborted)setError(errorText(e))});
-   return ()=>controller.abort();
- },[]);
- if(!schedule)return <p role="status">{error||'Đang tải lịch dạy…'}</p>;
- const room=schedule.classes.find(c=>c.id===filter);
- return <main className="mx-auto max-w-5xl space-y-5">
-   <header className="flex flex-wrap items-end justify-between gap-4">
-     <div><p className="text-sm font-semibold text-teal-800">CSATOJ · Gia sư</p>
-       <h1 className="mt-1 text-2xl font-bold">Giao bài theo buổi học</h1>
-       <p className="mt-2 text-sm text-muted-foreground">Chọn buổi để tạo hoặc giao cuộc thi.</p></div>
-     <select aria-label="Lớp" className={input} value={filter} onChange={e=>setFilter(e.target.value)}>
-       <option value="">Tất cả lớp phụ trách</option>{schedule.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
-     </select>
-   </header>
-   {room&&<details className={panel+' p-4'}><summary className="cursor-pointer font-medium">Giao cuộc thi riêng cho {room.name}</summary>
-     <div className="mt-4"><LessonCatalog key={room.id} classId={room.id} session={null}/></div></details>}
-   {['scheduled','completed'].map(state=>{
-     const rows=schedule.lessons.filter(l=>(!filter||l.class_id===filter)&&l.status===state);
-     if(!rows.length)return null;
-     return <section key={state} className={panel+' divide-y overflow-hidden'}>
-       <h2 className="bg-muted/50 px-5 py-3 font-semibold">{state==='scheduled'?'Buổi sắp tới':'Buổi đã học'} · {rows.length}</h2>
-       {rows.map(l=><a key={l.session_id} className="flex items-center justify-between gap-3 p-4 hover:bg-teal-50/60 sm:px-5" href={'/tutor/classes/'+l.class_id+'/session/'+l.session_id}>
-         <div className="grid flex-1 gap-1 sm:grid-cols-2 sm:items-center">
-           <span className="inline-flex items-center gap-2 text-sm tabular-nums"><Clock3 size={16} aria-hidden/>{l.time} · {date(l.day)}</span>
-           <strong className="text-sm">{schedule.classes.find(c=>c.id===l.class_id)?.name}</strong>
-         </div>
-         <span className="text-sm text-teal-800">{l.total?l.total+' cuộc thi':'Giao bài'}</span><ChevronRight size={17} aria-hidden/>
-       </a>)}
-     </section>;
-   })}
-   {!schedule.lessons.length&&<p>Chưa có buổi học.</p>}
- </main>;
-}
-
 function Details({item}:{item:Item}){
  return <details className="mt-1 text-sm">
-   <summary className="cursor-pointer py-1 font-medium text-teal-800">Xem {item.problems.length} bài · {item.problems.reduce((sum,p)=>sum+p.points,0)} điểm</summary>
+   <summary className="cursor-pointer py-1 font-medium text-blue-800">Xem {item.problems.length} bài · {item.problems.reduce((sum,p)=>sum+p.points,0)} điểm</summary>
    <ol className="my-2 divide-y rounded-lg border px-3">{item.problems.map((p,index)=>
      <li key={p.code} className="flex justify-between gap-3 py-2"><span>{index+1}. {p.name} <small>{p.code}</small>{p.limit?' · Tối đa '+p.limit+' lượt':''}</span><span>{p.points}đ</span></li>)}</ol>
    <p>{time(item.start)} – {time(item.end)}{item.duration?' · '+Math.round(item.duration/60)+' phút':''}</p>
-   <a className="inline-flex items-center gap-1 py-2 font-medium underline" href={link(item)} target="_blank" rel="noreferrer">Mở trên OJ <ArrowUpRight size={15}/></a>
+   <a className="inline-flex items-center gap-1 py-2 font-medium underline" href={localContestUrl(item.key)} target="_blank" rel="noreferrer">Mở trên OJ <ArrowUpRight size={15}/></a>
  </details>;
 }
 
-export function LessonCatalog({classId,session}:{classId:string;session:string|null}){
+export function LessonCatalog({classId,session,onBusy,onBuilding}:{onBuilding?:(value:boolean)=>void;classId:string;session:string|null;onBusy?:(value:boolean)=>void}){
+ const {confirm,ConfirmDialog}=useConfirm();
  const [category,setCategory]=useState<Category>(session?'classwork':'other');
  const [data,setData]=useState<Catalog>();
  const [refresh,reload]=useState(0);
  const [open,setOpen]=useState(false);
  const [building,build]=useState(false);
+ useEffect(()=>{onBuilding?.(building||open)},[onBuilding,building,open]);
  const [query,search]=useState('');
  const [scope,setScope]=useState('');
  const [phase,setPhase]=useState('');
+ const [matches,match]=useState<Record<number,string>>({});
  const [chosen,choose]=useState<number[]>([]);
  const [busy,setBusy]=useState(false);
  const [approved,approve]=useState(false);
@@ -112,9 +75,10 @@ export function LessonCatalog({classId,session}:{classId:string;session:string|n
    return ()=>controller.abort();
  },[classId,session,category,refresh]);
  function reset(){
-   choose([]);approve(false);search('');setScope('');setPhase('');fail('');setOpen(false);
+   match({});choose([]);approve(false);search('');setScope('');setPhase('');fail('');setOpen(false);
  }
- function load(){
+ function load(changed=true){
+   if(changed)window.dispatchEvent(new Event('tutor-session-saved'));
    reset();setData(undefined);reload(n=>n+1);
  }
  const current=data?.current;
@@ -122,6 +86,7 @@ export function LessonCatalog({classId,session}:{classId:string;session:string|n
  const assigned=(k:Category)=>k==='other'?data?.other||[]:current?.contest_groups.filter(g=>g.category===k).map(g=>g.contest_id)||[];
  const ids=assigned(category);
  const existing=category==='other'?ids:current?.contest_ids||[];
+ const hint=suggested(data?.track??[]);
  const selected=items.filter(i=>chosen.includes(i.id));
  const repeat=(i:Item)=>data?.used.find(u=>u.id===i.id)?.day;
  const copies=selected.filter(i=>i.scope==='copy');
@@ -135,30 +100,39 @@ export function LessonCatalog({classId,session}:{classId:string;session:string|n
       Number(existing.includes(a.id))-Number(existing.includes(b.id))||
       Number(b.scope==='class')-Number(a.scope==='class')||Number(a.state==='ended')-Number(b.state==='ended'));
  const over=chosen.length>20||(category!=='other'&&existing.length+chosen.length>20);
+ async function setMinimum(item:Item,minimum:number|null){
+   if(!data||busy)return;
+   setBusy(true);onBusy?.(true);fail('');notify('');
+   try{
+     await lessonRequest({op:'minimum',classId,session,category,version:data.version,contestId:item.id,itemVersion:item.version,minimum});
+     notify('Đã lưu yêu cầu cho '+item.name+'.');load();
+   }catch(e){fail(errorText(e))}
+   finally{setBusy(false);onBusy?.(false)}
+ }
  async function save(remove?:number){
    if(!data||busy)return;
-   if(remove&&!window.confirm('Gỡ liên kết khỏi '+labels[category]+'? Cuộc thi và các bài nộp trên OJ được giữ nguyên.'))return;
-   setBusy(true);fail('');notify('');
+   if(remove&&!await confirm({title:'Gỡ liên kết',description:'Gỡ liên kết khỏi '+labels[category]+'? Cuộc thi và các bài nộp trên OJ được giữ nguyên.',confirmText:'Gỡ liên kết',variant:'destructive'}))return;
+   setBusy(true);onBusy?.(true);fail('');notify('');
    try{
      await lessonRequest({op:remove?'remove':'assign',classId,session,category,version:data.version,
-       choices:remove?[{id:remove}]:selected.map(i=>({id:i.id,version:i.version})),
+       choices:remove?[{id:remove}]:selected.map(i=>({id:i.id,version:i.version,template:matches[i.id]??hint?.key??''})),
        confirmCopy:approved,confirmRepeat:approved,confirmMissing:approved});
+     window.dispatchEvent(new Event('course-assignment'));
      notify(remove?'Đã gỡ liên kết.':'Đã giao '+selected.length+' cuộc thi cho '+data.room.name+' · '+labels[category]+'.');
      load();
    }catch(e){fail(errorText(e))}
-   finally{setBusy(false)}
+   finally{setBusy(false);onBusy?.(false)}
  }
- return <section className={panel+' space-y-4 p-4 sm:p-6'} aria-label="Bài tập trên OJ">
+ return <section className={panel+' space-y-2 p-3 sm:p-4'} aria-label="Bài tập trên OJ">
+  <ConfirmDialog/>
    <div className="flex flex-wrap items-center justify-between gap-2">
      <h2 className="flex items-center gap-2 text-lg font-semibold"><BookOpen size={20}/> Bài tập trên OJ</h2>
    </div>
-   {building&&data?<ContestBuilder classId={classId} room={data.room.name} session={session} category={category}
+   {building&&data?<ContestBuilder onBusy={onBusy} classId={classId} room={data.room.name} session={session} category={category}
      close={()=>build(false)} done={(group,name)=>{build(false);setCategory(group);load();notify('Đã tạo “'+name+'” trên OJ và giao vào mục '+labels[group]+'.')}}/>:<>
-   {session&&<div className="flex flex-wrap gap-2">{(Object.keys(labels) as Category[]).map(k=>
-     <button key={k} disabled={busy} aria-pressed={category===k} className={category===k?main:button} onClick={()=>{
-       if(category!==k){setCategory(k);notify('');load()}
-     }}>{labels[k]}{data?' · '+assigned(k).length:''}</button>)}</div>}
-   {notice&&<p role="status" className="text-sm font-semibold text-teal-800">{notice}</p>}
+   {session&&<ContestTabs busy={busy} active={category} groups={(Object.keys(labels) as Category[]).map(key=>({key,count:data?assigned(key).length:undefined}))}
+     select={k=>{if(category!==k){setCategory(k);notify('');load(false)}}}/>}
+   {notice&&<p role="status" className="text-sm font-semibold text-blue-800">{notice}</p>}
    {!data&&!error&&<p role="status">Đang kiểm tra quyền trên OJ…</p>}
    {data&&<>
      <div className="flex flex-wrap items-center justify-between gap-3">
@@ -177,19 +151,24 @@ export function LessonCatalog({classId,session}:{classId:string;session:string|n
      {!open&&!ids.length&&<p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Chưa giao cuộc thi nào trong mục này.</p>}
      {!open&&ids.map(id=>{
        const item=items.find(i=>i.id===id);
-       return <article key={id} className="min-w-0 space-y-3 break-words rounded-xl border p-3 sm:p-4">
-         <div className="flex flex-col sm:flex-row items-start justify-between gap-3">
-           <div className="min-w-0 space-y-1"><strong>{item?.name||'Cuộc thi hiện không thể truy cập'}</strong>
-             {item&&<>
-               <p className="text-sm">{phases[item.state]} · {item.problems.length} bài · {item.problems.reduce((n,p)=>n+p.points,0)} điểm · {item.org||'Công khai'}</p>
-               <p className="text-xs text-muted-foreground">{time(item.start)} – {time(item.end)}{item.duration?' · '+Math.round(item.duration/60)+' phút':''}</p>
-             </>}
-           </div>
-         <div className="flex shrink-0 flex-wrap items-center gap-2">
-           {item&&<a className={button+' text-teal-800'} href={link(item)} target="_blank" rel="noreferrer">Mở trên OJ <ArrowUpRight size={15}/></a>}
+       return <article key={id} className="min-w-0 border-b pb-2">
+         <ContestRow name={item?.name||'Contest #'+id} actions={<>
+           {item&&<a className="inline-flex items-center gap-1 text-sm text-blue-800 hover:underline" href={localContestUrl(item.key)} target="_blank" rel="noreferrer">Mở trên OJ <ArrowUpRight size={14}/></a>}
            <button className={button} disabled={busy} onClick={()=>save(id)}>Gỡ</button>
-         </div>
-         </div>
+         </>}>
+          {item&&<><p className="text-xs text-muted-foreground">{phases[item.state]} · {item.problems.length} bài · {item.problems.reduce((n,p)=>n+p.points,0)} điểm · {item.org||'Công khai'}</p>
+          <p className="text-xs text-muted-foreground">{time(item.start)} – {time(item.end)}{item.duration?' · '+Math.round(item.duration/60)+' phút':''}</p></>}
+         </ContestRow>
+         {item&&item.problems.length>0&&<div className="flex flex-wrap items-center gap-2 text-sm">
+           <label className="flex flex-wrap items-center gap-2">Số bài tối thiểu
+            <select key={data.version} className={input} disabled={busy} value={data.minimums?.[id]??''}
+             onChange={e=>setMinimum(item,e.target.value?Number(e.target.value):null)}>
+             <option value="">Tất cả bài bắt buộc</option>
+             {item.problems.map((_,i)=><option key={i} value={i+1}>{i+1} / {item.problems.length} bài</option>)}
+            </select>
+           </label>
+           <span className="text-muted-foreground">Tự lưu · Chỉ tính bài đạt trọn điểm.</span>
+         </div>}
        </article>
      })}
      {open&&<fieldset disabled={busy} className="min-w-0 space-y-3">
@@ -210,16 +189,21 @@ export function LessonCatalog({classId,session}:{classId:string;session:string|n
          {!list.length&&<p className="p-4 text-sm">Không tìm thấy cuộc thi phù hợp.</p>}
          {list.map(i=>{
            const linked=existing.includes(i.id);
-           return <article key={i.id} className={'p-3 sm:px-4 '+(chosen.includes(i.id)?'bg-teal-50 text-slate-900':'')}>
+           return <article key={i.id} className={'p-3 sm:px-4 '+(chosen.includes(i.id)?'bg-blue-50 text-slate-900':'')}>
              <label className="flex cursor-pointer items-start gap-3">
-               <input type="checkbox" className="mt-1 size-5 shrink-0 accent-teal-800" aria-label={i.name} checked={linked||chosen.includes(i.id)} disabled={linked||!!i.reason}
+               <input type="checkbox" className="mt-1 size-5 shrink-0 accent-blue-800" aria-label={i.name} checked={linked||chosen.includes(i.id)} disabled={linked||!!i.reason}
                  onChange={e=>{choose(e.target.checked?[...chosen,i.id]:chosen.filter(n=>n!==i.id));approve(false)}}/>
                <span className="min-w-0 flex-1 break-words"><strong>{i.name}</strong>
                  <span className="block text-sm">{i.org||'Công khai'} · {phases[i.state]} · {i.key}</span>
-                 {i.scope==='copy'&&<span className="inline-flex items-center gap-1 text-sm text-teal-800"><Copy size={14}/>Tạo bản sao riêng cho lớp này</span>}
+                 {i.scope==='copy'&&<span className="inline-flex items-center gap-1 text-sm text-blue-800"><Copy size={14}/>Tạo bản sao riêng cho lớp này</span>}
                  <span className="block text-sm text-amber-800">{linked?'Đã có trong danh sách':i.reason||(repeat(i)?'Đã giao ngày '+date(repeat(i)!):data.other.includes(i.id)?'Đã giao riêng cho lớp':'')}</span>
                </span>
              </label>
+             {chosen.includes(i.id)&&!!data.track?.length&&<label className="mt-2 block pl-8 text-sm">Buổi mẫu tương ứng
+              <select className={input+' block w-full max-w-full'} value={matches[i.id]??hint?.key??''} onChange={e=>match({...matches,[i.id]:e.target.value})}>
+               <option value="">Chưa xác định hoặc ngoài lộ trình</option>
+               {data.track.map(x=><option key={x.key} value={x.key}>{hint?.key===x.key?'Gợi ý · ':''}{hintName(x)}</option>)}
+              </select></label>}
              <div className="pl-8"><Details item={i}/></div>
            </article>;
          })}
@@ -235,7 +219,7 @@ export function LessonCatalog({classId,session}:{classId:string;session:string|n
          <button className={main} disabled={!selected.length||over||!data.verified||(warn&&!approved)} onClick={()=>save()}>{busy?'Đang giao…':selected.length?'Giao '+selected.length+' cuộc thi':'Giao bài'}</button></div>
      </fieldset>}
    </>}
-   {error&&<div role="alert" className="space-y-2 text-sm text-red-800"><p>{error}</p><button className={button} onClick={load}>Tải lại</button></div>}
+   {error&&<div role="alert" className="space-y-2 text-sm text-red-800"><p>{error}</p><button className={button} onClick={()=>load(false)}>Tải lại</button></div>}
  </> }
  </section>;
 }

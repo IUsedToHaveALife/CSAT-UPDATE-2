@@ -123,10 +123,20 @@ async function main() {
     if (req.url === '/rest/v1/rpc/current_tutor_id' && req.method === 'POST' && entry?.[0].startsWith('tutor:')) {
       res.end(JSON.stringify('30000000-0000-4000-8000-000000000040')); return;
     }
+    if (req.url === '/rest/v1/rpc/oj_grants_workspace' && req.method === 'POST' && entry?.[0].startsWith('tutor:')) {
+      res.end(JSON.stringify({classes:[],students:[],sessions:[]})); return;
+    }
+    if (req.url === '/rest/v1/rpc/admin_class_weeks' && req.method === 'POST' && entry?.[0].startsWith('admin:')) {
+      res.end('{}'); return;
+    }
     if (req.url.startsWith('/rest/v1/class_current_state?') && req.method === 'GET' && entry?.[0].startsWith('admin:')) {
       const query = new URL(req.url, 'http://127.0.0.1').searchParams;
-      const codes = ['A', 'B', 'AB', 'C', 'AC', 'BC', 'ABC', 'E', 'K'];
-      let rows = Array.from({ length: 27 }, (_, i) => ({ class_id: `30000000-0000-4000-8000-${String(i + 100).padStart(12, '0')}`, name: 'Lớp fixture ' + codes[i % codes.length] + ' ' + i, program_code: codes[i % codes.length], status: 'active', tutors: { name: 'Gia sư dữ liệu giả' } }));
+      if (query.get('class_id') === 'eq.30000000-0000-4000-8000-000000000020' && query.get('select') === 'name') {
+        res.end(JSON.stringify([{name:'Lớp kiểm thử'}])); return;
+      }
+      const codes = ['A', 'B', 'AB', 'C', 'AC', 'BC', 'A2B', 'E', 'K'];
+      let rows = Array.from({ length: 27 }, (_, i) => ({ class_id: `30000000-0000-4000-8000-${String(i + 100).padStart(12, '0')}`, name: 'Lớp fixture ' + codes[i % codes.length] + ' ' + i, class_type:i<9?'Kèm riêng':'Chủ lực',program_code: codes[i % codes.length], status: 'active', tutors: { name: 'Gia sư dữ liệu giả' } }));
+      if(query.has('class_type'))rows=rows.filter(r=>'eq.'+r.class_type===query.get('class_type'));
       if (query.has('program_code')) {
         const value = query.get('program_code');
         const codes = value.startsWith('in.(') ? value.slice(4, -1).split(',') : [value.slice(3)];
@@ -155,6 +165,10 @@ async function main() {
         res.writeHead(400); res.end(JSON.stringify({ message: 'Invalid synthetic OJ request.' }));
       }
       return;
+    }
+    if (req.url === '/rest/v1/rpc/parent_courses' && req.method === 'POST' && entry && mode !== 'revoked') {
+      const chunks = []; for await (const chunk of req) chunks.push(chunk);
+      if (JSON.parse(Buffer.concat(chunks)).p_student === ids.student) { res.end('[]'); return; }
     }
     if (req.url === '/rest/v1/rpc/learning_progress_view' && req.method === 'POST') {
       res.end(JSON.stringify({ entries: [], next_lesson: null })); return;
@@ -237,6 +251,11 @@ async function main() {
       result.on('page', page => page.on('pageerror', error => report.browserErrors.push(error.message)));
       // This suite isolates article access; OJ requests have their own grants/activity suite.
       await result.route(origin + '/api/parents/oj**', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ connected: false }) }));
+      if (role === 'tutor' || role === 'admin') await result.route(origin + '/api/learning/class-week', route => {
+        const request = route.request();
+        if (request.method() !== 'POST' || !request.postDataJSON().room || request.postDataJSON().action) return route.fallback();
+        return route.fulfill({json:{revision:1,slots:[]}});
+      });
       if (mode) await result.addCookies([authCookie(mode, role)]);
       return result;
     }
@@ -346,7 +365,7 @@ async function main() {
       check(new URL(page.url()).pathname === '/parents', 'Reload keeps the parent session.');
       check((report.refreshes || 0) === initialRefreshes + 1, 'Revisiting does not start OAuth or refresh a healthy session again.');
       await reopened.route(origin + '/api/parents/logout', route => route.continue());
-      await page.getByRole('button', { name: 'Đóng tra cứu', exact: true }).first().click();
+      await page.getByRole('button', { name: 'Đăng xuất', exact: true }).first().click();
       await page.waitForURL(url => url.pathname === '/login');
       await page.getByRole('button', { name: 'Đăng nhập bằng Google', exact: true }).waitFor();
       await visit(page, origin + '/parents');
@@ -357,7 +376,7 @@ async function main() {
       const c = await context('unlinked'), p = await c.newPage();
       await visit(p, origin + '/parents');
       const form = p.locator('main form'), phone = p.getByLabel('Số điện thoại', { exact: true });
-      const submit = p.getByRole('button', { name: 'Liên kết học sinh', exact: true });
+      const submit = p.getByRole('button', { name: 'Liên kết hồ sơ', exact: true });
       await p.waitForFunction(() => !document.getElementById('link-phone').disabled);
       for (const theme of ['light', 'dark']) {
         await p.evaluate(theme => { document.documentElement.classList.toggle('dark', theme === 'dark'); }, theme);
@@ -425,6 +444,15 @@ async function main() {
       await c.close();
     });
     const c = await context(), page = await c.newPage();
+    // The shared navigation places the contact controls in the header, outside the private report.
+    async function checkContactDock(page) {
+      const dock = page.locator('.contact-dock');
+      if (await dock.isVisible()) {
+        check(await dock.evaluate(node => node.closest('.public-header-only') !== null &&
+          getComputedStyle(node).position === 'relative' && node.getBoundingClientRect().bottom <=
+          document.querySelector('main').getBoundingClientRect().top + 1), 'Contact controls must not overlap the private report.');
+      }
+    }
     const mapUrl = month => origin + '/parents/roadmap/' + ids.basicClass + '?' + new URLSearchParams({student:ids.student,month,page:'2'});
     await run('parent dashboard links and class stage independent of month', async () => {
       const dashboard = month => origin + '/parents?' + new URLSearchParams({ student: ids.student, month, page: '2' });
@@ -432,7 +460,7 @@ async function main() {
       check(await page.locator('#roadmap .node').count() === 0, 'The dashboard no longer embeds a map.');
       check(await page.locator('#insights').evaluate(node => node.nextElementSibling?.id === 'roadmap'), 'Knowledge follows insights.');
       check(await page.locator('#roadmap .topic-resource').count() === 43,'Both published curricula are available.');
-      check(!await page.locator('.contact-dock').isVisible(), 'Marketing contact dock does not cover parent dashboard.');
+      await checkContactDock(page);
       const hrefs = await page.locator('#roadmap .parent-read-topic').evaluateAll(nodes => nodes.map(node => node.getAttribute('href')));
       for (const [slug, classId] of library.filter(article => article.order === 1).map(article => [article.slug, /^[AB]/.test(article.topicCode) ? ids.basicClass : ids.advancedClass])) {
         const href = hrefs.find(value => value.includes('/' + publicSlugs[slug] + '?'));
@@ -554,7 +582,7 @@ async function main() {
         check(await exercise.count() === 1, 'One practice action per article.');
         check(await exercise.getAttribute('href') === `https://csatoj.vn/problems/?tag=${tag}&point_start=&point_end=`, 'Article links the matching topic tag, including series.');
         check(await exercise.getAttribute('target') === '_blank' && (await exercise.getAttribute('rel')).includes('noreferrer'), 'External practice link has safe new-tab behavior.');
-        check(!await page.locator('.contact-dock').isVisible(), 'Marketing contact dock does not cover private article.');
+        await checkContactDock(page);
         check(await page.locator('.parent-codeblock pre code').count() > 0, 'Code or pseudocode present.');
         check((await page.locator('.parent-codeblock pre').allTextContents()).every(code => !/using\s+namespace\s+std\s*;/.test(code)), 'Namespace convention is implicit in displayed code.');
         check((await page.locator('.parent-topic-content').innerText()).length > 1000, 'Detailed content is rendered server-side.');
@@ -701,11 +729,13 @@ async function main() {
       try{
         await visit(p,origin+'/parents?student='+ids.student+'&month=2026-09');
         const roadmap=p.locator('#roadmap');
-        check(await roadmap.getByText('Đang cá nhân hoá lộ trình theo trình độ học viên.',{exact:true}).count()===1,'E shows approved personalised roadmap placeholder');
+        check(await roadmap.locator('.topic-library').count()===1,'Only the class with published learning material has a resource list');
         check(await roadmap.locator('.topic-library').first().getByText('A01 · Nhập môn: Môi trường và I/O',{exact:true}).count()===1,'Composed K contains A source');
         check(await roadmap.locator('.topic-library').first().getByText('D07 · QHĐ: Mở rộng',{exact:true}).count()===1,'Composed K retains the complete C/D source');
         check(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Composition has no horizontal page overflow');
         await p.screenshot({path:path.join(output,'curriculum-composition-'+width+'.png'),fullPage:true});
+        await visit(p,origin+'/parents/roadmap/'+ids.advancedClass+'?student='+ids.student+'&month=2026-09');
+        check(await p.getByText('Đang cá nhân hoá lộ trình theo trình độ học viên.',{exact:true}).isVisible(),'E shows approved personalised roadmap placeholder');
       }finally{await c.close();}
     });
     await require('./tests/backend-ui.browser.cjs')({ context, origin, run, check, output });

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { businessError, businessSession } from '@/lib/business-api';
 const actions = ['create','archive','hard_delete','extend','edit_session','edit_sessions','change_tutor','update_csat_fee','update_student_fee',
-  'rename_class','remove_student','add_sessions','cancel_sessions','set_status','enroll','drop_student','verify_attendance_fee','verify_session_roster','set_program'] as const;
+  'rename_class','remove_student','add_sessions','cancel_sessions','set_status','enroll','drop_student','verify_attendance_fee','verify_session_roster'] as const;
 const schema = z.object({ action: z.enum(actions), class_id: z.uuid().optional(), session_id: z.uuid().optional(),
   requestId: z.uuid().optional() }).passthrough();
 export async function POST(request: Request) {
@@ -19,13 +19,6 @@ export async function POST(request: Request) {
       : selection.extend({ reason: z.string().trim().min(1).max(500).optional() }).strict();
     if (!input.safeParse(details).success) return NextResponse.json({ error: 'Danh sách, giờ học hoặc nội dung không hợp lệ.' }, { status: 422 });
   }
-  if (action === 'set_program') {
-    const input = z.object({ code: z.enum(['A','B','AB','C','AC','BC','ABC','E','K']), revision: z.number().int().positive(), reason: z.string().trim().min(5).max(500) }).safeParse(details);
-    if (!class_id || !input.success) return NextResponse.json({ error: 'Thiếu mã chương trình, phiên bản hoặc lý do.' }, { status: 422 });
-    if (session.user?.app_metadata?.role !== 'admin') return NextResponse.json({ error: 'Cần quyền admin.' }, { status: 403 });
-    const result = await session.supabase.rpc('admin_set_class_program', { p_class_id: class_id, p_code: input.data.code, p_revision: input.data.revision, p_reason: input.data.reason });
-    return result.error ? businessError(result.error) : NextResponse.json({ revision: result.data });
-  }
   let classId = class_id;
   if (!classId && action === 'edit_session' && details.session_id) {
     const found = await session.supabase.from('sessions').select('class_id').eq('session_id', details.session_id).single();
@@ -36,6 +29,16 @@ export async function POST(request: Request) {
   if (action === 'hard_delete') return NextResponse.json({ error: 'Lớp học được giữ lịch sử. Hãy dùng thao tác lưu trữ/kết thúc lớp.' }, { status: 409 });
   const mapped = action === 'archive' ? 'set_status' : action === 'remove_student' ? 'drop_student' : action;
   if (action === 'create') {
+    const fee = z.number().int().min(0).lt(100000000);
+    const creation = z.object({
+      name: z.string().trim().min(1), tutor_id: z.uuid(),
+      teaching_format: z.enum(['individual','group']),
+      students: z.array(z.object({ student_id: z.uuid(), tuition_fee_per_session: fee })),
+      csat_fee_per_session: fee, sessions: z.array(z.object({date:z.iso.date(),start_time:z.string(),end_time:z.string()})).min(1),
+    }).safeParse(details);
+    if (!creation.success) return NextResponse.json({error:'Kiểm tra tên lớp, gia sư, mức phí và ít nhất một buổi học.'},{status:422});
+    if (creation.data.teaching_format === 'individual' && creation.data.students.length > 1)
+      return NextResponse.json({error:'Lớp 1–1 chỉ nhận tối đa một học sinh.'},{status:422});
     const { data, error } = await session.supabase.rpc('create_class_with_learning', {p_data:details,p_request_id:requestId ?? crypto.randomUUID()});
     return error ? businessError(error) : NextResponse.json({...data,data:{class_id:data.class_id}});
   }

@@ -52,8 +52,8 @@ with sync_playwright() as w:
  if '--write' in sys.argv:
   p.get_by_role('button',name='Quay lại chỉnh sửa').click()
   def publish():
-   p.once('dialog',lambda d:d.accept())
    p.get_by_role('button',name='Công bố cho phụ huynh').click()
+   p.get_by_role('dialog').last.get_by_role('button',name='Công bố',exact=True).click()
    expect(p.get_by_text('Đã công bố.',exact=True)).to_be_visible()
    expect(p.get_by_role('button',name='Xem trước cho phụ huynh')).to_be_enabled()
   line=p.locator('details').filter(has=p.locator('summary').filter(has_text='Cấu trúc rẽ nhánh')).first

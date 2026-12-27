@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright, expect
 
-base='http://127.0.0.1:3116'
+from portal_login import ORIGIN as base
 url=base+'/parents'
 out=Path('outputs')
 with sync_playwright() as playwright:
@@ -63,6 +63,12 @@ with sync_playwright() as playwright:
     expect(p.locator('.fb-estimate strong')).to_contain_text('200.000' if demo else '390.000')
     capture('hoc-phi')
     narrow('hoc-phi')
+    period=p.get_by_label('Kỳ học phí',exact=True)
+    period.select_option(index=1)
+    chosen=period.input_value()
+    ribbon.first.click()
+    ribbon.nth(1).click()
+    expect(period).to_have_value(chosen)
     ribbon.last.click()
     for kind,count in [('absence',1),('review',2),('homework',1)]:
         expect(p.locator('[data-kind='+kind+'].fb-notice')).to_have_count(count)
@@ -80,12 +86,26 @@ with sync_playwright() as playwright:
         p.reload(wait_until='domcontentloaded')
         expect(ribbon.last).to_contain_text('Đã đọc hết')
         print('PASS read and mark all')
+    ribbon=p.locator('.fb-ribbon a')
+    ribbon.first.click()
+    child=p.get_by_label('Lọc lịch theo con')
+    child.select_option(index=1)
+    selected=child.input_value()
+    p.get_by_text('Cả tháng',exact=True).click()
+    ribbon.nth(1).click()
+    ribbon.first.click()
+    expect(child).to_have_value(selected)
+    expect(p.get_by_text('Cả tháng',exact=True)).to_have_attribute('aria-pressed','true')
+    ribbon.nth(2).click()
     for kind in ('review','absence','homework'):
         loc=p.locator('.fb-notice[data-kind='+kind+'] a').first
         student=loc.locator('strong').inner_text().split(' · ')[0]
         loc.click()
         expect(p.locator('.parent-profile h2')).to_have_text(student)
         expect(p.locator('#'+p.url.split('#')[1])).to_be_visible()
+        if kind=='homework':
+            assert 'room=' in p.url and 'month=' in p.url
+            expect(p.locator('#attendance')).to_be_visible()
         p.locator('.family-alert-link').click()
         expect(p.locator('#family-news')).to_be_visible()
     print('PASS family board')

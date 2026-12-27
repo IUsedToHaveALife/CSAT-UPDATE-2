@@ -111,3 +111,21 @@ test('Không suy diễn đề khó hơn khi thiếu hiệu chuẩn hoặc làm l
    assert.equal(evaluate(f,past.map(x=>facts(x,now)),now).out.some(t=>t.id===73),false);
  }
 });
+
+test('Mức tối thiểu áp dụng cho mọi nhóm, chỉ tính bài đúng và không đếm lượt nộp',()=>{
+ for(const category of ['classwork','homework','other']){
+   const c=contest(2,{category,minimum:2});
+   c.tasks.reverse();
+   const card=()=>{const f=facts(c,now);return parentCard(f,evaluate(f,[],now))};
+   assert.equal(card().status,'Đã hoàn thành');
+   assert.deepEqual(card().alerts,[]);
+   c.minimum=3;
+   assert.equal(card().status,'Chưa làm hết');
+   for(const t of c.tasks){t.score=0;t.tries=4}
+   assert.equal(card().status,'Cần sửa');
+   for(const t of c.tasks)t.tries=0;
+   assert.equal(card().status,'Chưa làm');
+   c.pending=true;assert.equal(card().status,'Đang chấm');
+   c.away=true;assert.equal(card().status,'Vắng mặt');
+ }
+});

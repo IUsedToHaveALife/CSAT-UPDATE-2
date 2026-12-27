@@ -1,5 +1,6 @@
 """Independent calculation from the known synthetic answers and calibrated test inputs."""
 
+import argparse
 import json
 import math
 from statistics import median
@@ -27,9 +28,14 @@ def fmt(value):
 
 
 from portal_login import login
+parser = argparse.ArgumentParser()
+parser.add_argument('--p1', action='store_true', help='Kiểm tra Portal local theo lớp, không dùng tệp so sánh giao diện cũ.')
+args = parser.parse_args()
+if not __debug__:
+    raise RuntimeError('Không chạy QA với Python -O.')
 s = login()
 s.trust_env = False
-portal = 'http://127.0.0.1:3116'
+from portal_login import ORIGIN as portal
 today = datetime.now(timezone(timedelta(hours=7))).date()
 url = portal + '/api/parents/oj?student=20000000-0000-4000-8000-000000000010&kind='
 assert s.get(url.replace('010&', '011&') + 'summary', timeout=10).status_code == 403
@@ -54,7 +60,13 @@ assert all(
     for term in ('model_v2', 'grant_revision', 'v2qa24', '"submissions":[', '"abilities":[')
 )
 page = BeautifulSoup(response.content, 'html.parser')
-assert page.select_one('#insights article') and page.select_one('#roadmap + #reviews')
+assert page.select_one('#roadmap + #reviews')
+if args.p1:
+    assert page.select_one('#insights h2').get_text(strip=True) == 'Đánh giá nhanh'
+    assert page.select_one('#growth table') and not page.select_one('#comparison')
+    assert page.select_one('#roadmap h2').get_text(strip=True) == 'Kiến thức của con'
+else:
+    assert page.select_one('#insights article')
 assert 'Năng lực theo mô hình v2' not in page.get_text() and 'θ =' not in page.get_text()
 scores = [i % 2 for i in range(1, 24)]
 report = dict(before=calculate(scores), wrong=calculate(scores + [0]), corrected=calculate(scores + [1]))
@@ -73,6 +85,11 @@ console.log(JSON.stringify({theta,se,low:ci[0],high:ci[1]}));
 for key, values in zip(report, [scores, scores+[0], scores+[1]]):
     actual = json.loads(subprocess.check_output(['node','-e',js,json.dumps(values)], cwd='../CSAT-Learning-Portal'))
     assert all(math.isclose(actual[k], v, abs_tol=1e-9) for k,v in report[key].items())
+if args.p1:
+    # The class-scoped UI no longer publishes a comparison. growth.py checks forecasts in Edge.
+    print('PASS parent scope, practice, activity, 25 submissions, 24 tasks, 13 AC, 3 independent model calculations')
+    raise SystemExit(0)
+
 # Independently reconstruct the three synthetic topic scores using the QA labels.
 def compare(stage, answers):
     observed = json.loads(Path(f'outputs/compare-parent-{stage}.json').read_text('utf8'))

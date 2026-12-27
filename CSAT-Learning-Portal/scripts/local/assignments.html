@@ -1,0 +1,712 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Giao bài cho lớp · CSAT Portal</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f5f7fb;
+        color: #192c45;
+        font:
+          15px/1.55 system-ui,
+          sans-serif;
+      }
+      main,
+      header > div {
+        width: min(960px, 92%);
+        margin: auto;
+      }
+      header {
+        background: #fff;
+        border-bottom: 1px solid #e2e7ef;
+      }
+      header > div,
+      .line {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      header > div {
+        padding: 16px 0;
+      }
+      main {
+        padding: 22px 0 60px;
+      }
+      a {
+        color: #2257ac;
+        text-decoration: none;
+        font-weight: 600;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0 0 10px;
+      }
+      h1 {
+        font-size: 26px;
+      }
+      h2 {
+        font-size: 18px;
+      }
+      section,
+      details {
+        padding: 20px;
+        border: 1px solid #dfe6ef;
+        border-radius: 14px;
+        background: white;
+        margin-top: 16px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+        gap: 14px;
+        margin: 12px 0;
+      }
+      label,
+      summary {
+        font-weight: 600;
+      }
+      summary {
+        cursor: pointer;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        color: inherit;
+        border: 1px solid #c8d3e0;
+        border-radius: 9px;
+        background: #fff;
+        padding: 10px;
+      }
+      button {
+        cursor: pointer;
+        font-weight: 600;
+        color: #204e92;
+      }
+      button:hover {
+        border-color: #265dba;
+        background: #f1f6ff;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: wait;
+      }
+      button.primary {
+        background: #205cc7;
+        color: white;
+        border-color: #205cc7;
+        padding: 11px 18px;
+      }
+      select,
+      input:not([type='checkbox']) {
+        width: 100%;
+        display: block;
+        margin-top: 5px;
+        min-width: 0;
+        font-weight: 400;
+      }
+      input[type='checkbox'] {
+        accent-color: #205cc7;
+        width: 17px;
+        height: 17px;
+      }
+      small,
+      .muted {
+        display: block;
+        color: #536982;
+        font-size: 14px;
+        font-weight: 400;
+      }
+      .line {
+        padding: 12px 0;
+        border-top: 1px solid #e5ebf3;
+      }
+      .line > div {
+        flex: 1;
+        min-width: min(180px, 100%);
+        overflow-wrap: anywhere;
+      }
+      #notice:not(:empty),
+      .warn {
+        color: #8b4311;
+        background: #fff4e2;
+        border-radius: 8px;
+        padding: 12px;
+        margin-top: 10px;
+      }
+      #notice.ok:not(:empty) {
+        color: #10634c;
+        background: #e5f7ef;
+      }
+      #notice {
+        position: sticky;
+        top: 5px;
+        z-index: 2;
+      }
+      #preview {
+        border-color: #99b7ed;
+      }
+      #preview h2 {
+        color: #204e92;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      fieldset {
+        padding: 0;
+        min-width: 0;
+        border: 0;
+        margin: 0;
+      }
+      .bad {
+        color: #ad341e;
+      }
+      @media (max-width: 540px) {
+        section,
+        details {
+          padding: 14px;
+        }
+        h1 {
+          font-size: 22px;
+        }
+        button.primary {
+          width: 100%;
+        }
+      }
+      body.inClass {background:transparent;color:var(--foreground);font:14px/1.55 var(--portalFont,system-ui)}
+      .inClass main {width:100%;padding:0 2px 10px}
+      .inClass :is(section,details) {padding:14px;border-color:var(--border);background:var(--card);margin-top:12px}
+      .inClass #fields > section:first-child {padding:0;border:none;margin-top:0}
+      .inClass .grid {margin:6px 0 14px}
+      .inClass :is(select,input,button) {background:var(--background);color:var(--foreground);border-color:var(--border);min-width:0;max-width:100%}
+      .inClass :is(a,button:not(.primary)) {color:var(--primary)}
+      .inClass button.primary {background:var(--primary);color:var(--primary-foreground);border-color:var(--primary)}
+      .inClass .muted {color:var(--muted-foreground)}
+      #unlink {
+        width: min(28rem, 94vw);
+        max-height: 90dvh;
+        border: 1px solid var(--border, #ddd);
+        border-radius: 16px;
+        background: var(--background, white);
+        color: inherit;
+        overflow-wrap: anywhere;
+      }
+      #unlink::backdrop { background: rgb(15 23 42 / 32%); backdrop-filter: blur(3px); }
+      #unlink .line { justify-content: end; }
+      #unlink button[value=remove] { background: #b42318; color: white; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div><a id="back" href="/admin/classes">← Lớp học</a></div>
+    </header>
+    <main>
+      <h1>Giao bài cho lớp</h1>
+      <div id="notice" role="status">Đang tải thông tin lớp…</div>
+      <fieldset id="fields" disabled>
+        <section>
+          <div class="grid">
+            <label>Lớp học<select id="room"></select></label>
+            <label>Buổi học<select id="slot"></select></label>
+          </div>
+          <div id="info" class="muted"></div>
+          <div class="grid">
+            <label
+              >Nguồn bài<select id="mode">
+                <option value="plan">Theo lộ trình</option>
+                <option value="single">Chọn một mẫu</option>
+                <option value="attach">Gắn contest có sẵn</option>
+              </select></label
+            >
+            <label id="program">Lộ trình trên CSATOJ<select id="course"></select></label>
+            <label id="lesson"
+              >Buổi trong giáo trình<input type="number" min="1" max="999" value="1" id="first"
+            /></label>
+          </div>
+          <div id="source"></div>
+          <div id="summary"></div>
+          <div id="explain" class="muted"></div>
+        </section>
+        <details id="extra">
+          <summary>Thời gian, dải buổi và lớp bổ sung</summary>
+          <div class="grid">
+            <label id="length"
+              >Số buổi liên tiếp<input id="count" type="number" min="1" max="100" value="1"
+            /></label>
+            <label id="when">Mở lúc (giờ Việt Nam)<input type="datetime-local" id="start" /></label>
+            <label>Mở sau (phút)<input id="delay" type="number" value="0" /></label>
+            <label>Thời lượng (phút)<input type="number" min="1" id="duration" value="90" /></label>
+            <label id="hwDelay">BTVN mở sau (phút)<input type="number" id="hwOffset" value="90" /></label>
+            <label id="hwDuration"
+              >Thời lượng BTVN (giờ)<input id="hwHours" type="number" value="168" min="1"
+            /></label>
+          </div>
+          <label id="tracking"
+            ><input type="checkbox" id="follow" checked /> Theo lịch lớp khi đổi hoặc hủy buổi, nếu chưa có
+            người tham gia</label
+          >
+          <div id="more"></div>
+        </details>
+        <section id="preview" hidden></section>
+        <section id="current" hidden></section>
+      </fieldset>
+    </main>
+    <dialog id="unlink" aria-labelledby="unlink-title">
+      <form method="dialog">
+        <strong id="unlink-title">Gỡ liên kết</strong>
+        <p id="impact"></p>
+        <div class="line">
+          <button value="cancel" autofocus>Hủy</button>
+          <button value="remove">Gỡ liên kết</button>
+        </div>
+      </form>
+    </dialog>
+    <script>
+      'use strict';
+      function confirmUnlink(message) {
+        const dialog = $('unlink');
+        $('impact').textContent = message;
+        dialog.returnValue = '';
+        return new Promise(resolve => {
+          dialog.onclose = () => resolve(dialog.returnValue === 'remove');
+          dialog.showModal();
+        });
+      }
+      const $ = (id) => document.getElementById(id),
+        val = (id) => $(id).value,
+        num = (id) => Number(val(id));
+      const esc = (s) =>
+        String(s ?? '')
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;')
+          .replaceAll("'", '&#39;');
+      const opt = (k, label) => '<option value="' + esc(k) + '">' + esc(label) + '</option>';
+      const kind = { classwork: 'Trên lớp', homework: 'Bài tập về nhà', other: 'Khác' };
+      const params = new URLSearchParams(location.search);
+      const embedded = params.get('embedded') === '1';
+      const classPopup = embedded && params.get('classPopup') === '1';
+      const single = embedded && !classPopup;
+      if (embedded && window.parent !== window) {
+        const theme = getComputedStyle(parent.document.body);
+        for (const name of ['background','foreground','card','border','primary','primary-foreground','muted-foreground'])
+          document.body.style.setProperty('--'+name, theme.getPropertyValue('--'+name));
+        document.body.style.setProperty('--portalFont', theme.fontFamily);
+        document.body.classList.add('inClass');
+      }
+      if (embedded) {
+        document.querySelector('header').hidden = document.querySelector('h1').hidden = true;
+        $('room').closest('.grid').hidden = single;
+        $('room').disabled = true;
+        $('slot').disabled = single || params.has('other');
+      }
+      if (single) {
+        $('current').parentNode.prepend($('current'));
+      }
+      const fmt = (s) =>
+        new Date(s).toLocaleString('vi-VN', {
+          timeZone: 'Asia/Ho_Chi_Minh',
+          hour: '2-digit',
+          minute: '2-digit',
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+        });
+      const now = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 16);
+      let ctx,
+        data,
+        jobs = [],
+        busy = false;
+      const room = () => ctx.classes.find((c) => c.id === val('room'));
+      const slots = (id) =>
+        ctx.sessions.filter((s) => s.class_id === id && s.status !== 'cancelled' && (!single || s.id === params.get('session'))).slice(-100);
+      const slot = () => slots(val('room')).find((s) => s.id === val('slot'));
+      const label = (s) => s.day.split('-').reverse().join('/') + ' · ' + s.time + ' – ' + s.finish;
+      const options = (id) =>
+        slots(id)
+          .map((s) => opt(s.id, label(s)))
+          .join('');
+      const other = () => val('slot') === 'other';
+      const attaching = () => val('mode') === 'attach';
+      const range = () => (val('mode') === 'plan' ? num('count') : 1);
+      function note(message = '', ok = false) {
+        $('notice').className = ok ? 'ok' : '';
+        $('notice').textContent = message;
+      }
+      async function api(op, args = {}) {
+        const result = await fetch('/api/local/assignments', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...args, op }),
+        });
+        const body = await result.json();
+        if (!result.ok) throw Error(body.error || 'Phiên quản trị đã hết hạn. Hãy đăng nhập lại.');
+        return body;
+      }
+      async function run(fn) {
+        if (busy) return;
+        busy = true;
+        $('fields').disabled = true;
+        note('Đang kiểm tra…');
+        try {
+          await fn();
+          if ($('notice').textContent === 'Đang kiểm tra…') note();
+        } catch (e) {
+          note(e.message);
+        } finally {
+          busy = false;
+          $('fields').disabled = false;
+        }
+      }
+      async function init(
+        id = params.get('room'),
+        sid = params.get('other') ? 'other' : params.get('session'),
+      ) {
+        ctx = await api('context');
+        $('room').innerHTML = ctx.classes
+          .filter((c) => c.active)
+          .map((c) => opt(c.id, c.name))
+          .join('');
+        if (id) {
+          $('room').value = id;
+          if (!room()) throw Error('Lớp đã dừng hoặc không còn trong danh sách. Hãy chọn lại lớp.');
+        }
+        if (!room()) throw Error('Chưa có lớp đang hoạt động.');
+        await loadRoom(sid);
+        if (params.has('range') && sid && !other()) {
+          $('first').value = Number(params.get('first')) || 1;
+          $('count').value = Math.max(1, Number(params.get('last')) - num('first') + 1);
+          $('extra').open = true;
+          params.delete('range');
+          await load();
+        }
+      }
+      async function loadRoom(sid) {
+        const r = room();
+        $('back').href = '/admin/classes/' + r.id + '?tab=oj';
+        $('slot').innerHTML = options(r.id) + opt('other', 'Khác · giao theo lớp');
+        const list = slots(r.id);
+        $('slot').value = sid || (list.find((s) => s.day >= now().slice(0, 10)) || list.at(-1))?.id || 'other';
+        if (!$('slot').value) throw Error('Buổi học không còn khả dụng. Hãy chọn lại buổi trước khi giao.');
+        $('count').value = 1;
+        $('more').innerHTML = ctx.classes
+          .filter((c) => !single && c.id !== r.id && c.active && c.org)
+          .map(
+            (c) =>
+              '<div class="grid"><label><input type="checkbox" name="room" value="' +
+              esc(c.id) +
+              '"> ' +
+              esc(c.name) +
+              '</label><select aria-label="Buổi bắt đầu" id="s' +
+              esc(c.id) +
+              '">' +
+              options(c.id) +
+              '</select></div>',
+          )
+          .join('');
+        await selectSlot();
+      }
+      async function selectSlot() {
+        const r = room(),
+          s = slot();
+        $('start').value = now();
+        const plan=r.plan||[];
+        const linked=plan.find(x=>x.assigned.includes(s?.id));
+        const next=linked||plan.find(x=>x.state==='started')||plan.find(x=>x.state==='new'&&!x.assigned.length);
+        const mapping = linked ? {course:linked.module,lesson:linked.num} : s?.mapping?.program === r.program ? s?.mapping : null;
+        $('first').value = mapping?.lesson || next?.num || 1;
+        $('info').textContent = other()
+          ? 'Giao cho danh sách học sinh hiện tại của lớp.'
+          : mapping
+            ? 'Đã lưu lộ trình của buổi này.'
+            : 'Kiểm tra số buổi trong giáo trình, nhất là khi thêm buổi hoặc đổi lịch.';
+        $('mode').options[0].disabled = other();
+        $('mode').value = other() ? 'attach' : 'plan';
+        if (s) {
+          const mins = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+          $('duration').value = $('hwOffset').value = Math.max(1, mins(s.finish) - mins(s.time));
+        }
+        await load(mapping?.course || next?.module || r.course || ({A1B:'A1',A2B:'A2',BC:'B'})[r.program] || r.program || '');
+      }
+      async function load(course = val('course')) {
+        jobs = [];
+        $('preview').hidden = $('current').hidden = true;
+        $('summary').innerHTML = $('source').innerHTML = $('explain').textContent = '';
+        const r = room(),
+          attach = attaching();
+        $('program').hidden = $('lesson').hidden = $('extra').hidden = attach;
+        $('length').hidden = single || val('mode') !== 'plan';
+        $('when').hidden = !other();
+        $('tracking').hidden = other();
+        $('hwDelay').hidden = $('hwDuration').hidden = other();
+        if (!r.org) {
+          $('info').innerHTML =
+            '<a href="/admin/oj/access?owner=' +
+            esc(r.id) +
+            '">Liên kết tổ chức CSATOJ cho lớp trước khi giao bài</a>';
+          return;
+        }
+        const first = attach ? 1 : num('first'),
+          n = range();
+        if (
+          !Number.isInteger(first) ||
+          first < 1 ||
+          !Number.isInteger(n) ||
+          n < 1 ||
+          n > 100 ||
+          first + n > 1000
+        )
+          throw Error('Kiểm tra lại dải buổi.');
+        data = await api('options', { classId: r.id, course, first, last: first + n - 1 });
+        $('course').innerHTML = opt('', 'Chọn lộ trình') + data.courses.map((x) => opt(x, x)).join('');
+        $('course').value = data.courses.includes(course) ? course : '';
+        current();
+        if (attach) {
+          $('source').innerHTML =
+            '<div class="grid"><label>Contest của tổ chức<select id="existing">' +
+            data.contests.map((c) => opt(c.id, c.name + ' · ' + c.key)).join('') +
+            '</select></label>' +
+            (other()
+              ? ''
+              : '<label>Nhóm<select id="group">' +
+                opt('classwork', kind.classwork) +
+                opt('homework', kind.homework) +
+                '</select></label>') +
+            '</div>';
+          if(!other()&&r.plan?.length){
+            $('source').insertAdjacentHTML('beforeend','<label>Buổi mẫu tương ứng<select id="matchLesson">'+
+              opt('','Chưa xác định hoặc ngoài lộ trình')+
+              r.plan.map(x=>opt(x.key,x.module+' · Buổi '+x.num+' · '+x.title)).join('')+'</select></label>');
+          }
+          $('explain').textContent = 'Giữ nguyên lịch và quyền của contest đã có.';
+          if (!data.contests.length) {
+            $('source').textContent = 'Chưa có contest phù hợp trong tổ chức này.';
+            return;
+          }
+        } else {
+          $('explain').textContent =
+            'Mỗi lớp nhận một bản nội bộ riêng. Chỉnh mẫu sau này không đổi bản đã giao.';
+          if (!val('course')) {
+            $('source').innerHTML = 'Chọn lộ trình để xem trước. ' +
+              '<a target="_blank" rel="noopener noreferrer" href="http://127.0.0.1:19765/api/csat/v2/studio/?tab=templates">Mở CSATOJ</a>';
+            return;
+          }
+          if (!data.templates.length) {
+            $('source').innerHTML = 'Chưa có mẫu đã công bố cho buổi này. ' +
+              '<a target="_blank" rel="noopener noreferrer" href="http://127.0.0.1:19765/api/csat/v2/studio/?tab=templates">Mở CSATOJ</a>';
+            return;
+          }
+          if (val('mode') === 'single')
+            $('source').innerHTML =
+              '<label>Mẫu đã công bố<select id="one">' +
+              data.templates.map((t) => opt(t.code, t.name + ' · v' + t.version)).join('') +
+              '</select></label>';
+        }
+        await preview();
+      }
+      function current() {
+        const list = other()
+          ? room().other.map((id) => ({ contest_id: id, category: 'other' }))
+          : slot()?.labels || [];
+        $('current').hidden = !list.length;
+        $('current').innerHTML =
+          '<h2>Đã giao</h2>' +
+          list
+            .map(
+              (g, i) =>
+                '<div class="line"><div>' +
+                esc(data.names[g.contest_id] || 'Contest #' + g.contest_id) +
+                '<small>' +
+                esc(kind[g.category] || 'Chưa phân nhóm') +
+                '</small></div><button id="remove' +
+                i +
+                '">Gỡ liên kết</button></div>',
+            )
+            .join('');
+        list.forEach(
+          (g, i) =>
+            ($('remove' + i).onclick = () =>
+              run(async () => {
+                const args = {
+                  classId: val('room'),
+                  session: slot()?.id || null,
+                  category: g.category,
+                  contestId: Number(g.contest_id),
+                };
+                const x = await api('unlink', args);
+                if (
+                  !await confirmUnlink(
+                    'Gỡ ' +
+                      x.impact.name +
+                      ' khỏi ' +
+                      kind[g.category] +
+                      '? Giữ nguyên contest và ' +
+                      x.impact.submissions +
+                      ' lượt nộp.',
+                  )
+                )
+                  return;
+                await api('unlink', { ...args, confirm: x.signature });
+                if (embedded) parent.postMessage('class-contests-saved', location.origin);
+                await init(args.classId, args.session || 'other');
+                note('Đã gỡ liên kết.', true);
+              })),
+        );
+      }
+      async function preview() {
+        jobs = [];
+        $('preview').hidden = true;
+        const targets = [[val('room'), val('slot')]];
+        if (!attaching())
+          for (const el of document.querySelectorAll('[name=room]:checked'))
+            targets.push([el.value, val('s' + el.value)]);
+        const batch = crypto.randomUUID();
+        for (const [classId, start] of targets) {
+          const list = slots(classId),
+            pos = list.findIndex((s) => s.id === start);
+          const title = ctx.classes.find((c) => c.id === classId).name;
+          for (let i = 0; i < range(); i++) {
+            const s = other() ? null : list[pos + i];
+            if (!other() && (pos < 0 || !s)) throw Error(title + ' chưa đủ buổi học. Hãy xếp lịch trước.');
+            const rows = attaching()
+              ? [{ category: other() ? 'other' : val('group'), name: $('existing').selectedOptions[0].text }]
+              : data.templates.filter(
+                  (t) => t.lesson === num('first') + i && (val('mode') !== 'single' || t.code === val('one')),
+                );
+            if (!rows.length)
+              throw Error('Thiếu mẫu cho buổi ' + (num('first') + i) + '. Kiểm tra lại dải buổi.');
+            for (const t of rows) {
+              const category = other() ? 'other' : t.category,
+                homework = category === 'homework';
+              const args = {
+                classId,
+                session: s?.id || null,
+                category,
+                batch,
+                version: t.version,
+                template: attaching() && !other() && $('matchLesson') ? val('matchLesson') : '',
+                source: attaching() ? 'a:' + val('existing') : 't:' + t.code,
+                offset: attaching() ? 0 : num(homework ? 'hwOffset' : 'delay'),
+                duration: attaching() ? 1 : homework ? num('hwHours') * 60 : num('duration'),
+                start: other() ? (attaching() ? now() : val('start')) + ':00+07:00' : undefined,
+                follow: !attaching() && $('follow').checked,
+              };
+              jobs.push({ args, title, name: t.name, count: t.count, day: s ? label(s) : 'Theo lớp' });
+            }
+          }
+        }
+        for (const [i, j] of jobs.entries()) {
+          note('Đang kiểm tra ' + (i + 1) + ' / ' + jobs.length + '…');
+          try {
+            j.result = await api('assign', j.args);
+          } catch (e) {
+            j.error = e.message;
+          }
+        }
+        note();
+        draw();
+      }
+      function targetsLabel(job) {
+        const context = [];
+        if (job.args.classId !== val('room') || jobs.some((x) => x.args.classId !== job.args.classId))
+          context.push(job.title);
+        if (range() > 1 || job.error) context.push(job.day);
+        context.push(job.args.version ? 'Mẫu v' + job.args.version : 'Contest có sẵn');
+        return esc(context.join(' · '));
+      }
+      function draw() {
+        const ready = jobs.filter((j) => j.result && !j.result.exists && !j.done);
+        const missing = new Set(ready.flatMap((j) => j.result.missing || []));
+        $('preview').hidden = false;
+        $('preview').innerHTML =
+          '<h2>Xem trước giao bài</h2>' +
+          jobs
+            .map((j, i) => {
+              const x = j.result;
+              return (
+                '<div class="line"><div><strong>' +
+                esc(kind[j.args.category]) + ' · ' + esc(x?.name || j.name) +
+                '</strong><small>' +
+                targetsLabel(j) +
+                (j.count ? ' · ' + j.count + ' bài' : '') +
+                (x ? ' · ' + x.total + ' học sinh đã liên kết' : '') +
+                '</small>' +
+                (x
+                  ? '<small>' + fmt(x.start) + ' → ' + fmt(x.end) + '</small>'
+                  : '') +
+                (j.error ? '<p class="bad">' + esc(j.error) + '</p>' : '') +
+                '</div>' +
+                (j.done
+                  ? 'Đã lưu'
+                  : x?.exists
+                    ? 'Đã giao'
+                    : x
+                      ? '<label><input type="checkbox" checked id="pick' + i + '"> Chọn</label>'
+                      : '') +
+                '</div>'
+              );
+            })
+            .join('') +
+          (missing.size
+            ? '<p class="warn">Chưa liên kết: ' +
+              esc([...missing].join(', ')) +
+              '<br><label><input type="checkbox" id="accept"> Chấp nhận giao cho các em đã liên kết</label></p>'
+            : '') +
+          (ctx.paused ? '<p class="warn">Đang tạm dừng giao bài mới. Bạn vẫn có thể xem trước và gỡ bài.</p>' :
+            ready.length ? '<button class="primary" id="save">Xác nhận giao bài</button> ' : '') +
+          (jobs.some((j) => j.error) ? '<button id="retry">Kiểm tra lại</button>' : '');
+        if ($('retry')) $('retry').onclick = () => run(preview);
+        if ($('save')) $('save').onclick = () => run(commit);
+      }
+      async function commit() {
+        const chosen = jobs.filter((j, i) => $('pick' + i)?.checked);
+        if (!chosen.length) throw Error('Hãy chọn ít nhất một contest.');
+        const acceptMissing = !!$('accept')?.checked;
+        if (!acceptMissing && chosen.some((j) => j.result.missing.length))
+          throw Error('Cần xác nhận các học sinh chưa liên kết.');
+        for (const j of chosen) {
+          try {
+            await api('assign', { ...j.args, confirm: j.result.signature, acceptMissing });
+                if (embedded) parent.postMessage('class-contests-saved', location.origin);
+            j.done = true;
+          } catch (e) {
+            j.error = e.message;
+            j.result = null;
+          }
+        }
+        const errors = chosen.filter((j) => j.error);
+        if (errors.length) {
+          draw();
+          note('Có ' + errors.length + ' mục chưa lưu. Hãy kiểm tra lại.');
+          return;
+        }
+        const r = val('room');
+        ctx = await api('context');
+        data.names = (await api('options', { classId: r, first: 1, last: 1 })).names;
+        current();
+        draw();
+        note('Đã giao ' + chosen.length + ' contest. Có thể xem kết quả trong lớp.', true);
+      }
+      $('fields').onchange = (e) => {
+        if (e.target.closest('#preview')) return;
+        run(async () => {
+          $('preview').hidden = true;
+          if (e.target.id === 'room') return loadRoom();
+          if (e.target.id === 'slot') return selectSlot();
+          if (['one', 'group', 'existing','matchLesson'].includes(e.target.id)) return preview();
+          await load();
+        });
+      };
+      run(() => init());
+    </script>
+  </body>
+</html>

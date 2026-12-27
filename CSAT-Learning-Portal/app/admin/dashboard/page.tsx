@@ -1,12 +1,17 @@
 import { createClient } from '@/lib/supabase/server';
 import { format, addDays, startOfWeek, subDays } from 'date-fns';
 import { DashboardClient } from './DashboardClient';
+import { OperationsHome } from '@/features/billing/components/OperationsHome';
 
 // Luôn lấy data mới nhất, không cache (dữ liệu KPI thay đổi liên tục)
 export const dynamic = 'force-dynamic';
 
 export default async function DashboardPage() {
   const supabase = await createClient();
+  if(process.env.NEXT_PUBLIC_CSAT_LOCAL_LESSONS==='1'){
+    const {data}=await supabase.from('announcements').select('*').order('created_at',{ascending:false}).limit(5);
+    return <OperationsHome announcements={data??[]}/>;
+  }
 
   // Lấy thông tin user hiện tại để lọc lịch
   const { data: { user } } = await supabase.auth.getUser();

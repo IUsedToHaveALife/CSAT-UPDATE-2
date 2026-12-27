@@ -73,7 +73,7 @@ export function validReviewScope(scope: ReviewScope, month?: string) {
   if (scope.review_period === 'month') return !scope.period_start && !scope.session_id;
   if (!month || !scope.period_start?.startsWith(month + '-') || !z.iso.date().safeParse(scope.period_start).success) return false;
   if (scope.review_period === 'week' && weekStart(scope.period_start) !== scope.period_start) return false;
-  return (scope.review_period === 'session') === Boolean(scope.session_id);
+  return scope.review_period !== 'session' && !scope.session_id;
 }
 
 export interface ReviewTagSnapshot extends ReviewTagInput { label: string; group: ReviewGroup; catalog_version: number; }

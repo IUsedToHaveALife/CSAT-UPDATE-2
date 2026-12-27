@@ -14,7 +14,7 @@ interface AdminLayoutClientProps {
 
 export function AdminLayoutClient({ children, user }: AdminLayoutClientProps) {
   return (
-    <div className="min-h-screen w-full text-foreground relative">
+    <div data-admin-portal="" className="min-h-screen w-full text-foreground relative">
       {/* CSAT Background: Cream + Dot Grid + Blobs + Watermark + Floaters */}
       <CsatBackground />
 

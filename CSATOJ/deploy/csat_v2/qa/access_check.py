@@ -4,7 +4,8 @@ from uuid import uuid4
 from django.conf import settings
 from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied
-from django.db import transaction
+from django.db import connection, transaction
+from django.test.utils import CaptureQueriesContext
 from django.test import Client
 from django.utils import timezone
 from judge.models import Organization, Profile, Contest
@@ -21,6 +22,13 @@ for secret, instance in [(cfg['read'],cfg['instance']),(cfg['manage'],'wrong-ins
 print('PASS wrong scope, instance and missing key')
 with transaction.atomic():
     ledger = AccessLedger.objects.select_for_update().get(pk=1)
+    new_org = dict(op='create_org', label='qa-auto-'+uuid4().hex[:8], name='Lớp tự tạo', requestId=str(uuid4()))
+    first = manage_access(new_org, now)['account']
+    assert not first['issue'] and Organization.objects.get(pk=first['id']).is_unlisted
+    assert manage_access(new_org, now)['account']['id'] == first['id']
+    assert manage_access(dict(new_org, requestId=str(uuid4())), now)['conflict']
+    assert manage_access(dict(op='preview',kind='class',label=new_org['label']),now)['account']==first
+    print('PASS private organization, retry and slug conflict')
     def person(name):
         return Profile.objects.get(user__username=name)
     a, b, s = map(person, ('giasu_a', 'giasu_b', 'hocvien_c'))
@@ -57,6 +65,23 @@ with transaction.atomic():
     assert private(a) and private(s) and not private(b)
     print('direct GET', page(ca),page(cb),page(cs))
     assert page(ca)==200 and page(cb)==403 and page(cs)==403
+    # A read-only inspection must neither repair the missing rights nor reset the lease.
+    req = dict(op='inspect', rows=[o,ta,tb,st], edges=[[o['owner'],r['owner']] for r in (ta,st)])
+    org.members.remove(s)
+    org.admins.remove(a)
+    before = AccessLedger.objects.get(pk=1)
+    plan = manage_access(req, now)
+    assert not member(s) and not admin(a)
+    assert before.heartbeat == AccessLedger.objects.get(pk=1).heartbeat
+    assert ['+',org.pk,s.pk,'members'] in plan['changes']
+    fix = dict(req, op='repair', actor='test', revision=before.revision, expected=plan['changes'],
+               selected=[[org.pk,s.pk]])
+    assert manage_access(dict(fix, selected=[[org.pk,b.pk]]),now) is None
+    assert manage_access(dict(fix, expected=[]),now) is None
+    assert manage_access(fix,now)['applied'] == [['+',org.pk,s.pk,'members']]
+    assert member(s) and not admin(a) and manage_access(fix,now) is None
+    sync(ta,st)
+    print('PASS read-only inspection, selected repair and stale preview')
     sync(tb)
     assert not admin(a) and not member(a) and admin(b)
     assert page(ca)==403 and page(cb)==200 and not private(a) and not private(s)
@@ -101,6 +126,15 @@ with transaction.atomic():
     assert [org.pk,a.pk,'authors',contest.key] in report['warnings']
     assert [org.pk,a.pk,'view_contest_scoreboard',contest.key] in report['warnings']
     assert private(a)
+    with CaptureQueriesContext(connection) as before:
+        baseline = sync(tb)['warnings']
+    for n in range(3):
+        Contest.objects.create(key='privateqaextra'+str(n), name='QA', organization=org,
+                               start_time=now, end_time=now+timedelta(hours=1))
+    with CaptureQueriesContext(connection) as after:
+        assert sync(tb)['warnings'] == baseline
+    assert len(after) <= len(before), (len(before), len(after))
+    print('PASS same queries after adding 3 contests', len(before), len(after))
     try:
         org.is_open=True
         org.save()

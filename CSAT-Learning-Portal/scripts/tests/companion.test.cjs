@@ -19,7 +19,6 @@ const add=(id,options)=>cases.set(id,options);
 add(1,{work:[pack('missing')]});add(2,{work:[pack('missing',now-day)]});
 add(3,{work:[pack('retry')]});add(4,{work:[pack('done')]});add(5,{work:[pack('done',now-day)]});
 add(6,{work:[1,2,3].map(i=>pack('done',now-day*i,{first:now-day*i-10000}))});
-for(const id of [8,9])add(id,{settings:approve(id),makeups:[{id:'lesson',date:ago(1),done:id===9}]});
 for(const id of [7,10,11])add(id,{settings:approve(id)});
 add(12,{rows:[row()],topics:topic('solid'),prior:topic('help')});
 add(13,{rows:many(8)});add(14,{rows:Array.from({length:12},(_,i)=>row(i*2))});
@@ -61,8 +60,8 @@ add(64,{topics:topic('solid',{override:true}),history:[topic('help'),topic('mast
 add(65,{rows:[row(1,{methods:{A03:'a'}}),row(2,{methods:{A03:'b'}}),row(3,{methods:{A03:'a'}})]});
 add(66,{rows:[1,8,15,29,30,31].map(d=>row(d))});
 test('every approved template has an executable positive fixture',()=>{
- assert.equal(catalog.length,66);assert.equal(cases.size,66);
- assert.equal(new Set(catalog.map(r=>r[5])).size,66);
+ assert.equal(catalog.length,66);assert.equal(cases.size,64);
+ assert.equal(new Set(catalog.filter(r=>r.length).map(r=>r[5])).size,64);
 });
 for(const [id,sample] of cases)test('card '+id+' '+catalog[id-1][3],()=>{
  const result=cards(sample).find(c=>c.id===id);
@@ -173,8 +172,7 @@ test('Gỡ trùng ý, giữ thẻ gia sư và bỏ lời khuyên trái chiều',
  assert.equal(cards({rows:many(5,1,{methods:{A03:'a'}})}).some(c=>c.id===65),false);
  assert.equal(cards({rows:many(12)}).some(c=>c.id===14),false);
 });
-test('Học bù theo buổi, không để buổi đã xong che buổi còn thiếu',()=>{
+test('Retired card IDs cannot be emitted by stale settings',()=>{
  const found=cards({makeups:[{id:'a',date:ago(4),done:true},{id:'b',date:ago(1),done:false}]});
- assert.deepEqual(found.map(c=>c.id),[8]);
- assert.ok(found[0].key.endsWith('/b'));
+ assert.deepEqual(found,[]);
 });

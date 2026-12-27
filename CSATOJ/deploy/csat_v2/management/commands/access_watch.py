@@ -9,4 +9,9 @@ class Command(BaseCommand):
         while True:
             close_old_connections()
             sweep()
+            from csat_v2.studio import local, dispatch
+            from django.db import transaction
+            if local():
+                with transaction.atomic():
+                    dispatch({"op": "tick"}, [])
             sleep(3)

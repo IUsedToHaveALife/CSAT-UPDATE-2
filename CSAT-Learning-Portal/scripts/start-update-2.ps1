@@ -2,13 +2,17 @@
 $ErrorActionPreference = 'Stop'
 $portal = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $qa = Join-Path $portal '../CSATOJ/deploy/csat_v2/qa'
-$homeUrl = 'http://127.0.0.1:3116/login'
-if (Get-NetTCPConnection -State Listen -LocalPort 3116 -ErrorAction SilentlyContinue) {
-    $page = Invoke-WebRequest -Uri $homeUrl -TimeoutSec 30 -MaximumRedirection 0
-    if (!$page.Content.Contains('contact-entry-forms')) {
-        throw 'Cổng 3116 đang chạy phiên khác. Đã giữ nguyên phiên đó.'
-    }
+$listener = Get-NetTCPConnection -State Listen -LocalPort 3126 -ErrorAction SilentlyContinue
+if ($listener) {
     $localDir = (Resolve-Path "$qa/../../../.local").Path
+    $owner = Get-CimInstance Win32_Process -Filter "ProcessId=$($listener.OwningProcess)"
+    $api = Get-NetTCPConnection -State Listen -LocalPort 53678 -LocalAddress 127.0.0.1 -ErrorAction SilentlyContinue
+    if ($listener.LocalAddress -ne '127.0.0.1' -or $owner.Name -ne 'node.exe' -or
+        $owner.CommandLine -notmatch '(parent|run-parent-preview)\.cjs"?$' -or
+        $api.OwningProcess -ne $listener.OwningProcess -or
+        !(Select-String -Quiet -LiteralPath "$localDir/phu-huynh.html" -SimpleMatch 'action="http://127.0.0.1:3126/qa-parent"')) {
+        throw 'Cổng 3126 đang chạy phiên khác. Đã giữ nguyên phiên đó.'
+    }
     Write-Output "CSAT UPDATE 2 · $localDir/phu-huynh.html · $localDir/gia-su.html · $localDir/quan-tri.html"
     return
 }

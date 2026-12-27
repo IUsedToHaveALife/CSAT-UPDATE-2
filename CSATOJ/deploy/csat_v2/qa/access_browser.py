@@ -5,7 +5,7 @@ b=w.chromium.launch(channel='msedge')
 p=b.new_page(viewport={'width':1360,'height':900})
 p.route('**/*',lambda r:r.continue_() if r.request.url.startswith(('http://127.0.0.1:','file:')) else r.abort())
 p.on('pageerror',lambda e:print(str(e)[:90]))
-origin='http://127.0.0.1:3116'
+from portal_login import ORIGIN as origin
 p.goto(Path('.local/quan-tri-oj.html').resolve().as_uri(),wait_until='domcontentloaded')
 p.wait_for_url('**/admin/oj/access',timeout=50000)
 p.wait_for_timeout(1200)
@@ -46,12 +46,15 @@ assert p.request.post(origin+'/api/local/oj-access',data={'op':'read'},headers={
 stale=row('Tutor A')
 for n in ['C++ nhập môn','Luyện thi chuyên Tin','Tutor A','Tutor B','Student B','Đức Anh']:
  if next(r for r in state()['rows'] if r['name']==n)['id']: unlink(n)
-p.reload()
+p.goto(origin+'/admin/oj/access?kind=class')
+p.get_by_label('Gồm cả hồ sơ ngừng hoạt động').click()
+p.get_by_role('button',name='C++ nhập môn',exact=False).first.click()
+p.get_by_role('button',name='Liên kết tổ chức có sẵn').click()
 p.get_by_label('Mã tổ chức trên OJ').fill('qa-cpp')
 p.get_by_role('button',name='Kiểm tra',exact=True).click()
 p.get_by_label('Lý do thay đổi').fill('Thử liên kết tổ chức')
 p.get_by_role('button',name='Xác nhận liên kết',exact=True).click()
-p.get_by_text('Đã đối soát.',exact=False).first.wait_for(timeout=12000)
+p.get_by_text('Đã lưu. OJ đã xác nhận',exact=False).first.wait_for(timeout=12000)
 assert api('unlink',**stale,reason='stale')[0]==409
 link('Luyện thi chuyên Tin','qa-cpp',reject=True)
 link('Luyện thi chuyên Tin','qa-luyen-thi')

@@ -119,7 +119,9 @@ test('37 monthly reminders include assigned classes without missing reviews, hon
   await monthly(db);const payments=await value(db,'select jsonb_agg(to_jsonb(p) order by payment_id) from payments p');
   assert.equal((await email(db,'prepare',config)).prepared,true);assert.equal((await email(db,'prepare',config)).existing,true);
   const first=await email(db,'claim');assert.equal(first.kind,'tutor');assert.equal(first.targets.length,1);
-  assert.match(first.payload.text,/điểm danh/);assert.match(first.payload.text,/thu học phí/);assert.match(first.payload.text,/Class A/);assert.match(first.payload.html,/images\/csat-mark.png/);
+  assert.match(first.payload.text,/điểm danh/);assert.match(first.payload.text,/Quản trị viên phụ trách đối chiếu học phí/);
+  for(const part of [first.payload.text,first.payload.html]) assert.doesNotMatch(part,/thu học phí|thu trùng|Ghi nhận khoản thu đúng thực tế/i);
+  assert.match(first.payload.text,/Class A/);assert.match(first.payload.html,/images\/csat-mark.png/);
   await email(db,'finish',{outbox_id:first.outbox_id,lease_id:first.lease_id,status:'failed',error_code:'transport_uncertain'});
   await db.exec('reset role');await db.query("update review_email_outbox set next_attempt_at=now() where outbox_id=$1",[first.outbox_id]);await service(db);
   const retry=await email(db,'claim');assert.deepEqual(retry.payload,first.payload);

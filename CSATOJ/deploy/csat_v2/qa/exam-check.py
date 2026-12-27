@@ -1,4 +1,4 @@
-from portal_login import login, parent_page
+from portal_login import ORIGIN, login, parent_page
 """Run after browser.py parent-correct on the synthetic loopback fixture."""
 from pathlib import Path
 import json
@@ -6,7 +6,7 @@ import json
 from playwright.sync_api import expect, sync_playwright
 import requests
 
-url = 'http://127.0.0.1:3116/parents?student=20000000-0000-4000-8000-000000000010&preview=new#exam-goals'
+url = ORIGIN + '/parents?student=20000000-0000-4000-8000-000000000010&preview=new#exam-goals'
 staff_url = 'http://127.0.0.1:3118'
 assert requests.get(staff_url + '/exams', timeout=5).status_code == 403
 cfg = Path('.local/companion') / json.loads(Path('.local/csat-qa.json').read_text())['instance']

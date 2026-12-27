@@ -1,3 +1,5 @@
+import { redirect } from 'next/navigation';
+import { TeachingAdmin } from '@/features/classes/components/TeachingAdmin';
 import { Suspense } from 'react';
 import { getTutors } from '@/features/tutors/queries';
 import { TutorsClient } from './TutorsClient';
@@ -10,13 +12,16 @@ interface PageProps {
 
 export default async function TutorsPage({ searchParams }: PageProps) {
   const params = await searchParams;
+  if (params.view === 'archived') redirect('/admin/tutors');
+  if (process.env.NEXT_PUBLIC_CSAT_LOCAL_LESSONS === '1') {
+    return <Suspense><TeachingAdmin page="tutors" /></Suspense>;
+  }
   const currentPage = Math.max(1, parseInt(params.page || '1', 10));
 
   // Fetch data on the server
   const { data, count } = await getTutors({
     page: currentPage,
     limit: 20,
-    archived: params.view === 'archived',
   });
 
   const totalPages = Math.ceil(count / 20) || 1;
@@ -28,7 +33,6 @@ export default async function TutorsPage({ searchParams }: PageProps) {
         totalTutors={count}
         totalPages={totalPages}
         currentPage={currentPage}
-        archivedView={params.view === 'archived'}
       />
     </Suspense>
   );

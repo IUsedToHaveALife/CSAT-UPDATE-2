@@ -33,7 +33,8 @@ function load(relative, s) {
   mod.require = name => {
     if (name === 'server-only') return {};
     if (name === 'next/server') return { NextResponse: { json: (body, options) => Response.json(body, options) } };
-    const file = name.startsWith('@/') ? name.slice(2) + '.ts' : name.startsWith('.') ? path.relative(root, path.resolve(path.dirname(filename), name + '.ts')).replaceAll('\\', '/') : null;
+    const source = name.endsWith('.ts') ? name : name + '.ts';
+    const file = name.startsWith('@/') ? source.slice(2) : name.startsWith('.') ? path.relative(root, path.resolve(path.dirname(filename), source)).replaceAll('\\', '/') : null;
     if (file === 'lib/supabase/server.ts') return { createClient: async () => userClient };
     if (file === 'lib/supabase/service.ts') return { createAdminClient: () => { s.calls.push({ name: 'service' }); return serviceClient; } };
     if (file) return load(file, s);
@@ -85,11 +86,16 @@ test('hard removal uses the scoped RPC and exact server-selected Auth UID, with 
     assert.equal(response.headers.get('cache-control'), 'private, no-store');
   }
 });
-test('archive bans tutor Auth but student archive deletes the linked parent Auth', async () => {
-  const tutor = state('tutor', 'archive'); assert.equal((await post(tutor)).status, 200);
-  assert.deepEqual(calls(tutor, 'ban')[0], { name: 'ban', uid: id(2), data: { ban_duration: '876000h' } });
-  assert.equal(calls(tutor, 'deleteAuth').length, 0);
-  const student = state('student', 'archive'); assert.equal((await post(student)).status, 200); assert.equal(calls(student, 'deleteAuth').length, 1);
+test('archive is rejected without touching Auth', async () => {
+  const tutor = state('tutor', 'archive');
+  assert.equal((await post(tutor)).status, 422);
+  assert.equal(tutor.calls.length, 0);
+  assert.equal((await post(tutor,{action:'resume_removal',operationId:tutor.op.requestId})).status,404);
+  assert.equal(calls(tutor,'ban').length,0);
+  const student = state('student', 'archive'); assert.equal((await post(student)).status, 422); assert.equal(student.calls.length, 0);
+  const retry = await post(student, {action:'resume_removal', operationId:student.op.requestId});
+  assert.equal(retry.status, 404);
+  assert.equal(calls(student, 'deleteAuth').length, 0);
 });
 test('provider failures keep a durable operation and retries resume without selecting a new target', async () => {
   const s = state(); s.authError = { message: 'provider-private-error' };

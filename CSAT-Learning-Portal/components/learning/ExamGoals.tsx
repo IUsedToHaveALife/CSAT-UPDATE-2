@@ -64,11 +64,18 @@ function Card({f}:{f:ExamCard}){
    <p className="eg-goal-line"><span>{g.format==='specialized'?'Mục tiêu':'Giải '+awards[g.award]} · {fmt(f.target)}/{f.max}</span>
      {f.gap!==null&&<strong>{delta(f.gap)} điểm</strong>}</p>
    <GoalTiming f={f}/>
+   {(g.trials.length>0||f.trend.length>0)&&<details className="eg-trials">
+    <summary>Kết quả thi thử và dự báo</summary>
+    {g.trials.length?<Chart points={g.trials} max={f.max} title="Điểm thi thử"/>:<p>Chưa có kết quả thi thử.</p>}
+    {f.trend.length>1?<Chart points={f.trend} max={f.max} title="Dự báo theo tuần"/>:
+      f.trend.length===1?<p>Dự báo tuần này · {fmt(f.trend[0].score)}/{f.max}. Biểu đồ sẽ hiện khi có thêm một tuần dữ liệu.</p>:
+      <p>Chưa đủ dữ liệu để dự báo theo tuần.</p>}
+   </details>}
    <div className="eg-comment"><h4><ChartNoAxesCombined size={17}/> {f.advice.ai?'Gợi ý từ AI':'Gợi ý ôn tập'}</h4>
     <p>{f.advice.observation}</p>
     {g.note&&<p><strong>Gia sư nhắn</strong> · {g.note}</p>}</div>
    <Depth f={f}/>
-   <details><summary>Cách tính điểm và kết quả thi thử</summary>
+   <details><summary>Cách tính điểm dự kiến</summary>
    <div className="eg-bench">
     {g.format==='specialized'?<>
       <div><span>Mốc điểm xét tuyển</span><strong>{fmt(g.cutoff)} điểm</strong></div>
@@ -85,8 +92,6 @@ function Card({f}:{f:ExamCard}){
       'Ước tính cần '+fmt(f.duration)+' phút. '+(f.limited?'Đã giảm điểm dự kiến do vượt thời lượng.':'Con có thể hoàn thành trong thời gian cho phép.')}</p>
     {f.base!==null&&<p>Điểm từ bài luyện là {fmt(f.base)}/{f.max}. {g.trials.length?
      'Tỉ lệ đóng góp của từng đề thi thử vào điểm dự kiến · '+f.weights.map(w=>date(w.date)+' — '+fmt(w.weight*100)+'%').join(', ')+'.':'Chưa có lần thi thử phù hợp.'}</p>}
-    <Chart points={g.trials} max={f.max} title="Điểm thi thử"/>
-    {f.trend.length>1?<Chart points={f.trend} max={f.max} title="Dự báo theo tuần"/>:f.trend.length===1&&<p>Dự báo tuần này · {fmt(f.score)}/{f.max}. Biểu đồ sẽ hiện khi có thêm một tuần dữ liệu.</p>}
     <p>Nguồn mốc điểm · {g.source} ({g.year})</p>
    </details>
  </article>;

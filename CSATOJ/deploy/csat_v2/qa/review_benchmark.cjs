@@ -1,4 +1,4 @@
-// Offline comparison only. The generator, inference library and prompts are those used on port 3116.
+// Offline comparison only. The generator, inference library and prompts are those used on port 3126.
 const fs=require('node:fs'),path=require('node:path'),{fork}=require('node:child_process');
 const {createHash}=require('node:crypto');
 const {all,evidence,generator}=require('./review_quality.cjs');
@@ -94,7 +94,7 @@ async function run(key,folder){
   process.env.CSAT_LOCAL_REVIEW_KEY='benchmark-only';
   let current;
   global.fetch=async(url,opts)=>{
-    if(url!=='http://127.0.0.1:53668/month-model')throw Error('Only private IPC is allowed');
+    if(url!=='http://127.0.0.1:53678/month-model')throw Error('Only private IPC is allowed');
     current.calls++;
     current.promptHash=digest(opts.body);
     const reply=receive(55000);

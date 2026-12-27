@@ -1,4 +1,5 @@
 'use client';
+import { useViewState } from '@/components/layout/ViewState';
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -6,12 +7,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { createClient } from '@/lib/supabase/client';
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
-import { classProgramLabel, classProgramOptions } from '@/lib/class-programs';
+import { classProgramLabel, programFilters, classKind, CLASS_TYPES } from '@/lib/class-programs';
 
 export default function TutorClassesPage() {
   const [classes, setClasses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [program, setProgram] = useState('all');
+  const [kind,setKind]=useViewState('classes.kind', '');
+  const [program, setProgram] = useViewState('classes.program', 'all');
   const supabase = createClient();
 
   useEffect(() => {
@@ -33,7 +35,7 @@ export default function TutorClassesPage() {
 
       const { data, error } = await supabase
         .from('class_current_state')
-        .select('class_id, name, status, start_date, end_date, program_code')
+        .select('class_id, name, status, start_date, end_date, class_type, program_code')
         .eq('tutor_id', tutorData.tutor_id);
 
       if (!error && data) {
@@ -58,7 +60,9 @@ export default function TutorClassesPage() {
     fetchClasses();
   }, []);
 
-  const visibleClasses = classes.filter(c => program === 'all' || c.program_code === program);
+  const historicalCodes = Array.from(new Set<string>(classes.map(c => c.program_code)))
+    .filter(code => classProgramLabel(code) && !programFilters.some(p => p.value === code));
+  const visibleClasses = classes.filter(c => (!kind||classKind(c.class_type,c.program_code)===kind)&&(program === 'all' || c.program_code === program));
 
   return (
     <div className="space-y-6">
@@ -69,13 +73,18 @@ export default function TutorClassesPage() {
       <Card>
         <CardHeader className="flex flex-wrap items-center justify-between gap-3">
           <CardTitle>Danh sách lớp</CardTitle>
-          <label className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto" aria-label="Bộ lọc lớp">
+          <label className="flex items-center gap-2 text-sm">Loại lớp <select className="h-9 max-w-[11rem] rounded-md border bg-background px-2 text-sm" value={kind} onChange={e=>setKind(e.target.value)}>
+           <option value="">Tất cả</option>{CLASS_TYPES.map(t=><option key={t}>{t}</option>)}</select></label>
+          <label className="flex items-center gap-2 text-sm">
             Chương trình
-            <select className="min-h-11 min-w-0 max-w-full rounded-lg border bg-background p-2" value={program} onChange={e => setProgram(e.target.value)}>
+            <select className="h-9 min-w-0 max-w-[18rem] rounded-md border bg-background px-2 text-sm" value={program} onChange={e => setProgram(e.target.value)}>
               <option value="all">Tất cả</option>
-              {classProgramOptions.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
+              {programFilters.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
+              {historicalCodes.map(code => <option key={code} value={code}>{classProgramLabel(code)}</option>)}
             </select>
           </label>
+          </div>
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -101,7 +110,7 @@ export default function TutorClassesPage() {
                 <TableBody className="max-md:block">
                   {visibleClasses.map(c => (
                     <TableRow key={c.class_id} className="max-md:grid max-md:gap-2 max-md:py-3 max-md:[&>td]:p-0">
-                       <TableCell className="break-words font-semibold text-foreground">{c.name}<span className="block text-xs text-muted-foreground">{classProgramLabel(c.program_code)}</span></TableCell>
+                       <TableCell className="break-words font-semibold text-foreground">{c.name}<span className="block text-xs text-muted-foreground">{classKind(c.class_type,c.program_code)||'Chưa xác nhận'} · {classProgramLabel(c.program_code)}</span></TableCell>
                        <TableCell>
                          <span className={`px-2 py-1 rounded-sm text-xs font-semibold ${c.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-secondary text-muted-foreground'}`}>
                            {c.status === 'active' ? 'Đang hoạt động' : 'Tạm dừng / Đã kết thúc'}

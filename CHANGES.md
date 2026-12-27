@@ -81,7 +81,7 @@ So với [Portal 73e4908](https://github.com/thiennhan13/CSAT-Learning-Portal/tr
 | Sửa | [CSAT-Learning-Portal/components/learning/ParentShell.tsx](CSAT-Learning-Portal/components/learning/ParentShell.tsx) |
 | Thêm | [CSAT-Learning-Portal/components/learning/PathBenchmarks.tsx](CSAT-Learning-Portal/components/learning/PathBenchmarks.tsx) |
 | Thêm | [CSAT-Learning-Portal/components/learning/PersonalLearning.tsx](CSAT-Learning-Portal/components/learning/PersonalLearning.tsx) |
-| Thêm | [CSAT-Learning-Portal/components/learning/ProgressEditor.tsx](CSAT-Learning-Portal/components/learning/ProgressEditor.tsx) |
+| Thêm | `CSAT-Learning-Portal/components/learning/ProgressEditor.tsx` (đã gỡ ngày 24/12/2026) |
 | Thêm | [CSAT-Learning-Portal/components/learning/PublicationWorkspace.tsx](CSAT-Learning-Portal/components/learning/PublicationWorkspace.tsx) |
 | Thêm | [CSAT-Learning-Portal/components/learning/SessionContent.tsx](CSAT-Learning-Portal/components/learning/SessionContent.tsx) |
 | Thêm | [CSAT-Learning-Portal/components/learning/TuitionPanel.tsx](CSAT-Learning-Portal/components/learning/TuitionPanel.tsx) |
@@ -101,7 +101,6 @@ So với [Portal 73e4908](https://github.com/thiennhan13/CSAT-Learning-Portal/tr
 | Thêm | [CSAT-Learning-Portal/components/oj/LessonCatalog.tsx](CSAT-Learning-Portal/components/oj/LessonCatalog.tsx) |
 | Sửa | [CSAT-Learning-Portal/components/oj/OJWorkspace.tsx](CSAT-Learning-Portal/components/oj/OJWorkspace.tsx) |
 | Sửa | [CSAT-Learning-Portal/components/oj/ParentOJPanel.tsx](CSAT-Learning-Portal/components/oj/ParentOJPanel.tsx) |
-| Thêm | [CSAT-Learning-Portal/components/oj/SessionScoreboard.tsx](CSAT-Learning-Portal/components/oj/SessionScoreboard.tsx) |
 | Thêm | [CSAT-Learning-Portal/components/reviews/DraftSuggestion.tsx](CSAT-Learning-Portal/components/reviews/DraftSuggestion.tsx) |
 | Thêm | [CSAT-Learning-Portal/components/reviews/MonthEditor.tsx](CSAT-Learning-Portal/components/reviews/MonthEditor.tsx) |
 | Thêm | [CSAT-Learning-Portal/components/reviews/RecentActivity.tsx](CSAT-Learning-Portal/components/reviews/RecentActivity.tsx) |

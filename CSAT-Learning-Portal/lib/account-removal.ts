@@ -23,12 +23,12 @@ const json = (body: unknown, status = 200) => NextResponse.json(body, {
 });
 function databaseError(error: { code?: string; message?: string }) {
   return ['PGRST202', '42883', '42P01', '42703'].includes(error.code ?? '')
-    ? json({ code: 'REMOVAL_MIGRATION_REQUIRED', error: 'Database chưa có phiên bản lưu trữ/xóa mới. Cần cập nhật migration trước khi dùng chức năng này.' }, 503)
+    ? json({ code: 'REMOVAL_MIGRATION_REQUIRED', error: 'Database chưa có phiên bản xóa mới. Cần cập nhật migration trước khi dùng chức năng này.' }, 503)
     : businessError(error);
 }
 const result = (op: Operation) => ({ operationId: op.requestId, kind: op.kind, mode: op.mode, state: op.state,
   message: op.state !== 'complete' ? 'Thao tác đã ghi nhận, chưa hoàn tất xử lý tài khoản.' :
-    op.mode === 'archive' ? 'Đã lưu trữ và hoàn tất xử lý quyền đăng nhập.' : 'Đã xóa hoàn toàn hồ sơ và tài khoản đăng nhập liên quan.',
+    'Đã xóa hoàn toàn hồ sơ và tài khoản đăng nhập liên quan.',
 });
 
 async function completeExternalRemoval(op: Operation) {
@@ -80,13 +80,14 @@ export async function accountRemoval(supabase: SessionClient, kind: Kind, body: 
     const read = await supabase.rpc('account_removal_operation', { p_request_id: parsed.data.operationId });
     if (read.error) return databaseError(read.error);
     const op = read.data as Operation;
-    if (!op || op.kind !== kind) return json({ error: 'Không tìm thấy thao tác phù hợp.' }, 404);
+    if (!op || op.kind !== kind || op.mode !== 'hard') return json({ error: 'Không tìm thấy thao tác phù hợp.' }, 404);
     return action === 'removal_status' ? json(result(op)) : completeExternalRemoval(op);
   }
   if (action === 'delete' && kind !== 'parent') {
-    return json({ error: 'Tải lại trang và chọn Lưu trữ hoặc Xóa hoàn toàn.' }, 422);
+    return json({ error: 'Thao tác không hợp lệ. Hãy tải lại trang.' }, 422);
   }
-  if (action !== 'archive' && action !== 'hard_delete' && !(kind === 'parent' && action === 'delete')) return null;
+  if (action === 'archive') return json({ error: 'Thao tác không hợp lệ.' }, 422);
+  if (action !== 'hard_delete' && !(kind === 'parent' && action === 'delete')) return null;
   if (kind === 'parent' && action !== 'delete') return json({ error: 'Phụ huynh chỉ có thao tác Xóa hoàn toàn.' }, 422);
   const key = kind === 'parent' ? 'parentId' : `${kind}_id`;
   const parsed = z.object({ action: z.string(), [key]: z.uuid(), requestId: z.uuid(),
@@ -94,7 +95,7 @@ export async function accountRemoval(supabase: SessionClient, kind: Kind, body: 
   }).strict().safeParse(body);
   if (!parsed.success) return json({ error: 'Kiểm tra định danh, phiên bản và mã yêu cầu.' }, 422);
   const started = await supabase.rpc('admin_start_account_removal', {
-    p_kind: kind, p_id: parsed.data[key], p_mode: action === 'archive' ? 'archive' : 'hard',
+    p_kind: kind, p_id: parsed.data[key], p_mode: 'hard',
     p_request_id: parsed.data.requestId, p_revision: parsed.data.revision ?? null,
   });
   return started.error ? databaseError(started.error) : completeExternalRemoval(started.data as Operation);

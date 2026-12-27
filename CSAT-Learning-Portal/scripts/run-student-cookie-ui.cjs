@@ -8,6 +8,14 @@ const detail={student:{student_id:id(10),name:'Học sinh kiểm thử',date_of_
  attendance:[{attendance_id:id(50),status:'attended',notes:'Điểm danh lớp khác',sessions:{date:'2026-06-01',start_time:'18:00:00',end_time:'19:00:00',classes:{name:'Lớp của gia sư khác'}}}],
  payments:[{payment_id:id(60),billing_period:'2026-06',amount:100000,adjustment_amount:20000,balance:120000,classes:{name:'Lớp của gia sư khác'}}],
  reviews:[{review_id:id(70),month_year:'2026-06',review_status:'draft',created_at:'2026-06-02T00:00:00Z',general_assessment:'Nhận xét nháp gia sư khác',learning_attitude:null,logical_thinking:null,tutors:{name:'Gia sư khác'},classes:{name:'Lớp của gia sư khác'}}]};
+// Migration 82 limits tutor profiles to assigned classes and excludes private notes and billing.
+const tutorDetail={
+ student:{...detail.student,notes:undefined,parent_linked:true,parent_opt_out:false},
+ enrolledClasses:[{class_id:id(32),status:'active',classes:{class_id:id(32),name:'Lớp phụ trách',status:'active',tutors:{name:'Gia sư kiểm thử'}}}],
+ payments:[],
+ attendance:[{...detail.attendance[0],notes:'Điểm danh lớp phụ trách',sessions:{...detail.attendance[0].sessions,classes:{name:'Lớp phụ trách'}}}],
+ reviews:[{...detail.reviews[0],general_assessment:'Nhận xét lớp phụ trách',classes:{name:'Lớp phụ trách'},tutors:{name:'Gia sư kiểm thử'}}]
+};
 function write(name,content){fs.writeFileSync(path.join(out,name),content);}
 async function bundle(){
  fs.mkdirSync(out,{recursive:true});
@@ -25,7 +33,7 @@ async function main(){
  assert.ok(stylesheets.length, 'Build the app before running the student/cookie browser fixture');
  const css = stylesheets.map(file => fs.readFileSync(path.join(staticDir, file), 'utf8')).join('\n');
  const server=http.createServer((req,res)=>{
-  if(req.url.startsWith('/api/tutor/students/')){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(detail));}
+  if(req.url.startsWith('/api/tutor/students/')){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(tutorDetail));}
   if(req.url==='/bundle.js'){res.setHeader('Content-Type','application/javascript');return res.end(fs.readFileSync(path.join(out,'bundle.js')));}
   if(req.url==='/fixture.css'){res.setHeader('Content-Type','text/css');return res.end(css);}
   if(req.url.startsWith('/media/')||req.url.startsWith('/_next/static/media/')){const f=path.join(root,'.next/static/media',path.basename(req.url));if(fs.existsSync(f))return res.end(fs.readFileSync(f));}
@@ -57,16 +65,21 @@ async function main(){
   check(await p.evaluate(()=>window.fixtureHooks.si({type:'vital',url:location.href})===null),'Refuse blocks already loaded SDK');check(await p.evaluate(()=>!!window.fixtureHooks.va({type:'pageview',url:location.href})),'Necessary Analytics remains enabled');
   const second=await c.newPage();await second.goto(origin+'/');await second.getByRole('button',{name:'Tùy chọn cookie',exact:true}).waitFor();check(await second.locator('script[src*="speed-insights"]').count()===0,'Reload/new tab respects refusal before loading Speed Insights');
   await p.getByRole('button',{name:'Tùy chọn cookie',exact:true}).click();await p.getByRole('switch',{name:'Cookie tùy chọn',exact:true}).check();await p.getByRole('button',{name:'Đồng ý',exact:true}).click();await second.waitForFunction(()=>window.fixtureHooks?.si);check(await second.evaluate(()=>!!window.fixtureHooks.si({type:'vital',url:location.href})),'Other tab observes re-enable');
-  await second.goto(origin+'/tutor/students/'+id(10));await second.getByText('Ghi chú kiểm thử',{exact:true}).waitFor();check(await second.locator('script[src*="insights/script"]').count()===0,'Private page loads neither SDK');
-  check(await second.getByText('0912345678',{exact:true}).count()===1,'Full parent contact is visible');
-  await second.getByRole('tab',{name:'Học phí',exact:true}).click();
+  await second.goto(origin+'/tutor/students/'+id(10));
+  const profile=second.getByRole('heading',{name:/Hồ sơ học sinh.*Học sinh kiểm thử/});
+  await profile.waitFor();
+  check(await second.locator('script[src*="insights/script"]').count()===0,'Private page loads neither SDK');
+  check(await second.getByText('0912345678',{exact:true}).count()===1,'Parent contact visible with consent');
+  check(await second.locator('span').filter({hasText:/^Ghi chú$/}).count()===0,'Tutor cannot see private notes');
+  check(await second.getByRole('tab',{name:'Học phí',exact:true}).count()===0,'Tutor profile excludes student finances');
+  await second.getByText('Điểm danh lớp phụ trách',{exact:true}).waitFor();
+  await second.getByRole('tab',{name:'Nhận xét',exact:true}).click();
+  await second.getByText('Nhận xét lớp phụ trách',{exact:true}).waitFor();
+  check(await second.getByText('Nhận xét nháp gia sư khác',{exact:true}).count()===0,'Reviews limited to assigned class');
   const finance=second.getByRole('tabpanel',{name:'Học phí',exact:true});
-  await finance.getByText('Lớp của gia sư khác',{exact:true}).waitFor();
-  check(await finance.getByText('Lớp của gia sư khác',{exact:true}).count()===1,'Student finance includes other class');check(await finance.getByRole('button',{name:/Ghi nhận đã/}).count()===0,'Tutor has no admin payment action');
-  await second.getByRole('tab',{name:'Nhận xét',exact:true}).click();await second.getByText('Nhận xét nháp gia sư khác',{exact:true}).waitFor();
   for(const width of [320,390,1440]){await second.setViewportSize({width,height:1000});check(await second.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Student profile fits '+width);await second.screenshot({path:path.join(out,'student-'+width+'.png')});}
-  let denied=true;await second.route('**/api/tutor/students/*',route=>denied?route.fulfill({status:403,json:{error:'Bạn không còn phụ trách học sinh này.'}}):route.fulfill({json:detail}));
-  await second.evaluate(()=>dispatchEvent(new Event('pageshow')));await second.getByRole('alert').filter({hasText:'không còn phụ trách'}).waitFor();check(await second.getByText('Ghi chú kiểm thử',{exact:true}).count()===0,'Revalidation removes stale private data');denied=false;await second.getByRole('button',{name:'Thử lại',exact:true}).click();await second.getByText('Ghi chú kiểm thử',{exact:true}).waitFor();
+  let denied=true;await second.route('**/api/tutor/students/*',route=>denied?route.fulfill({status:403,json:{error:'Bạn không còn phụ trách học sinh này.'}}):route.fulfill({json:tutorDetail}));
+  await second.evaluate(()=>dispatchEvent(new Event('pageshow')));await second.getByRole('alert').filter({hasText:'không còn phụ trách'}).waitFor();check(await profile.count()===0 && await second.getByText('0912345678',{exact:true}).count()===0,'Revalidation removes stale private data');denied=false;await second.getByRole('button',{name:'Thử lại',exact:true}).click();await profile.waitFor();
   await second.goto(origin+'/admin/students/'+id(10));await second.waitForTimeout(1000);fs.writeFileSync(path.join(out,'admin.html'),await second.content());await second.getByText('Ghi chú kiểm thử',{exact:true}).waitFor();await second.getByRole('tab',{name:'Học phí',exact:true}).click();await second.screenshot({path:path.join(out,'admin.png')});fs.writeFileSync(path.join(out,'admin.html'),await second.content());await second.getByRole('button',{name:'Ghi nhận đã thu',exact:true}).waitFor();check(await second.getByRole('button',{name:'Ghi nhận đã thu',exact:true}).count()===1,'Admin retains existing payment action');
   await second.goto(origin+'/admin/students/'+id(10)+'?legacy=1');
   const attendancePanel = second.getByRole('tabpanel', { name: 'Điểm danh', exact: true });
@@ -81,7 +94,7 @@ async function main(){
   await paymentRow.getByRole('button', { name: 'Ghi nhận đã thu', exact: true }).waitFor();
   check(await paymentRow.getByText(/^Còn phải thu:\s*120\.000\s*₫$/u).isVisible(), 'Admin legacy payment shows the adjusted balance in the correct row');
   await p.getByRole('button',{name:'Tùy chọn cookie',exact:true}).click();const optional=p.getByRole('switch',{name:'Cookie tùy chọn',exact:true});await optional.focus();await p.keyboard.press('Space');check(!await optional.isChecked(),'Keyboard toggles optional permission');await p.getByRole('button',{name:'Đồng ý',exact:true}).click();await p.reload();await p.getByRole('button',{name:'Tùy chọn cookie',exact:true}).waitFor();check(await p.locator('script[src*="speed-insights"]').count()===0,'Agree saves a disabled switch without re-enabling it');
-  await p.evaluate(student=>{history.pushState({},'','/tutor/students/'+student);dispatchEvent(new Event('popstate'));},id(10));await p.getByText('Ghi chú kiểm thử',{exact:true}).waitFor();check(await p.evaluate(()=>window.fixtureHooks.va({type:'pageview',url:location.href})===null),'Already-loaded Analytics drops private SPA navigation');
+  await p.evaluate(student=>{history.pushState({},'','/tutor/students/'+student);dispatchEvent(new Event('popstate'));},id(10));await p.getByRole('heading',{name:/Hồ sơ học sinh.*Học sinh kiểm thử/}).waitFor();check(await p.evaluate(()=>window.fixtureHooks.va({type:'pageview',url:location.href})===null),'Already-loaded Analytics drops private SPA navigation');
   await c.close();
   const blocked=await context(true),bp=await blocked.newPage();await bp.goto(origin+'/');await bp.locator('[data-cookie-notice]').waitFor();await bp.getByRole('button',{name:'Từ chối',exact:true}).click();check(await bp.locator('[data-cookie-notice]').count()===0,'Blocked storage does not crash the notice');await blocked.close();
   check(errors.length===0,'No browser exceptions: '+errors.join(', '));fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({passed:true,assertions,errors,browser:browser.version(),scope:'Synthetic data and provider scripts; actual components and SDKs'},null,2));console.log('Student/cookie QA passed: '+assertions+' assertions');

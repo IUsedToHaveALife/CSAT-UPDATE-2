@@ -1,6 +1,6 @@
 # CSATOJ local và báo cáo phụ huynh v2
 
-Bản thử ngày 20/12/2026 dùng mã nguồn CSATOJ site-vnoj ngày 22/10/2026, migration judge 0246. Đây là ứng dụng Django chép vào bản làm việc của CSATOJ. Trình cài giữ API v1 và đăng ký API v2, đồng hồ trên trang đề, nộp bài và kết quả. Thư mục này không thay thế mã OJ của GDG.
+Bản thử ngày 20/12/2026 dùng mã nguồn CSATOJ site-vnoj ngày 22/10/2026, migration judge 0246. Đây là ứng dụng Django chép vào bản làm việc của CSATOJ. Trình cài giữ API v1 và đăng ký API v2, đồng hồ trên trang đề, nộp bài và kết quả. Nguồn phát triển là thư mục CSATOJ trong kho CSAT-UPDATE-2.
 
 ## Chuẩn bị bản thử
 
@@ -12,20 +12,22 @@ Nếu cần bộ nhập giáo trình tùy chọn, cấu hình `CSAT_COURSE_SHEET
 
 ## Xem bản thử
 
-- Mở [hồ sơ phụ huynh](http://127.0.0.1:3116/parents). Chọn **Kiến thức** rồi mở **Năng lực theo mô hình v2**. Hồ sơ Minh Anh là dữ liệu giả, dùng một liên kết phụ huynh với một học sinh.
+- Mở [hồ sơ phụ huynh](http://127.0.0.1:3126/parents). Chọn **Kiến thức** rồi mở **Năng lực theo mô hình v2**. Hồ sơ Minh Anh là dữ liệu giả, dùng liên kết gia đình thử nghiệm.
 - [Đề bài cuối](http://127.0.0.1:19765/problem/v2qa24) và [kết quả lượt 25](http://127.0.0.1:19765/submission/25) nằm trên máy ảo. Tài khoản thử là `hocvien_v2`. Mật khẩu ngẫu nhiên nằm trong trường `student` của `.local/csat-qa.json`. Tệp này cũng chứa khóa máy chủ, không chia sẻ hay đưa vào Git.
-- Portal cổng 3116 chạy Next.js với lớp HTTP mô phỏng Supabase Auth và PostgREST, đăng nhập bằng tệp riêng của từng vai trò trong thư mục `.local`. Các hàm SQL thực thi trên PGlite riêng. Việc cấp quyền dùng mã OJ một lần, đúng UUID yêu cầu, khóa đọc và khóa quản lý riêng. Các lệnh yêu cầu kết quả đi qua HTTPS cục bộ rồi đến Django. Không nạp điểm trực tiếp vào Portal. Google OAuth, dịch vụ Supabase từ xa, Gemini và dữ liệu thật nằm ngoài bài thử.
+- Portal cổng 3126 chạy Next.js với lớp HTTP mô phỏng Supabase Auth và PostgREST, đăng nhập bằng tệp riêng của từng vai trò trong thư mục `.local`. Các hàm SQL thực thi trên PGlite riêng. Việc cấp quyền dùng mã OJ một lần, đúng UUID yêu cầu, khóa đọc và khóa quản lý riêng. Các lệnh yêu cầu kết quả đi qua HTTPS cục bộ rồi đến Django. Không nạp điểm trực tiếp vào Portal. Google OAuth, dịch vụ Supabase từ xa, Gemini và dữ liệu thật nằm ngoài bài thử.
 - Không công khai các cổng. QEMU dùng `-snapshot` và chặn đường ra Internet. Khi tắt VM hoặc dừng Node, dữ liệu chạy thử tương ứng bị mất. Chứng chỉ thử có hiệu lực 14 ngày.
 
 ## Dựng lại trên máy này
 
-Từ thư mục gốc GDG, dùng PowerShell 7.3 trở lên. Cần bản CSATOJ đã lưu, runtime QEMU Debian GDG, OpenSSH, Node 24, Edge và Python có requests, BeautifulSoup, Playwright. Đặt repo CSAT-Learning-Portal đã nâng cấp cạnh GDG và cài các gói ở thư mục Portal cùng database/tests. Chỉ dùng bản Portal thử không có tệp môi trường thật.
+Từ thư mục `CSATOJ`, dùng PowerShell 7.3 trở lên. Cần site-vnoj, QEMU Debian với bộ chấm, OpenSSH, Node 24, Edge và Python có requests, BeautifulSoup, Playwright. Cài phụ thuộc trong Portal và `database/tests`. Không đặt tệp môi trường thật ở Portal thử.
+
+Có thể lưu hai đường dẫn `Site` và `Runtime` trong `.local/paths.json` trên máy cá nhân. Tham số dòng lệnh được ưu tiên, sau đó đến biến môi trường rồi mới đọc tệp này. Định dạng JSON dùng dấu gạch chéo xuôi cho đường dẫn Windows.
 
 ```powershell
 pwsh -NoProfile -File deploy/csat_v2/qa/start-local.ps1
 ```
 
-Lệnh tạo bản sao tạm trong VM, cài phụ thuộc, tạo MariaDB csatqa, chạy migration và bộ chấm, khởi động Portal, nộp 23 bài đầu qua HTTP rồi dùng Edge cho bài 24. Kịch bản dừng nếu các cổng đã có dịch vụ. Có thể chỉ định đường dẫn khác bằng `-Site` và `-Runtime`. Mã nguồn gốc, khóa và cơ sở dữ liệu ngoài VM không được đóng gói. Chỉ dùng setup.sh qua trình khởi động này. Bên trong máy ảo tạm, dịch vụ chấm GDG được nối sang bridge CSATOJ riêng.
+Lệnh tạo bản sao tạm trong VM, cài phụ thuộc, tạo MariaDB csatqa, chạy migration và bộ chấm, khởi động Portal, nộp 23 bài đầu qua HTTP rồi dùng Edge cho bài 24. Kịch bản dừng nếu các cổng đã có dịch vụ. Thêm `-Verify` khi cần chạy toàn bộ kịch bản đối chiếu trước và sau lần nộp, gồm cả các kiểm tra giao diện cũ và thử chỉnh dữ liệu mẫu. Khởi động thông thường vẫn tạo đủ 25 lượt nộp mẫu và kiểm tra đăng nhập. Có thể chỉ định đường dẫn khác bằng `-Site` và `-Runtime`. Mã nguồn gốc, khóa và cơ sở dữ liệu ngoài VM không được đóng gói. Chỉ dùng setup.sh qua trình khởi động này. Bên trong máy ảo tạm, dịch vụ chấm GDG được nối sang bridge CSATOJ riêng.
 
 Khi cần dừng, kiểm tra PID đã in lúc chạy. Chỉ dừng tiến trình Node của qa/parent.cjs. Để tắt VM thử, dùng lệnh dưới đây với runtime mặc định. Lệnh kiểm tra số sê-ri trước khi tắt.
 
@@ -58,15 +60,15 @@ Bản thử chỉ dùng loopback. Trước khi cân nhắc triển khai riêng, 
 
 ## Thử nghiệm hai cách gán thẻ
 
-Kịch bản chạy từ ổ D, có thể dùng `pwsh -NoProfile -File deploy/csat_v2/qa/start-local.ps1 -MemoryMB 2560` khi các cổng thử đang trống. Xem /parents cho cách hiện tại, /parents?preview=new cho cách mới, /parents?preview=compare cho bảng đối chiếu. Cần dùng mã Portal cùng phiên bản có lib/assessment-shadow.ts. Thư mục .local chứa khóa, dữ liệu tạm và lịch sử cục bộ, không chia sẻ thư mục này.
+Khi chạy từ CSATOJ, có thể dùng `pwsh -NoProfile -File deploy/csat_v2/qa/start-local.ps1 -MemoryMB 2560` khi các cổng thử đang trống. Xem /parents cho cách hiện tại, /parents?preview=new cho cách mới, /parents?preview=compare cho bảng đối chiếu. Cần dùng mã Portal cùng phiên bản có lib/assessment-shadow.ts. Thư mục .local chứa khóa, dữ liệu tạm và lịch sử cục bộ, không chia sẻ thư mục này.
 
 24 bài mẫu dùng nhãn A03, A04, A05 giả lập để thử gán thẻ. Mỗi bài có thể thuộc nhiều chủ đề. Kiểm tra so sánh dùng ảnh và JSON trong outputs/compare-parent-*. Chạy verify.py sau khi đã ghi đủ ba mốc từ browser.py.
 
-## Đồng hành cùng con trên ổ D
+## Đồng hành cùng con
 
-Bản thử dùng một học sinh Minh Anh, một lớp và đợt bài bắt buộc của contest 500. Hồ sơ hiện tại ở http://127.0.0.1:3116/parents. Thêm ?preview=new để xem thẻ mới hoặc ?preview=compare để đối chiếu. Cần dùng cùng mã Portal tại ../CSAT-Learning-Portal. Tệp .local/gia-su-dong-hanh.html ở thư mục gốc GDG là lối vào công cụ gia sư cục bộ. Tệp có chứa khóa phiên, chỉ mở trên máy thử và không chia sẻ. Cổng 3118 dùng riêng cho công cụ này. Không dùng bộ mô phỏng tài khoản này cho dữ liệu thật.
+Tình huống mẫu của Minh Anh dùng contest 500. Hồ sơ hiện tại ở http://127.0.0.1:3126/parents. Thêm ?preview=new để xem thẻ mới hoặc ?preview=compare để đối chiếu. Cần dùng cùng mã Portal tại ../CSAT-Learning-Portal. Tệp .local/gia-su-dong-hanh.html ở thư mục CSATOJ là lối vào công cụ gia sư cục bộ. Tệp có chứa khóa phiên, chỉ mở trên máy thử và không chia sẻ. Cổng 3118 dùng riêng cho công cụ này. Không dùng bộ mô phỏng tài khoản này cho dữ liệu thật.
 
-- Chạy từ thư mục GDG trên ổ D khi các cổng thử nghiệm đang trống bằng `pwsh -NoProfile -File deploy/csat_v2/qa/start-local.ps1 -MemoryMB 2304`. Máy ảo dùng snapshot. Dữ liệu MariaDB thử được tạo lại khi dựng máy ảo mới. Nếu máy ảo thử còn chạy và chỉ Portal đã tắt, đặt NODE_EXTRA_CA_CERTS trỏ đến .local/local.crt rồi chạy `node deploy/csat_v2/qa/parent.cjs` từ thư mục gốc GDG. Không chạy hai bản cùng cổng.
+- Chạy từ thư mục CSATOJ khi các cổng thử nghiệm đang trống bằng `pwsh -NoProfile -File deploy/csat_v2/qa/start-local.ps1 -MemoryMB 2304`. Máy ảo dùng snapshot. Dữ liệu MariaDB thử được tạo lại khi dựng máy ảo mới. Nếu máy ảo thử còn chạy và chỉ Portal đã tắt, đặt NODE_EXTRA_CA_CERTS trỏ đến .local/local.crt rồi chạy `node deploy/csat_v2/qa/parent.cjs` từ thư mục CSATOJ. Không chạy hai bản cùng cổng.
 - Bộ chạy thử duyệt việc đến hạn mỗi phút theo giờ Việt Nam. Chốt lúc 22 giờ, đối soát hôm trước lúc 0 giờ 15 và thử lại khi lỗi. Chạy bù tối đa 7 ngày từ lúc bắt đầu đợt thử. Giữ cả máy ảo và Portal chạy để nhận cập nhật. Bản theo ngày nằm trong .local/companion theo phiên OJ, liên kết, lớp và học sinh. Khi không có lịch sử cùng phiên, bỏ qua so sánh 4 tuần.
 - Gia sư có thể đổi hạn, cho phép nộp bù, miễn hoặc chuyển bài sang tự chọn, chọn chủ đề, đặt lịch và xác nhận, ghim, ẩn, bỏ điều chỉnh có lý do. Chọn thẻ cần xác nhận sau khi đối chiếu đúng tình huống trong mô tả. Không cho phép ghim để bỏ qua điều kiện bài nộp. Quyền kiểm soát này chỉ mô phỏng gia sư cho hồ sơ thử. Chỉnh mức kiến thức trực tiếp vẫn dùng màn hình nghiệp vụ gia sư của Portal.
 - Khối Đồng hành cùng con nằm giữa Đánh giá nhanh và Kiến thức. Bài đã nộp nhưng chưa trọn điểm được tách khỏi bài chưa nộp. Khi trang đang mở, bản xem thử kiểm tra lại khoảng mỗi phút. Lời nhắc dựa vào trạng thái hiện tại có thể thay đổi trước lần chốt tiếp theo. Không gửi thông báo ra ngoài.

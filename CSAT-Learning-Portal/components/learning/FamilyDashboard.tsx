@@ -1,6 +1,7 @@
 'use client';
 
 import {useEffect,useState} from 'react';
+import {useSearchParams} from 'next/navigation';
 import {Bell,Clock,CalendarDays,Wallet,ChevronLeft,ChevronRight,CheckCheck,Check,BookOpen,MessageSquareText,CalendarX2} from 'lucide-react';
 import {addCalendarDays,weekOf,calendarRows,fees,shiftMonth,type FamilyData,type Notice} from '@/lib/family-board';
 import './family-dashboard.css';
@@ -11,10 +12,13 @@ const money=(n:number)=>new Intl.NumberFormat('vi-VN',{style:'currency',currency
 const monthLabel=(s:string)=>s.split('-').reverse().join('/');
 const dayLabel=(s:string)=>['CN','Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7'][new Date(s).getUTCDay()]+' · '+s.slice(5).split('-').reverse().join('/');
 const statuses={scheduled:'Theo lịch',attended:'Có mặt',completed:'Đã học',absent:'Nghỉ học'};
-const monthLink=(month:string)=>'/parents?panel=calendar&view=month&month='+month+'#family-center';
+
 
 function Calendar({board,monthView}:{board:FamilyData;monthView:boolean}){
- const [selected,select]=useState('');
+ const params=useSearchParams();
+ const [child,select]=useState(params.get('child')??'');
+ const selected=board.children.some(c=>c.student_id===child)?child:'';
+ const monthLink=(month:string)=>'/parents?panel=calendar&view=month&month='+month+(selected?'&child='+selected:'')+'#family-center';
  const [monthly,setMonthly]=useState(monthView);
  const [day,setDay]=useState(()=>{
    const start=board.month===board.calendar?board.today:board.calendar+'-01';
@@ -133,8 +137,8 @@ export function FamilyDashboard({board,notices,initial,missing,monthView}:{
        {id==='news'&&unread.length>0&&<i/>}
      </a>)}
    </div>
-   {panel==='calendar'&&<Calendar board={board} monthView={monthView}/>}
-   {panel==='fees'&&<Tuition board={board}/>}
+   <div hidden={panel!=='calendar'}><Calendar board={board} monthView={monthView}/></div>
+   <div hidden={panel!=='fees'}><Tuition board={board}/></div>
    {panel==='news'&&<section className="fb-content" id="family-news">
      <div className="fb-header"><h2>Thông báo gần đây</h2>
        {unread.length>0&&<button type="button" disabled={saving} onClick={()=>read(unread.map(n=>n.key))}><CheckCheck size={17}/>Đánh dấu tất cả đã đọc</button>}

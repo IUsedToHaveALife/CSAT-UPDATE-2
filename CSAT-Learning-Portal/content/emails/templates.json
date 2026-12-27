@@ -40,10 +40,10 @@
     "greeting": "Helo đồng chí {{name}},",
     "paragraphs": [
       "Đã cuối tháng rồi, phiền bạn kiểm tra các lớp đang phụ trách:",
-      "1. Hoàn thiện điểm danh các buổi đã học; kiểm tra học sinh tham gia, nghỉ học và thông tin buổi học.\n2. Hoàn thiện, kiểm tra và gửi nhận xét tháng cho từng học sinh.\n3. Liên hệ phụ huynh để thông báo, đối chiếu và thu học phí theo số liệu đã được trung tâm xác nhận. Ghi nhận khoản thu đúng thực tế trên Portal.",
+      "1. Hoàn thiện điểm danh các buổi đã học; kiểm tra học sinh tham gia, nghỉ học và thông tin buổi học.\n2. Hoàn thiện, kiểm tra và gửi nhận xét tháng cho từng học sinh.\n3. Báo cho quản trị viên nếu có sai lệch về buổi học. Quản trị viên phụ trách đối chiếu học phí và ghi nhận khoản thu trên Portal.",
       "Các lớp của bạn:\n{{details}}",
-      "Chỉ ghi điểm danh cho buổi đã diễn ra. Với buổi học từ ngày 29 đến cuối tháng, vui lòng cập nhật sau buổi học. Không tự chốt sổ hoặc ước tính khoản phải thu khi chưa có số liệu được xác nhận.",
-      "Nếu đã hoàn tất, bạn chỉ cần kiểm tra lại thông tin; không nhập hoặc thu trùng. Nếu có vướng mắc về học phí, phân công hoặc dữ liệu, vui lòng liên hệ trung tâm.",
+      "Chỉ ghi điểm danh cho buổi đã diễn ra. Với buổi học từ ngày 29 đến cuối tháng, vui lòng cập nhật sau buổi học.",
+      "Nếu đã hoàn tất, bạn chỉ cần kiểm tra lại thông tin. Nếu có vướng mắc về học phí, phân công hoặc dữ liệu, vui lòng liên hệ trung tâm.",
       "Cảm ơn đã đồng hành cùng CSAT Tutor!"
     ],
     "actionLabel": "Mở các lớp phụ trách",

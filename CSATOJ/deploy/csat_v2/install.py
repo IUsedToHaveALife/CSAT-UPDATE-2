@@ -6,6 +6,15 @@ from shutil import copyfile
 copyfile('csat_v2/templates/csat_clock.html', 'templates/csat_clock.html')
 edits = [
     (
+        'templates/base.html',
+        "                                <li><a href=\"{{ url('admin:index') }}\">",
+        """                                {% if request.user.is_superuser or request.user.groups.filter(name__in=['OJ:editor','OJ:publisher','OJ:operator']).exists() %}
+                                <li><a href="/api/csat/v2/studio/">{{ nav_icon('settings') }}Kho bài &amp; contest</a></li>
+                                {% endif %}
+""",
+        True,
+    ),
+    (
         'dmoj/urls.py',
         "    path('api/csat/v1/',",
         "    path('api/csat/v2/', include('csat_v2.urls')),\n",

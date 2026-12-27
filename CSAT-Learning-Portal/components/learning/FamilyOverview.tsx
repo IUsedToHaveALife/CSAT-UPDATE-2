@@ -9,8 +9,9 @@ import './family.css';
 
 const key=(...parts:unknown[])=>createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 const datetime=(d:number)=>new Date(d).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
-export function FamilyOverview({family,preview,homework,panel,monthView}:{
- family:FamilyData;preview?:string;homework:(Awaited<ReturnType<typeof import('@/lib/companion-local').liveHomework>>|null)[];panel?:Panel;monthView:boolean;
+export function FamilyOverview({family,homework,panel,monthView,local}:{
+ local:boolean;
+ family:FamilyData;homework:(Awaited<ReturnType<typeof import('@/lib/companion-local').liveHomework>>|null)[];panel?:Panel;monthView:boolean;
 }){
  const notices:Notice[]=[];
  const children=family.children.map((child,i)=>{
@@ -25,15 +26,16 @@ export function FamilyOverview({family,preview,homework,panel,monthView}:{
        detail:e.name+' · '+datetime(time),
        href:review?href+'&page='+Math.floor((e.position??0)/12)+'#review-'+e.id:href+'&month='+day.slice(0,7)+'#attendance'});
    }
-   if(preview!=='legacy')for(const alert of homework[i]?.alerts??[]){
+   const study=href+(local&&homework[i]?.room?'&room='+encodeURIComponent(homework[i].room):'');
+   for(const alert of homework[i]?.alerts??[]){
      notices.push({key:key(sid,alert.kind,alert.evidence),kind:'growth',child:name,
-       time:Date.parse(family.today+'T00:00:00+07:00'),title:alert.title,detail:alert.evidence,href:href+'#growth-alerts'});
+       time:Date.parse(family.today+'T00:00:00+07:00'),title:alert.title,detail:alert.evidence,href:local?study+'#growth':href+'#growth-alerts'});
    }
    for(const r of homework[i]?.reminders??[]){
      notices.push({key:key(sid,r.batch,r.start,r.due,r.missed,r.toFix,r.overdue),kind:'homework',child:name,
        time:r.overdue?r.due:r.start,title:homeworkLabel(r.missed.length,r.toFix),
        detail:'Bài '+r.missed.join(', ')+' · '+(r.overdue?'Đã quá hạn từ ':'Hạn ')+datetime(r.due),
-       href:href+'#family-support'});
+       href:local?study+'&month='+r.month+'#attendance':href+'#family-support'});
    }
    return {...child,name};
  });
@@ -51,7 +53,6 @@ export function FamilyOverview({family,preview,homework,panel,monthView}:{
      const next=c.upcoming, att=c.attendance, work=homework[i];
      const initials=c.name.split(' (')[0].split(/\s+/).slice(-2).map(x=>x[0]).join('');
      const query=new URLSearchParams({student:c.student_id});
-     if(preview)query.set('preview',preview);
      return <a key={c.student_id} className="family-child" href={'/parents?'+query}>
        <div className="family-name"><b aria-hidden>{initials}</b><div><h2>{c.name}</h2><p>{c.classes.join(' · ')||'Chưa có lớp đang học'}</p></div></div>
        <div className="family-next"><CalendarDays size={21}/><div>Buổi học tiếp theo<strong>{next?next.time.slice(0,5)+' · '+next.date.split('-').reverse().join('/'):'Chưa có lịch mới'}</strong>{next&&(c.classes.length!==1||c.classes[0]!==next.name)&&<span>{next.name}</span>}</div></div>

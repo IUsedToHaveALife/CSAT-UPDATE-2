@@ -5,7 +5,7 @@ import json
 import requests
 from playwright.sync_api import expect, sync_playwright
 
-host='http://127.0.0.1:3116'
+from portal_login import ORIGIN as host
 endpoint=host+'/api/parents/oj?student=20000000-0000-4000-8000-000000000010&kind=contests'
 s=login()
 s.trust_env=False
@@ -39,33 +39,31 @@ with sync_playwright() as p:
     cookie=page.get_by_role('button',name='Từ chối',exact=True)
     if cookie.is_visible():
         cookie.click()
-    panel.locator('.ch-toggle').first.click(timeout=25000)
-    cards=panel.locator('.ch-card')
+    choose=panel.locator('.lesson-open:not([data-contests="0"])')
+    expect(choose).to_have_count(2)
+    dialog=page.locator('.lesson-dialog')
+    choose.first.click(timeout=25000)
+    cards=dialog.locator('.ch-card')
     expect(cards).to_have_count(3,timeout=25000)
     expect(page.locator('a[href="#oj"]')).to_have_text('Cuộc thi khác')
     assert 'Kết quả CSATOJ' not in page.inner_text('body') and 'Nhịp luyện tập' not in page.inner_text('body')
     expect(page.locator('.eg-card')).to_have_count(2)
     assert 'Gia đình có thể làm gì?' not in page.content()
-    choose=panel.locator('.ch-toggle')
-    expect(choose).to_have_count(2)
-    expect(panel.locator('.ch-other')).to_have_count(0)
-    expect(panel.locator('.ch-homework')).to_have_count(1)
-    for selected in ('043','044'):
-        panel.locator('.ch-toggle[aria-expanded=false]').click()
+    expect(dialog.locator('.ch-other')).to_have_count(0)
+    expect(dialog.locator('.ch-homework')).to_have_count(1)
+    for index, selected in [(1,'043'),(0,'044')]:
+        page.keyboard.press('Escape')
+        expect(dialog).to_have_count(0)
+        choose.nth(index).click()
         expect(cards).to_have_count(3)
-        expect(panel.locator('.ch-expanded')).to_have_count(1)
         assert all(c.get_attribute('data-item').split('_')[0].endswith(selected) for c in cards.all())
-    panel.locator('.ch-toggle[aria-expanded=true]').click()
-    expect(cards).to_have_count(0)
-    expect(other.locator('.ch-card')).to_have_count(1)
-    panel.locator(f'button[aria-label*="{items[0]["date"]}"].ch-toggle').click()
-    expect(panel.locator('.ch-homework')).to_have_count(1)
-    expect(panel.locator('details[open]')).to_have_count(0)
-    expect(panel.locator('.ch-rank')).to_have_count(3)
-    expect(panel.locator('.ch-rank-help')).to_contain_text('5 học sinh')
-    labels=panel.locator('.ch-tags span').all_text_contents()
+    expect(dialog.locator('.ch-homework')).to_have_count(1)
+    expect(dialog.locator('details[open]')).to_have_count(0)
+    expect(dialog.locator('.ch-rank')).to_have_count(3)
+    expect(dialog.locator('.ch-rank-help')).to_contain_text('5 học sinh')
+    labels=dialog.locator('.ch-tags span').all_text_contents()
     assert len(labels)==3 and len(set(labels))==3
-    details=panel.locator('.ch-body p > b').all_text_contents()
+    details=dialog.locator('.ch-body p > b').all_text_contents()
     assert len(set(details))>=7 and len(details)>4
     for row in cards.all():
         tags=row.locator('.ch-body p > b').all_text_contents()
@@ -86,9 +84,13 @@ with sync_playwright() as p:
     staff.select_option('#contest',items[0]['key'])
     shown=first.locator('.ch-tags span').all_text_contents()
     def refresh():
+        page.keyboard.press('Escape')
+        expect(dialog).to_have_count(0)
         with page.expect_response(lambda r:'kind=contests' in r.url) as response:
             other.locator('button[aria-label="Cập nhật lịch sử"]').click()
         assert response.value.ok and 'Lý do riêng tư' not in response.value.text()
+        expect(other.locator('button[aria-label="Cập nhật lịch sử"]')).to_be_enabled()
+        choose.first.click()
     def save():
         staff.fill('#reason','Lý do riêng tư')
         with staff.expect_response(lambda r:r.url.endswith('/history') and r.request.method=='POST') as response:
@@ -118,6 +120,8 @@ with sync_playwright() as p:
     expect(first.locator('.ch-tags span')).to_have_text(shown)
     page.evaluate('document.fonts.ready')
     print('PASS tutor approval, hide, note, threshold, restore')
+    page.keyboard.press('Escape')
+    expect(dialog).to_have_count(0)
     def capture(path):
         panel.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
         page.wait_for_timeout(350)
@@ -135,6 +139,6 @@ with sync_playwright() as p:
     panel.get_by_role('button',name='Xem buổi học',exact=True).click()
     expect(panel.locator('h2')).to_contain_text('Tháng 6/')
     expect(other.locator('.ch-other')).to_have_count(1,timeout=20000)
-    expect(panel.locator('.ch-card')).to_have_count(0)
+    expect(dialog.locator('.ch-card')).to_have_count(0)
     print('PASS other contest stays separate when changing months')
     b.close()

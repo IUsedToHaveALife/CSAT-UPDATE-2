@@ -149,14 +149,14 @@ export function useOJ() {
   if (!value) throw new Error('OJ provider missing');
   return value;
 }
-export function ParentOJActiveDays() {
+export function ParentOJActiveDays({accountWide=false}:{accountWide?:boolean}={}) {
   const { summary, pending } = useOJ();
   // This headline always describes the default trailing year, independent of the calendar filter.
   const activity = summary?.data?.activity;
   const days = activity?.status === 'unavailable' ? null : activity?.active_days;
   if(summary?.connected===false)return <dl className="parent-profile-goal parent-active-days"><dt>CSATOJ</dt><dd className="font-semibold">Chưa liên kết tài khoản</dd></dl>;
   if(days==null)return <dl className="parent-profile-goal parent-active-days"><dt>CSATOJ</dt><dd className="font-semibold">{pending.summary?'Đang tải…':'Chưa có dữ liệu'}</dd></dl>;
-  return <dl className="parent-profile-goal parent-active-days"><dt>Nộp bài trong 12 tháng qua</dt><dd className="parent-active-number">{value(days)}</dd><dd className="parent-active-unit">ngày</dd></dl>;
+  return <dl className="parent-profile-goal parent-active-days"><dt>{accountWide?'Tài khoản OJ · ':''}Nộp bài trong 12 tháng qua</dt><dd className="parent-active-number">{value(days)}</dd><dd className="parent-active-unit">ngày</dd></dl>;
 }
 function LoadFailure({ failure, load }: { failure?: Failure; load: (...args: RequestArgs) => Promise<void> }) {
   if (!failure) return null;

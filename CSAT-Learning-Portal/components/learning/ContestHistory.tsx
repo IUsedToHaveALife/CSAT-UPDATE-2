@@ -4,31 +4,28 @@ import {ChevronDown,RefreshCw} from 'lucide-react';
 import {categories,type HistoryCard} from '@/lib/contest-feedback';
 import './contest-history.css';
 
-type Report={items:HistoryCard[];partial:boolean};
+import type {StudyReport} from '@/lib/study-report';
+type Report={study?:StudyReport[];items:HistoryCard[];partial:boolean};
 const date=(day:string)=>day.split('-').reverse().join('/');
 function Entry({card:c}:{card:HistoryCard}){
 
  const due=new Date(c.due+7*3600000).toISOString();
  return <details name={c.sessionId??"other-result"} className={'ch-card ch-'+c.category} data-item={c.key}>
   <summary>
-   <span className="ch-name"><small>{c.category==='other'?date(c.date):categories[c.category]}</small><b>{c.name}</b></span>
+   <span className="ch-name"><small>{c.category==='other'?date(c.date):categories[c.category]}</small><b>{c.name}</b>
+    <small>Tối thiểu {c.minimum} bài đúng{c.category==='homework'&&' · Hạn '+due.slice(11,16)+' ngày '+date(due.slice(0,10))}</small></span>
    <span className="ch-number"><small>Giải đúng </small>{c.pending?'—':c.solved+'/'+c.total}</span>
    <span className="ch-number"><small>Điểm </small>{c.pending?'—':c.points.toLocaleString('vi-VN',{maximumFractionDigits:6})}<small>{!c.pending&&'/100'}</small></span>
    <span className="ch-number ch-rank"><small>Hạng lớp </small>{c.rank?c.rank+'/'+c.size:<span className="ch-unranked">{c.pending?'Chờ chấm':!c.closed?'Chưa kết thúc':'—'}</span>}</span>
    <span className="ch-tags">
-    {c.labels.length?c.labels.slice(0,1).map(t=><span key={t.id} title={t.proof} className={t.attention?'ch-warn':
-      (t.id>=51&&t.id<=59)||[66,70,71].includes(t.id)?'ch-rise':
-      [25,26,31,32,33,35,61,62,65,72].includes(t.id)?'ch-effort':''}>{t.text}</span>):
-      <span className="ch-neutral">{c.pending?'Đang chấm':c.away?'Chưa có mặt':c.retry?'Còn '+c.retry+' bài cần sửa':c.left?'Còn '+c.left+' bài chưa nộp':'Đã hoàn thành'}</span>}
+    <span className={c.status==='Đã hoàn thành'?'ch-rise':c.pending||c.away?'ch-neutral':'ch-warn'}>{c.status}</span>
    </span>
    <ChevronDown size={18} aria-hidden/>
   </summary>
   <div className="ch-body">
-   <p>{c.story}</p>
-   {c.category==='homework'&&<p>Hạn nộp · {due.slice(11,16)} ngày {date(due.slice(0,10))}</p>}
+   <p>{c.pending||c.away?c.story:'Đúng '+c.solved+' trên '+c.total+' bài · Yêu cầu tối thiểu '+c.minimum+' bài đúng.'}</p>
    {!c.pending&&<>
     {c.rank&&<p>Hạng {c.rank}/{c.size} trong lớp · Điểm trung bình lớp {c.average}/100</p>}
-    <div className="ch-tasks">{c.tasks.map(t=><span key={t.number} data-state={t.status}>Bài {t.number} · {t.status}</span>)}</div>
     {c.labels.map(t=><p key={t.id}><b>{t.text}</b> · {t.proof}</p>)}
     {c.alerts.filter(a=>!c.labels.some(l=>l.text===a)).map(a=><p key={a}>{a}</p>)}
     {c.note&&<p><b>Gia sư nhắn</b> · {c.note}</p>}
@@ -37,7 +34,14 @@ function Entry({card:c}:{card:HistoryCard}){
  </details>;
 }
 
-const HistoryContext=createContext<HistoryCard[]>([]);
+type LessonResults = {
+ study?:StudyReport[];
+ items: HistoryCard[];
+ loading: boolean;
+ failed: boolean;
+ partial: boolean;
+};
+const HistoryContext=createContext<LessonResults>({items:[],loading:false,failed:false,partial:false});
 export const useLessonContests=()=>useContext(HistoryContext);
 
 export function ContestRows({items:visible}:{items:HistoryCard[]}){
@@ -48,7 +52,7 @@ export function ContestRows({items:visible}:{items:HistoryCard[]}){
  </>;
 }
 
-export function ContestHistory({student,children}:{student:string;children:ReactNode}){
+export function ContestHistory({student,room,children}:{student:string;room?:string;children:ReactNode}){
  const [report,setReport]=useState<Report>(),[failed,setFailed]=useState(false),[busy,setBusy]=useState(false);
 
  const request=useRef<AbortController|null>(null);
@@ -71,9 +75,12 @@ export function ContestHistory({student,children}:{student:string;children:React
    document.addEventListener('visibilitychange',tick);
    return ()=>{clearTimeout(start);clearInterval(timer);document.removeEventListener('visibilitychange',tick);request.current?.abort();request.current=null};
  },[refresh]);
- const items=report?.items??[];
+ const items=report?.items.filter(c=>!room||c.room===room)??[];
  const others=items.filter(c=>c.category==='other').sort((a,b)=>b.date.localeCompare(a.date));
- return <HistoryContext.Provider value={items.filter(c=>c.category!=='other'&&c.sessionId)}>
+ return <HistoryContext.Provider value={{
+   study:report?.study?.filter(r=>!room||r.room===room),items:items.filter(c=>c.category!=='other'&&c.sessionId),
+   loading:!report&&!failed,failed,partial:!!report?.partial,
+ }}>
   {children}
   <section id="oj" className="parent-card ch-history" aria-label="Cuộc thi khác">
    <div className="ch-title">

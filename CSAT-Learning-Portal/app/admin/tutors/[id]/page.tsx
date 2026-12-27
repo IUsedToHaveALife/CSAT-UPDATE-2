@@ -1,4 +1,6 @@
 'use client';
+import { TeachingAdmin } from '@/features/classes/components/TeachingAdmin';
+import {OJLink,useAdminOJ} from '@/components/oj/AdminLinks';
 
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -11,9 +13,15 @@ import { createClient } from '@/lib/supabase/client';
 import { ArrowLeft, BookOpen, DollarSign, Calendar, TrendingUp } from 'lucide-react';
 import { format } from 'date-fns';
 import { formatVND } from '@/lib/format';
+import { TutorChanges } from '@/features/tutors/TutorChanges';
 import { TutorProfileEditor } from '@/components/tutors/TutorProfileEditor';
 
 export default function AdminTutorDetailPage() {
+  const {id}=useParams<{id:string}>();
+  return process.env.NEXT_PUBLIC_CSAT_LOCAL_LESSONS === '1'?<TeachingAdmin page="tutors" id={id}/>:<OriginalTutorDetail/>;
+}
+function OriginalTutorDetail() {
+  const oj=useAdminOJ();
   const params = useParams();
   const tutorId = params.id as string;
   const router = useRouter();
@@ -21,7 +29,6 @@ export default function AdminTutorDetailPage() {
 
   const [tutor, setTutor] = useState<any>(null);
   const [classes, setClasses] = useState<any[]>([]);
-  const [changeLogs, setChangeLogs] = useState<any[]>([]);
   const [salaryHistory, setSalaryHistory] = useState<any[]>([]);
   const [salaryError, setSalaryError] = useState('');
   const [stats, setStats] = useState({ totalSessions: 0, activeClasses: 0 });
@@ -64,10 +71,6 @@ export default function AdminTutorDetailPage() {
         .eq('status', 'completed');
       if (sessionCount !== null) setStats(prev => ({ ...prev, totalSessions: sessionCount }));
 
-      // 4. Lịch sử thay đổi liên quan đến gia sư này (đổi vào hoặc đổi ra)
-      const { data: logData } = await supabase.rpc('admin_class_history', { p_tutor_id: tutorId });
-      if (logData) setChangeLogs(logData);
-
       const { data: salaryRows, error: salaryError } = await supabase.rpc('admin_tutor_salary_history', { p_tutor_id: tutorId });
       if (salaryError) setSalaryError('Không tải được lịch sử lương. Vui lòng thử lại.');
       else { setSalaryHistory(salaryRows ?? []); setSalaryError(''); }
@@ -89,7 +92,7 @@ export default function AdminTutorDetailPage() {
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-foreground">{tutor.name}</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-foreground">{tutor.name}</h2><OJLink owner={tutorId} status={oj[tutorId]}/>
           <p className="text-muted-foreground text-sm">{tutor.email} · {tutor.phone}</p>
         </div>
         <Badge
@@ -224,32 +227,7 @@ export default function AdminTutorDetailPage() {
         </CardContent>
       </Card>
 
-      {/* Lịch sử thay đổi */}
-      {changeLogs.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Lịch Sử Thay Đổi Liên Quan</CardTitle>
-            <CardDescription>Các lần gia sư này được thêm vào hoặc rút khỏi lớp</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              {changeLogs.map(log => (
-                <div key={log.log_id} className="flex items-center justify-between p-3 border rounded-lg text-sm">
-                  <div>
-                    <span className="font-semibold">{(log.classes as any)?.name}</span>
-                    <span className="text-muted-foreground ml-2">
-                      {log.old_value === tutorId ? '→ Chuyển sang gia sư khác' : '← Được phân công vào lớp này'}
-                    </span>
-                  </div>
-                  <div className="text-muted-foreground/70 text-xs">
-                    {format(new Date(log.created_at), 'dd/MM/yyyy HH:mm')}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      <TutorChanges tutorId={tutorId} />
     </div>
   );
 }

@@ -1,5 +1,7 @@
 # CSAT UPDATE 2
 
+**Phát triển tại kho này.** [Ngữ cảnh hiện tại](docs/PROJECT_CONTEXT.md) · [Kế hoạch dọn dẹp và kiểm chứng](docs/KE_HOACH_DON_DEP.md). Portal và phần mở rộng OJ nằm cùng kho. Bản GDG đã ngừng phát triển. Các mốc của Portal gốc dưới đây chỉ dùng để đối chiếu.
+
 CSAT UPDATE 2 kết nối bài làm trên CSATOJ với từng buổi học, nhận xét của gia sư và hồ sơ gia đình. Dưới đây là những thay đổi so với [CSAT Learning Portal gốc tại `73e4908`](https://github.com/thiennhan13/CSAT-Learning-Portal/tree/73e4908).
 
 | Bạn muốn tìm hiểu | Thay đổi chính |
@@ -33,12 +35,12 @@ Vào **Lớp giảng dạy → Vào lớp → Nhận xét tháng**, chọn thán
 | Công việc | Portal gốc | CSAT UPDATE 2 |
 |---|---|---|
 | Tìm chức năng | Thu học phí, bảng lương, OJ và nhận xét có các lối vào riêng. | Thanh chính còn **Trang chủ**, **Lớp giảng dạy**, **Tài chính**. Mở nhận xét và giao bài ngay trong lớp. |
-| Quản lý buổi học | Xếp lịch, điểm danh và ghi nội dung buổi học. | Đổi giờ và nội dung dự kiến cho nhiều buổi chưa học, kiểm tra trùng lịch, ghi lý do vắng và lưu nháp nội dung trước khi công bố. |
+| Quản lý buổi học | Xếp lịch, điểm danh và ghi nội dung buổi học. | Tạo buổi lẻ cho cả lớp, đổi hoặc hủy lịch, điểm danh, ghi lý do vắng và giao bài trên CSATOJ. Buổi lẻ tính phí độc lập theo quy định của lớp. Gia sư không cần nhập hoặc công bố nội dung từng buổi. |
 | Giao bài trên CSATOJ | Liên kết các cuộc thi có sẵn với buổi học. | Gắn nhiều cuộc thi vào **Trên lớp** hoặc **Bài tập về nhà**. Giao riêng cho cả lớp ở mục **Khác**. Trong bản thử, có thể chọn mẫu theo chương trình, sửa rồi tạo và giao ngay. |
 | Theo dõi kiến thức | Chỉnh lộ trình và chương trình của lớp. | Đặt mức mục tiêu cho nhiều chủ đề tại **Kiến thức của lớp**. Mở **Hồ sơ học tập** để đánh giá riêng từng em, xem trước, công bố hoặc thu hồi. |
 | Chuẩn bị thi | Theo dõi lộ trình và trọng tâm học tập. | Đặt mục tiêu thi chuyên Tin hoặc HSG tỉnh, chọn đề thi thử từ thư viện, nhập điểm từng phần và xem phần cần ôn. |
 
-Trong bản thử, gia sư có thể đổi hạn, miễn bài, đánh dấu bài tự chọn, xác nhận học bù và ghi lý do khi ghim hoặc ẩn nhận xét. Khi bật cập nhật mục tiêu tuần, hệ thống chỉ nâng mức chủ đề nếu kết quả của lớp đáp ứng đủ điều kiện.
+Trong bản thử, gia sư có thể đổi hạn, miễn bài, đánh dấu bài tự chọn và ghi lý do khi ghim hoặc ẩn nhận xét. Khi bật cập nhật mục tiêu tuần, hệ thống chỉ nâng mức chủ đề nếu kết quả của lớp đáp ứng đủ điều kiện.
 
 <a id="phu-huynh"></a>
 ## Phụ huynh
@@ -48,7 +50,7 @@ Trong bản thử, gia sư có thể đổi hạn, miễn bài, đánh dấu bà
 | Theo dõi gia đình | Một tài khoản phụ huynh liên kết với một học sinh. | Xem lịch chung của các con, chuyển hồ sơ, kiểm tra buổi vắng và đánh dấu đã xem nhận xét mới. |
 | Đọc nhận xét | Xem các thẻ và minh chứng gia sư đã công bố. | Đọc đoạn nhận xét tháng cùng tối đa 3 đánh giá nhanh. Mở **Chi tiết** để xem lý do và gợi ý cách hỗ trợ con. |
 | Kiểm tra bài tập | Xem buổi học và kết quả CSATOJ đã liên kết. | Chọn tháng đã học, xem bài trên lớp và bài về nhà theo buổi, thứ hạng và nhận xét từng cuộc thi. Phân biệt bài chưa nộp, chờ chấm, cần sửa, đã hoàn thành hoặc nộp bù. |
-| Theo dõi tiến bộ | Xem lộ trình, chuyên đề và trọng tâm học tập. | **Thử nghiệm** · Xem mức nắm vững từng chủ đề kèm nhận xét gia sư. So sánh cùng kỳ giữa hai tháng về chuyên cần, học bù, ngày luyện và bài tập đến hạn. |
+| Theo dõi tiến bộ | Xem lộ trình, chuyên đề và trọng tâm học tập. | **Thử nghiệm** · Xem mức nắm vững từng chủ đề kèm nhận xét gia sư. So sánh cùng kỳ giữa hai tháng về chuyên cần, ngày luyện và bài tập đến hạn. |
 | Theo dõi mục tiêu thi | Theo dõi nội dung học theo lớp. | **Thử nghiệm** · Xem điểm từng phần, kết quả thi thử, khoảng cách tới mục tiêu và phần cần ôn. Dự báo theo tuần chỉ mang tính tham khảo. |
 | Kiểm tra học phí | Xem kỳ đã chốt và khoản tạm tính. | Đối chiếu từng buổi của từng con, số tiền còn phải đóng và hạn đóng nếu trung tâm đã đặt. |
 

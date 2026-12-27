@@ -1,8 +1,9 @@
-"""Tutor catalog. Scope and roster are supplied only by the authenticated Portal server."""
+"""Lesson catalog. Scope and roster are supplied only by the authenticated Portal server."""
 import hashlib
 import json
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Q
 from judge.models import Contest, Organization, Profile
@@ -96,10 +97,22 @@ def catalog(data, now):
     ledger = AccessLedger.objects.select_for_update().get(pk=1)
     if not ledger.heartbeat or now-ledger.heartbeat > timedelta(seconds=90):
         raise PermissionError
-    tutor = Profile.objects.filter(pk=data['tutor'], pk__in=ledger.profiles).first()
-    if not tutor or issue(tutor, 'tutor'):
-        raise PermissionError
-    orgs = allowed_orgs(ledger, tutor, data['orgs'])
+    if data.get('portal_admin') is True:
+        username = getattr(settings, 'CSAT_CONTEST_ADMIN', None)
+        if not username or 'tutor' in data:
+            raise PermissionError
+        tutor = Profile.objects.select_related('user').filter(
+            user__username=username, user__is_active=True, user__is_staff=True).first()
+        if not tutor or not tutor.user.has_perm('judge.create_private_contest'):
+            raise PermissionError
+        orgs = {org.pk: org for org in Organization.objects.filter(
+            pk__in=set(ledger.organizations).intersection(data['orgs']), is_open=False
+        ).filter(Q(access_code=None) | Q(access_code=''))}
+    else:
+        tutor = Profile.objects.filter(pk=data['tutor'], pk__in=ledger.profiles).first()
+        if not tutor or issue(tutor, 'tutor'):
+            raise PermissionError
+        orgs = allowed_orgs(ledger, tutor, data['orgs'])
     target = orgs.get(data['target'])
     if not target:
         raise PermissionError

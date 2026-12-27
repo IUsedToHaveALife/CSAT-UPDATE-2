@@ -2,12 +2,11 @@
 <title>CSAT · Tư vấn cho gia đình</title>
 <style>*{box-sizing:border-box}body{color:#193252;background:#f2f6fa;font:15px/1.5 system-ui;margin:auto;max-width:900px;padding:20px}fieldset{border:1px solid #cad9e5;border-radius:16px;background:white;margin:16px 0;padding:18px;min-width:0}legend{font-weight:750}label{display:block;margin:8px 0}input,button,select,textarea{font:inherit;color:inherit;border:1px solid #bccdd9;padding:8px;border-radius:8px;background:white;max-width:100%}button{background:#124e91;color:white;cursor:pointer}small{color:#476886}select,textarea{width:100%}p{margin:8px 0}.row{display:grid;gap:14px;grid-template-columns:1fr 1fr}output{font-weight:bold}h1{font-size:26px;margin-bottom:0}a{color:#185697}#pending{color:#125c48}@media(max-width:570px){.row{display:block}}</style>
 <main hidden><small>CSAT · GIA SƯ · DỮ LIỆU THỬ NGHIỆM</small>
-<h1>Đồng hành cùng Minh Anh</h1><p>Lớp mẫu CSATOJ · <a href="/cuoc-thi">Nhãn cuộc thi</a> · <a href="/muc-tieu">Mục tiêu thi</a> · <a target="_blank" href="http://127.0.0.1:3116/parents?preview=new">Xem hồ sơ phụ huynh</a></p>
+<h1>Đồng hành cùng Minh Anh</h1><p>Lớp mẫu CSATOJ · <a href="/cuoc-thi">Nhãn cuộc thi</a> · <a href="/muc-tieu">Mục tiêu thi</a> · <a target="_blank" href="http://127.0.0.1:3126/parents?preview=new">Xem hồ sơ phụ huynh</a></p>
 <form><fieldset><legend>Bài tập về nhà</legend>
 <div class="row"><label>Hạn nộp theo giờ Việt Nam <input type="datetime-local" id="due" required></label><label><input type="checkbox" id="late"> Cho phép nộp bù</label></div>
 <div id="tasks"></div><small>Miễn và tự chọn đều được loại khỏi danh sách bắt buộc.</small></fieldset>
 <fieldset><legend>Buổi học và chủ đề</legend><div class="row"><label>Chủ đề cần ôn<select id="focus"></select></label><label>Buổi tiếp theo <input id="next" type="datetime-local"></label></div><label><input id="rest" type="checkbox"> Đang nghỉ theo lịch</label><label><input id="exam" type="checkbox"> Thi tập trung</label><div id="review"></div></fieldset>
-<fieldset id="makeupPanel" hidden><legend>Học bù theo buổi vắng</legend><div id="makeups"></div></fieldset>
 <fieldset><legend>Cảnh báo sớm cần gia sư xác nhận</legend><small>Chỉ đánh dấu nội dung đã kiểm tra để gửi tới phụ huynh trong hôm nay. Bỏ chọn để thu hồi.</small><div id="warnings"></div></fieldset>
 <fieldset><legend>Thẻ của gia đình</legend><p id="pending"></p>
 <label>Chọn thẻ để xử lý<select id="card"></select></label><p id="condition"></p>
@@ -38,15 +37,6 @@ async function load(){
    label.append(c,' '+item.title+'. '+item.evidence+' '+item.action);$('warnings').append(label)
  }
  $('warnings').hidden=false;$('warnings').dataset.ready=String(current);
- $('makeups').replaceChildren();$('makeupPanel').hidden=!current||!r.absences?.length;
- if(current)for(const lesson of r.absences||[]){
-   const label=document.createElement('label'),select=document.createElement('select');
-   label.textContent=lesson.date.split('-').reverse().join('/')+' · '+lesson.start.slice(0,5);
-   for(const [value,title] of [['none','Chưa giao'],['assigned','Đã giao phần bù'],['done','Đã học bù xong']])select.add(new Option(title,value));
-   select.dataset.session=lesson.id;select.dataset.date=lesson.date;select.dataset.start=lesson.start;
-   const mark=s.makeups?.[lesson.id];
-   select.value=mark?.date===lesson.date&&mark.start===lesson.start?mark.state:'none';label.append(select);$('makeups').append(label);
- }
  const w=s.batches[0];$('due').value=local(w.due);$('next').value=s.next?local(s.next):'';
  (r.work?.[0]?.tasks||[]).forEach((task,i)=>{
  const label=document.createElement('label'),sel=document.createElement('select');
@@ -56,13 +46,13 @@ async function load(){
  for(const ref of r.topics||[]){const name=({A03:'Cấu trúc rẽ nhánh',A04:'Vòng lặp',A05:'Mảng một chiều'})[ref]||ref;$('focus').add(new Option(name,ref));const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=ref;c.checked=s.review.includes(ref);l.append(c,' Ôn lại '+name);$('review').append(l)}
  $('focus').value=s.focus;
  $('pending').textContent='Đủ điều kiện gần nhất · '+(r.available?.map(c=>c.id+' — '+c.title).join(' / ')||'Mở hồ sơ để cập nhật');
- $('card').add(new Option('Chỉ sửa lịch và bài tập','0'));catalog.forEach(([title],i)=>$('card').add(new Option((i+1)+' · '+title,i+1)));
+ $('card').add(new Option('Chỉ sửa lịch và bài tập','0'));catalog.forEach((entry,i)=>{if(entry)$('card').add(new Option((i+1)+' · '+entry[0],i+1))});
  $('card').onchange=()=>$('condition').textContent=catalog[Number($('card').value)-1]?.[1]||'';$('card').onchange();
  $('until').value=local(Date.now()+6*86400000).slice(0,10);$('until').min=local(Date.now()).slice(0,10);
  for(const d of s.decisions)line('active',d.id+' · '+({pin:'Ghim',hide:'Tạm ẩn',approve:'Xác nhận'})[d.action]+' đến '+d.until+' · '+d.reason)
 }
 document.querySelector('form').onsubmit=async e=>{e.preventDefault();const selected=k=>Array.from(document.querySelectorAll('#tasks select')).filter(x=>x.value===k).map(x=>Number(x.dataset.id));
-try{await api({version:config.version,makeups:$('makeupPanel').hidden?undefined:Array.from(document.querySelectorAll('#makeups select'),s=>({id:s.dataset.session,date:s.dataset.date,start:s.dataset.start,state:s.value})),approvedWarnings:$('warnings').dataset.ready==='true'?Array.from(document.querySelectorAll('#warnings input:checked'),c=>c.value):undefined,batch:config.batches[0].key,due:ms('due'),late:$('late').checked,rest:$('rest').checked,exam:$('exam').checked,focus:$('focus').value,next:ms('next'),review:Array.from(document.querySelectorAll('#review input:checked'),c=>c.value),exempt:selected('exempt'),optional:selected('optional'),id:Number($('card').value),reason:$('reason').value,until:$('until').value,action:$('action').value});
+try{await api({version:config.version,approvedWarnings:$('warnings').dataset.ready==='true'?Array.from(document.querySelectorAll('#warnings input:checked'),c=>c.value):undefined,batch:config.batches[0].key,due:ms('due'),late:$('late').checked,rest:$('rest').checked,exam:$('exam').checked,focus:$('focus').value,next:ms('next'),review:Array.from(document.querySelectorAll('#review input:checked'),c=>c.value),exempt:selected('exempt'),optional:selected('optional'),id:Number($('card').value),reason:$('reason').value,until:$('until').value,action:$('action').value});
 $('reason').value='';await load();document.querySelector('output').textContent='Đã lưu. Tải lại hồ sơ để xem thay đổi.'}catch{document.querySelector('output').textContent='Kiểm tra hạn, lý do và phiên bản mới nhất.'}};
 if(secret)load().catch(()=>$('message').hidden=false)
 </script></html>

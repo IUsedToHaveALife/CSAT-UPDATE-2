@@ -7,6 +7,8 @@ import { Combobox } from '@/components/ui/combobox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { AlertTriangle } from 'lucide-react';
+import Link from 'next/link';
+import s from './Period.module.css';
 import { formatVND } from '@/lib/utils';
 
 interface BillingHeaderProps {
@@ -48,10 +50,43 @@ export function BillingHeader({
   setBillingPeriodName,
   triggerBillingCron,
 }: BillingHeaderProps) {
+  const selector = (
+    <Combobox
+      options={historicalPeriods.map(p => ({ value: p, label: p }))}
+      value={selectedHistoricalPeriod}
+      onValueChange={(val) => val && setSelectedHistoricalPeriod(val)}
+      placeholder={selectedHistoricalPeriod || 'Chọn kỳ hóa đơn'}
+      searchPlaceholder="Tìm kỳ hóa đơn..."
+      emptyText="Không có dữ liệu"
+      triggerClassName="min-h-10"
+    />
+  );
+  if (process.env.NEXT_PUBLIC_CSAT_LOCAL_LESSONS === '1' && viewMode === 'historical') {
+    const period = encodeURIComponent(selectedHistoricalPeriod);
+    return (
+      <div className={s.periodBar}>
+        <div>{selector}</div>
+        {stats && (
+          <details>
+            <summary>Học phí đã chốt · {formatVND(stats.totalStudentTuition)} · Xem tổng hợp</summary>
+            <div className={s.metrics}>
+              <div>Học phí đã chốt<strong>{formatVND(stats.totalStudentTuition)}</strong></div>
+              <div>Lương gia sư<strong>{formatVND(stats.totalTutorSalary ?? 0)}</strong></div>
+              <div>Phần trung tâm<strong>{formatVND(stats.totalCenterRevenue ?? 0)}</strong></div>
+            </div>
+            <div className={s.links}>
+              <Link href={'/admin/billing?view=fees&period=' + period}>Học phí và công nợ kỳ này →</Link>
+              <Link href={'/admin/billing?view=salary&period=' + period}>Lương gia sư kỳ này →</Link>
+            </div>
+          </details>
+        )}
+      </div>
+    );
+  }
   return (
     <>
       <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        {process.env.NEXT_PUBLIC_CSAT_LOCAL_LESSONS!=='1' && <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
             <h2 className="text-3xl font-bold tracking-tight text-foreground">Kế Toán & Chốt Sổ</h2>
             <p className="text-sm text-muted-foreground mt-1">Học phí học sinh và lương gia sư</p>
@@ -76,7 +111,7 @@ export function BillingHeader({
               <span>📁</span><span>Lịch Sử Chốt Sổ</span>
             </button>
           </div>
-        </div>
+        </div>}
 
         <Card className="bg-secondary/50 border-border/80 shadow-sm">
           <CardContent className="p-4">
@@ -97,9 +132,9 @@ export function BillingHeader({
                   })()}
                 </div>
                 <div className="flex items-center gap-2">
-                  <Button onClick={() => setIsBillingDialogOpen(true)} disabled={generating} className="bg-blue-600 hover:bg-blue-700 text-white shadow-sm font-medium h-9">
+                  {process.env.NEXT_PUBLIC_CSAT_LOCAL_LESSONS==='1'?<a className="font-semibold text-primary" href="/admin/billing">Đối soát và chốt sổ →</a>:<Button onClick={() => setIsBillingDialogOpen(true)} disabled={generating} className="bg-blue-600 hover:bg-blue-700 text-white shadow-sm font-medium h-9">
                     {generating ? 'Đang chạy...' : '🚀 Thực Hiện Chốt Sổ Đợt Này'}
-                  </Button>
+                  </Button>}
                 </div>
               </div>
             ) : (
@@ -107,14 +142,7 @@ export function BillingHeader({
                 <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
                   <span className="font-semibold text-foreground">Kỳ hóa đơn đã chốt:</span>
                   <div className="w-[220px]">
-                    <Combobox
-                      options={historicalPeriods.map(p => ({ value: p, label: p }))}
-                      value={selectedHistoricalPeriod}
-                      onValueChange={(val) => val && setSelectedHistoricalPeriod(val)}
-                      placeholder="Chọn kỳ hóa đơn"
-                      searchPlaceholder="Tìm kỳ hóa đơn..."
-                      emptyText="Không có dữ liệu"
-                    />
+                    {selector}
                   </div>
                 </div>
                 <div className="flex items-center gap-2">

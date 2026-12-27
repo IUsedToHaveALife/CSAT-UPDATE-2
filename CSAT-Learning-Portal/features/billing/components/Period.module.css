@@ -1,0 +1,109 @@
+.closing.closing, .history.history {
+  gap: 12px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.closing .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 12px 16px; }
+.steps li > span { display: none; }
+.period fieldset { gap: 16px; }
+.closing .fields { grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); gap: 12px; }
+.fields label { min-width: 0; }
+.room { font-weight: 650; margin-bottom: 6px; }
+.metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.metrics > div { border-radius: 10px; padding: 10px 14px; background: var(--secondary); color: var(--muted); font-size: 13px; }
+.metrics strong { display: block; color: var(--foreground); font-size: 17px; }
+.sticky { position: sticky; bottom: 0; background: var(--card); border-top: 1px solid var(--border); padding: 10px; z-index: 2; }
+.history { display: grid; grid-template-columns: minmax(0, 1fr); font-size: 14px; }
+.history header { display: grid; gap: 8px; }
+.history header > * { margin: 0; }
+.periodBar, .toolbar, .tabs, .links { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.periodBar > div { flex: 1 1 260px; min-width: 0; }
+.periodBar > details { flex: 2 1 380px; }
+.periodBar > details[open] { flex-basis: 100%; }
+.periodBar summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
+.links { margin-top: 8px; color: var(--primary); gap: 8px 18px; }
+.tabs button, .toolbar button, .toolbar input, .history select {
+  min-height: 40px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  font-weight: 600;
+  cursor: pointer;
+}
+.tabs button { flex: 1; }
+.tabs button[aria-pressed=true], .toolbar button[aria-pressed=true] { color: #fff; background: #087468; border-color: #087468; }
+.toolbar button:last-child { color: var(--primary); }
+.toolbar button:disabled { cursor: default; opacity: .55; }
+.toolbar input { flex: 1 1 230px; min-width: 0; cursor: text; font-weight: 400; background: var(--background); }
+.toolbar button, .toolbar input { font-size: 14px; }
+.toolbar small { color: var(--muted-foreground); }
+.history [data-slot=card] { padding: 14px 16px; gap: 10px; min-width: 0; }
+.history [data-slot=card-content] { padding: 0; min-width: 0; }
+.history table { table-layout: fixed; }
+.history th, .history td { white-space: normal; overflow-wrap: anywhere; }
+.history td a { color: var(--primary); font-weight: 600; }
+.history th:nth-child(4) { width: 23%; }
+.history th:nth-child(3), .history th:last-child { width: 10%; }
+.history [data-slot=badge] { white-space: normal; text-align: center; }
+.history .tutor { display: flex; align-items: center; width: 100%; text-align: left; gap: 10px; padding: 12px; cursor: pointer; }
+.history .tutor span { white-space: normal; }
+.history .tutor > div { min-width: 0; }
+.history .tutor > div > div { flex-wrap: wrap; }
+@media (max-width: 900px) {
+  .closing .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .history [data-slot=card] { padding: 10px 12px; }
+  .history table, .history tbody { display: grid; width: 100%; gap: 10px; }
+  .history thead { display: none; }
+  .history tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    padding: 10px 0;
+    border-top: 1px solid var(--border);
+    border-bottom: none;
+    gap: 4px 10px;
+  }
+  .history tbody td { padding: 0; font-size: 13px; text-align: left; }
+  .history tbody td:first-child { font-weight: 700; font-size: 15px; }
+  .history td:nth-child(even), .history td:nth-child(5), .history td:nth-child(7) { text-align: right; }
+  .history td:nth-child(4) { grid-column: 1 / -1; grid-row: 3; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 3px 10px; }
+  .history td:nth-child(4) > :last-child { flex-basis: 100%; font-size: 15px; }
+  .history td:nth-child(5)::before { content: 'TB/buổi '; }
+  .history td[colspan] { grid-column: 1/-1; }
+  .history td a { min-height: 40px; display: inline-flex; align-items: center; }
+  .history td:nth-child(6) { text-align: left; align-self: center; }
+  .history .lessons { margin-left: 0; }
+  .history .lessons > div { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .history .lessons > div:first-child { display: none; }
+  .history .lessons > div > div { grid-column: auto; text-align: left; }
+  .lessons > div > div:nth-child(2)::before { content: 'Học phí '; }
+  .lessons > div > div:nth-child(3)::before { content: 'CSAT '; }
+  .lessons > div > div:nth-child(4)::before { content: 'Nhận '; }
+}
+@media (max-width: 640px) {
+  .closing.closing, .history.history { gap: 8px; }
+  .closing .steps { display: block; padding: 8px 12px; }
+  .closing .steps li { flex-direction: row; font-size: 14px; }
+  .closing .steps li:not([aria-current]), .steps li b, .period h2 { display: none; }
+  .steps li > span { display: inline; }
+  .period fieldset, .closing .fields { gap: 9px; }
+  .period fieldset > div:first-child > div, .period fieldset button { flex: 1; }
+  .closing .fields label { gap: 3px; }
+  .fields label:first-child, .fields label:last-child { grid-column: 1/-1; }
+  .closing .fields input { padding-inline: 5px; }
+  .metrics { gap: 4px; }
+  .metrics > div { padding: 7px; font-size: 12px; display: flex; flex-direction: column; justify-content: space-between; }
+  .metrics strong { font-size: 14px; }
+  .sticky.sticky { gap: 5px; padding: 8px 0; }
+  .sticky button { padding-inline: 8px; }
+  .history .metrics { grid-template-columns: 1fr; }
+  .history .metrics > div { flex-direction: row; align-items: center; flex-wrap: wrap; }
+  .periodBar { gap: 0; }
+  .history .toolbar { gap: 6px; }
+  .toolbar input { flex-basis: 100%; }
+  .toolbar small { flex-basis: 100%; }
+  .toolbar button { padding-inline: 8px; flex: 1; }
+  .history .tutor { flex-wrap: wrap; padding: 10px; }
+  .history .tutor > div:first-of-type { flex-basis: 135px; }
+  .history .tutor > div:last-child { margin-left: auto; }
+}

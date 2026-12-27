@@ -7,8 +7,8 @@ export type Exercise={
 };
 export type Contest={
  key:string;sessionId:string|null;id:number;room:string;category:Category;date:string;name:string;start:number;due:number;
- tasks:Exercise[];away:boolean;pending:boolean;threshold?:number;prediction?:number;
- cohort?:string;rank?:number;classSize?:number;average?:number;avgSolved?:number;note?:string;hidden:number[];approved?:number;wording?:string;
+ tasks:Exercise[];away:boolean;pending:boolean;minimum?:number;threshold?:number;prediction?:number;
+ cohort?:string;studyRank?:number;rank?:number;classSize?:number;average?:number;avgSolved?:number;note?:string;hidden:number[];approved?:number;wording?:string;
 };
 export type Label={id:number;text:string;attention:boolean;proof:string};
 const sum=(a:number[])=>a.reduce((x,y)=>x+y,0);
@@ -197,7 +197,14 @@ export function parentCard(f:Entry,analysis:ReturnType<typeof evaluate>,ai?:numb
  const {c,n,done,left,retry,points,closed}=f;
  const {out,previous}=analysis;
  const home=c.category==='homework',full=done.length===n;
- const labels=chooseLabels(c,out,ai,seen);
+ const minimum=Math.min(c.minimum??n,n);
+ const solved=home?done.filter(t=>(t.finished??t.first??c.due)<=c.due).length:done.length;
+ const status=c.away?'Vắng mặt':c.pending?'Đang chấm':solved>=minimum?'Đã hoàn thành':
+   left.length===n?'Chưa làm':!solved?'Cần sửa':'Chưa làm hết';
+ // A task quota supersedes the previous score goal and full-paper reminders.
+ const options=c.minimum?out.filter(t=>t.id!==23&&t.id!==24&&t.id!==60&&
+   (!t.attention||solved<minimum)):out;
+ const labels=chooseLabels(c,options,ai,seen);
  const attention=c.away||c.pending?[]:out.filter(x=>[57,60,17,30].includes(x.id)&&!c.hidden.includes(x.id));
  const slow=f.speed&&previous[0]?.speed&&f.speed>=1.5*previous[0].speed;
  const alerts=attention.map(x=>x.text);
@@ -207,19 +214,20 @@ export function parentCard(f:Entry,analysis:ReturnType<typeof evaluate>,ai?:numb
  const story=c.pending?'Đang chờ kết quả chính thức.':c.away?'Chưa ghi nhận con có mặt ở buổi học này.':
    full?'Con đã giải đúng toàn bộ bài bắt buộc.':
    [left.length?'Còn '+left.length+' bài chưa nộp':'',retry.length?'Bài '+tasks.filter(t=>t.status==='Cần sửa').map(t=>t.number).join(', ')+' cần sửa':''].filter(Boolean).join('. ')+'.';
- const action=c.away?'Anh/chị hỏi gia sư xem con có cần học bù không.':
+ const action=c.away?'Anh/chị nhờ gia sư gửi nội dung buổi con đã nghỉ.':
   c.pending?'Anh/chị đợi kết quả chấm xong rồi cùng con xem lại bài.':
   alerts.length?'Anh/chị trao đổi với gia sư để chọn một dạng bài cần ôn trước buổi tới.':
   home&&left.length?'Anh/chị cùng con chọn thời gian làm nốt bài '+tasks.find(t=>t.status==='Chưa nộp')?.number+'.':
   retry.length?'Anh/chị nhờ con kể đã vướng ở đâu trong bài '+tasks.find(t=>t.status==='Cần sửa')?.number+' rồi cùng con chọn lúc thử lại.':
   full?'Anh/chị ghi nhận nỗ lực của con và để con kể cách giải bài mình thích nhất.':
   'Anh/chị khuyến khích con thử một bài vừa sức trước.';
- return {key:c.key,sessionId:c.sessionId,name:c.name,date:c.date,category:c.category,due:c.due,pending:c.pending,away:c.away,
-   total:n,solved:done.length,left:left.length,retry:retry.length,closed,points:displayScore(points,c.threshold),
+ return {key:c.key,room:c.room,sessionId:c.sessionId,name:c.name,date:c.date,category:c.category,due:c.due,pending:c.pending,away:c.away,
+   total:n,solved,minimum,status,left:left.length,retry:retry.length,closed,points:displayScore(points,c.threshold),
    rank:c.rank,size:c.classSize,average:c.average===undefined?undefined:Math.round(c.average),
    avgSolved:c.avgSolved===undefined?undefined:Math.round(c.avgSolved*10)/10,
    labels,ai:!!ai&&labels.some(x=>x.id===ai),approved:labels.some(x=>x.id===c.approved),note:c.note,
-   story,action,alerts,tasks,question:retry.length?'Nếu được làm lại, con muốn thử cách nào khác?':
+   story:c.minimum&&!c.pending&&!c.away?(solved>=minimum?'Con đã đạt yêu cầu của gia sư.':'Con còn thiếu '+(minimum-solved)+' bài đúng so với yêu cầu.'):story,
+   action,alerts:c.minimum?[]:alerts,tasks,question:retry.length?'Nếu được làm lại, con muốn thử cách nào khác?':
     full?'Bài nào con thấy thú vị nhất? Con kể cho bố mẹ nghe được không?':'Con muốn được giúp ở bước nào nhất?',
    trend:closed&&!c.pending&&!c.away?[f,...previous].slice(0,5).reverse().map(x=>({date:x.c.date,name:x.c.name,points:Math.round(x.points)})):[]};
 }

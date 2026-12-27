@@ -65,6 +65,92 @@ async function main(){
    }
    await ctx.close();
   }
+  const admin=await context('admin');
+  try {
+   const page=await admin.newPage();
+   const actions=[];
+   await page.route('**/api/admin/learning?scope=*',route=>route.fulfill({json:{
+    emails:[],emailConfigured:false,settings:{revision:1,contact_label:'',contact_url:'',admin_emails:[],email_enabled:false}
+   }}));
+   await page.route('**/api/admin/learning/emails',route=>{
+    if(route.request().method()==='GET')return route.fulfill({json:{runs:[],recovery_month:'2026-06'}});
+    actions.push(route.request().postDataJSON().action);
+    return route.fulfill({json:{month:"2026-06",token:"a".repeat(32),queue:[],allowed:true,disabled:true,
+     tutor_classes:[{class_id:'sample',class_name:'Lớp thử',tutor_id:'t',tutor_name:'Gia sư thử',email:null}]}});
+   });
+   await page.goto(origin+'/admin/settings');
+   await page.getByRole('tab',{name:'Đợt nhắc'}).click();
+   await page.getByRole('button',{name:'Xem trước đợt nhắc'}).click();
+   const preview=page.getByText('Nhắc điểm danh và gửi nhận xét tháng.',{exact:false});
+   await preview.waitFor();
+   for(const [width,height] of [[1366,768],[390,844],[320,700]]){
+    await page.setViewportSize({width,height});
+    await preview.scrollIntoViewIfNeeded();
+    check(await preview.evaluate(p=>p.scrollWidth<=p.clientWidth+1 && p.getBoundingClientRect().right<=innerWidth+1),
+     'Tutor reminder preview fits '+width);
+   }
+   check(actions.join(',')==='preview' && !(await page.getByText(/thu học phí/).count()),'Preview only, no collection request');
+  } finally {await admin.close();}
+  const tutor=await context('tutor');
+  try {
+   const editor=await tutor.newPage();
+   const classId='70000000-0000-4000-8000-000000000030', studentId='70000000-0000-4000-8000-000000000010';
+   const tutorId='70000000-0000-4000-8000-000000000099';
+   let review={review_id:'70000000-0000-4000-8000-000000000070',student_id:studentId,class_id:classId,tutor_id:tutorId,
+    month_year:'2026-06',review_period:'month',review_status:'published',general_assessment:'Bản đã gửi',
+    review_tags:[],updated_at:'2026-06-20T00:00:00.000Z',created_at:'2026-06-20T00:00:00.000Z'};
+   const writes=[];
+   await editor.route('**/api/learning?*',route=>route.fulfill({json:{class:{class_id:classId,class_type:'basic'},sessions:[],records:[],queue:[]}}));
+   await editor.route('**/api/tutor/reviews*',route=>{
+    if(route.request().method()==='GET'){
+     const params=new URL(route.request().url()).searchParams;
+     const item={...review,review_period:params.get('review_period'),period_start:params.get('period_start'),session_id:null};
+     return route.fulfill({json:{class:{name:'Lớp thử',class_type:'basic'},student:{name:'Học viên thử'},tutorId,reviews:[item]}});
+    }
+    const body=route.request().postDataJSON();
+    writes.push(body);
+    if(writes.length===1)return route.fulfill({status:503,json:{error:'Lỗi thử nghiệm'}});
+    review={...review,review_period:body.review_period,period_start:body.period_start,general_assessment:body.general_assessment,review_status:body.review_status,updated_at:'2026-06-20T01:00:00.000Z'};
+    return route.fulfill({json:{review}});
+   });
+   await editor.goto(origin+'/tutor/classes/'+classId+'/students/'+studentId+'/review?month=2026-06');
+   const button=name=>editor.getByRole('button',{name,exact:true});
+   await button('Sửa nhận xét đã gửi').click();
+   await editor.locator('textarea').first().fill('Con đã tự giải bài tập vòng lặp.');
+   await button('Gửi nhận xét').click();
+   await button('Lưu lại').click();
+   await button('Sửa nhận xét đã gửi').waitFor();
+   check(writes.length===2 && writes.every(w=>w.review_status==='published' && w.review_id===review.review_id &&
+     w.expected_updated_at==='2026-06-20T00:00:00.000Z' && w.general_assessment==='Con đã tự giải bài tập vòng lặp.'),'Retry preserves the publication, text and revision');
+   await editor.reload();
+   await button('Sửa nhận xét đã gửi').waitFor();
+   check(await editor.getByText(review.general_assessment,{exact:true}).first().isVisible(),'Edited review remains published after reload');
+   await editor.setViewportSize({width:390,height:844});
+   await editor.getByText('Nhận xét theo tuần hoặc ngày',{exact:true}).click();
+   const periodSelect=editor.locator('select:has(option[value="week"])');
+   for(const period of ['week','day']){
+    await periodSelect.selectOption(period);
+    const field=editor.locator('#review-general_assessment');
+    await field.waitFor();
+    check(await field.isDisabled() && !(await button('Lưu bản nháp').count()),'Published '+period+' starts read-only');
+    await button('Sửa nhận xét đã gửi').click();
+    await field.fill('Con đã hoàn thành các bài tập. '+period);
+    await button('Cập nhật nhận xét đã gửi').click();
+    await button('Sửa nhận xét đã gửi').waitFor();
+    const write=writes.at(-1);
+    check(write.review_period===period && write.period_start==='2026-06-01' && write.review_status==='published'
+     && write.general_assessment.endsWith(period) && write.review_id===review.review_id,'Update the selected '+period);
+   }
+   review={...review,tutor_id:'70000000-0000-4000-8000-000000000088'};
+   await editor.reload();
+   await editor.getByRole('heading',{name:'Đã gửi nhận xét'}).waitFor();
+   check(!(await button('Sửa nhận xét đã gửi').count()),'Previous tutor monthly publication stays read-only');
+   await editor.getByText('Nhận xét theo tuần hoặc ngày',{exact:true}).click();
+   await periodSelect.selectOption('day');
+   await editor.locator('#review-general_assessment').waitFor();
+   check(!(await button('Sửa nhận xét đã gửi').count()) && await editor.locator('#review-general_assessment').isDisabled()
+     && writes.length===4,'Previous tutor daily publication stays read-only');
+  } finally {await tutor.close();}
   const parent=await context('parent'), p=await parent.newPage();
   await p.goto(origin+'/tutor/classes',{waitUntil:'networkidle'});
   check(new URL(p.url()).pathname==='/parents','Browser parent returns to parents');

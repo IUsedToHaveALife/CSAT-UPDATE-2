@@ -50,7 +50,7 @@ export function historyTopics(row:Record<string,unknown>) {
     general_assessment:'Nhận xét chung',learning_attitude:'Thái độ',logical_thinking:'Tư duy'};
   const concepts=['vòng lặp','điều kiện dừng','rẽ nhánh','mảng','chỉ số','xâu','chuỗi','số nguyên',
     'tràn số','đệ quy','sắp xếp','tìm kiếm','đồ thị','quy hoạch động','kiểm thử','trường hợp biên',
-    'đọc đề','tự kiểm tra','bài về nhà','học bù','thời gian','độ phức tạp','Python','C++',
+    'đọc đề','tự kiểm tra','bài về nhà','buổi đã nghỉ','thời gian','độ phức tạp','Python','C++',
     ...catalog.flatMap(p=>p.stages.flatMap(s=>s.lessons.map(l=>l.title)))];
   return Object.entries(fields).flatMap(([field,label])=>{
     const value=row[field];
