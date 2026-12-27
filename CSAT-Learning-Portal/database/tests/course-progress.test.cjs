@@ -1,0 +1,121 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {localPortalDB,as,id,value,parent}=require('./portal-upgrade-helper.cjs');
+test('70 · assignment, split and combined lessons, pace, exclusions, approval, permissions and frozen family report',async()=>{
+ const db=await localPortalDB();
+ try{
+  const room=id(30), query=(sql,...args)=>value(db,'select '+sql,args);
+  await as(db);
+  const before=await query('class_course($1,$2)',room,{action:'read'});
+  const course=await query('class_course($1,$2)',room,{action:'configure',code:'A1',type:'Kèm riêng',reason:'Kiểm thử lớp',revision:before.revision});
+  await query("admin_save_parent(null,'A','0912345678',$1,true,null)",id(10));
+  await db.exec('reset role');
+  // Synthetic five-lesson version. Preserve references and the real groups schema.
+  await db.query("update csat_internal.class_courses set started=current_date-7,catalog=jsonb_set(catalog,'{lessons}',(select jsonb_agg(x) from jsonb_array_elements(catalog->'lessons') with ordinality l(x,n) where n<=5)) where id=$1",[course.id]);
+  const sid=n=>id(9000+n);
+  for(let n=1;n<=6;n++)await db.query(`insert into sessions(session_id,class_id,date,start_time,end_time,status,csat_fee_snapshot,tutor_id_snapshot)
+   values($1,$2,current_date-7+$3::int,'06:00','07:00','completed',30000,$4)`,[sid(n),room,n,id(20)]);
+  await db.query("insert into oj_session_contests(session_id,contest_ids,revision,updated_by) values($1,'{555,556}',1,$2)",[sid(1),id(2)]);
+  await db.query("insert into csat_internal.oj_contest_groups values($1,555,'classwork'),($1,556,'homework')",[sid(1)]);
+  const fs=require('node:fs'),path=require('node:path');
+  const dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'csat-progress-'));
+  const checkpoint=path.join(dir,'checkpoint');
+  const catalog=()=>require('../../scripts/local/lesson-catalog.cjs').lessons(db,{manage:'fixture'},'https://127.0.0.1:19766',checkpoint,as,value);
+  try{
+   await catalog().persist({session:sid(1),classId:room,ids:[555,556],rev:1,actor:id(2),
+    groups:[{contest_id:555,category:'classwork'},{contest_id:556,category:'homework'}],
+    sources:{'555:classwork':'A1-khoa-2026-02-L01-TL','556:homework':'A1-khoa-2026-02-L01-VN'}});
+   await db.query('delete from csat_internal.lesson_sources where sid=$1',[sid(1)]);
+   await catalog().restore();
+  }finally{
+   if(fs.existsSync(checkpoint+'.lessons'))fs.unlinkSync(checkpoint+'.lessons');
+   fs.rmdirSync(dir);
+  }
+  await as(db,'tutor');
+  assert.equal((await query('tutor_study($1,$2)',id(10),room)).rooms[0].room,room);
+  await assert.rejects(query('parent_study($1)',id(10)),{code:'42501'});
+  let doc;
+  const go=async(action='read',extra={})=>doc=await query('course_progress($1,$2)',room,{action,course:course.id,revision:doc?.revision,...extra});
+  await go();assert.equal(doc.stats.percent,0);
+  const [a,b,c,d,e]=doc.items.map(x=>x.key);
+  assert.equal(doc.sessions.find(x=>x.id===sid(1)).links.filter(x=>x.key===a).length,2);
+  const link={sid:sid(1),key:a,contest:'555',category:'classwork'};
+  assert.equal(doc.items[0].assigned.length,1);
+  await go('map',{...link,key:''});assert.equal(doc.items[0].assigned.length,1);
+  await go('map',{...link,key:'',category:'homework',contest:'556'});assert.equal(doc.items[0].assigned.length,0);
+  await go('map',link);
+  assert.equal(doc.items[0].assigned.length,1);assert.equal(doc.stats.d,0);
+  await assert.rejects(go('map',{...link,revision:0}),{code:'40001'});
+  const mark=(n,items,mode='teach',reason='')=>go('record',{sid:sid(n),items,mode,reason});
+  await mark(1,{[a]:'started'});
+  await mark(2,{[a]:'done',[b]:'done'});
+  await mark(3,{[b]:'done',[c]:'done'});
+  assert.equal(doc.stats.d,3);
+  await db.exec('reset role');
+  await db.query("update sessions set status='cancelled' where session_id=$1",[sid(2)]);
+  await db.query("update sessions set date=current_date+2 where session_id=$1",[sid(3)]);
+  await as(db,'tutor');await go();
+  assert.equal(doc.stats.d,0);assert.equal(doc.sessions.some(x=>x.id===sid(2)),false);
+  await assert.rejects(mark(3,{[c]:'done'},'teach','Future'),{code:'22023'});
+  await db.exec('reset role');
+  await db.query("update sessions set status='completed' where session_id=$1",[sid(2)]);
+  await db.query("update sessions set date=current_date-4 where session_id=$1",[sid(3)]);
+  await as(db,'tutor');await go();assert.equal(doc.stats.d,3);
+  await mark(4,{},'review');
+  await mark(5,{},'outside','Ngoại khóa');
+  assert.equal(doc.stats.pace,null);
+  await mark(6,{},'review');
+  assert.equal(doc.stats.pace,'slow');
+  await db.exec('reset role');
+  await db.query('delete from csat_internal.oj_contest_groups where session_id=$1',[sid(1)]);
+  await db.query("update sessions set end_time='08:00' where session_id=$1",[sid(5)]);
+  await as(db,'tutor');await go();
+  assert.equal(doc.items[0].assigned.length,0);assert.equal(doc.stats.d,3);
+  await mark(5,{},'review','Ôn bổ sung');assert.equal(doc.stats.pace,null);
+  await as(db);await go('standard',{minutes:60});assert.equal(doc.stats.pace,'slow');
+  await as(db,'tutor');
+  await mark(5,{[d]:'done'},'teach','Xác nhận thay thế');
+  const req={key:e,reason:'Đã kiểm tra đầu vào'};
+  await go('skip',req);assert.equal(doc.stats.percent,80);assert.equal(doc.stats.pending,1);
+  await assert.rejects(go('approve',req),{code:'42501'});
+  await as(db);await go('reject',req);
+  assert.equal(doc.items.at(-1).state,'new');
+  await go('skip',req);await go('approve',req);assert.equal(doc.stats.percent,100);
+  await mark(5,{},'review','Kiểm tra tốc độ');await go('reopen',req);
+  await mark(3,{[b]:'done'},'teach','Kiểm tra làm tròn');
+  for(const key of [d,e]){await go('skip',{...req,key});await go('approve',{...req,key})}
+  assert.equal(doc.stats.percent,66.7);
+  await go('reopen',{...req,key:d});
+  await mark(3,{[b]:'done',[c]:'done'},'teach','Chốt lại');
+  await mark(5,{[d]:'done'},'teach','Chốt lại');
+  await go('reopen',req);assert.equal(doc.stats.percent,80);
+  await go('skip',req);await go('approve',req);
+  await as(db,'tutor');await go('proposal',{choice:'review'});
+  await assert.rejects(go('finish'),{code:'42501'});
+  await as(db);await go('review');assert.equal(doc.stats.phase,'review');
+  await go('resume',{reason:'Điều chỉnh tiến độ'});
+  await parent(db);await query("claim_parent_phone('0912345678')");
+  await assert.rejects(go(),{code:'42501'});
+  const family=async()=> (await query('parent_courses($1)',id(10)))[0];
+  const study=await query('parent_study($1)',id(10));
+  assert.equal(study.find(x=>x.room===room).route.length,4);
+  await assert.rejects(query('parent_study($1)',id(11)),{code:'42501'});
+  const visible=await family();assert.equal(visible.tracking.percent,100);assert(!('n' in visible.tracking));
+  await db.exec('reset role');
+  await db.exec('create table csat_internal.cover(sid uuid primary key,tutor uuid,note text)');
+  await db.query("insert into csat_internal.cover values($1,$2,'Test')",[sid(6),id(21)]);
+  await db.query("update sessions set date=(now() at time zone 'Asia/Ho_Chi_Minh')::date,tutor_id_snapshot=$2 where session_id=$1",[sid(6),id(21)]);
+  await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({role:'authenticated',sub:id(3),app_metadata:{role:'tutor'}})]);
+  await db.exec('set role authenticated');
+  await assert.rejects(go('read',{sid:sid(1)}),{code:'42501'});
+  await assert.rejects(go('read',{sid:sid(6)}),{code:'42501'});
+  await assert.rejects(go('standard',{sid:sid(6),minutes:75}),{code:'42501'});
+  await db.exec('reset role');
+  await db.query("update sessions set date=current_date-1 where session_id=$1",[sid(6)]);
+  await as(db);await go('review');
+  await go('finish',{reason:'Hoàn thành khóa'});
+  assert.equal(doc,null);
+  const history=await query('class_course($1,$2)',room,{action:'read'});
+  assert.equal(history.id,null);assert.equal(history.history[0].stats.d,4);
+  await parent(db);assert.equal((await family()).tracking.percent,100);
+ }finally{await db.close()}
+});

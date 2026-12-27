@@ -18,12 +18,29 @@ async function verify(db){
  await db.query("insert into payments(payment_id,student_id,class_id,billing_period,amount) values($1,$2,$3,'Other class',90000)",[id(62),id(10),id(31)]);
  await db.query("insert into student_reviews(review_id,student_id,tutor_id,class_id,month_year,review_status,general_assessment) values($1,$2,$3,$4,'2026-06','draft','Other tutor draft')",[id(70),id(10),id(21),id(31)]);
  await as(db);
+ assert.ok(await value(db,'select exists(select from class_students_current where tuition_fee_per_session is not null)'));
+ assert.ok(await value(db,'select exists(select from attendance_current where tuition_fee_snapshot is not null)'));
  const before=await value(db,'select jsonb_agg(to_jsonb(p) order by payment_id) from payments p');
  const admin=await detail(db),accounts=await value(db,'select payment_accounts($1)',[id(10)]);
  assert.equal(admin.payments.length,accounts.length);
  for(const p of admin.payments){const old=accounts.find(x=>x.payment_id===p.payment_id);for(const key of ['amount','balance','adjustment_amount'])assert.equal(Number(p[key]),Number(old[key]));}
  await as(db,'tutor');
- assert.deepEqual(await detail(db),admin,'Same complete read model across roles, including another class and draft');
+ const own=await detail(db);
+ const roster=await value(db,'select session_attendance_roster($1)',[id(40)]);
+ assert.doesNotMatch(JSON.stringify(roster),/tuition|fee|amount/i);
+ assert.equal(await value(db,'select count(*)::int from class_students_current where tuition_fee_per_session is not null'),0);
+ assert.equal(await value(db,'select count(*)::int from attendance_current where tuition_fee_snapshot is not null'),0);
+ assert.deepEqual(own.payments,[]);
+ assert.equal(own.enrolledClasses.length,1);
+ assert.equal(own.student.parent_number,'0912345678');
+ assert.doesNotMatch(JSON.stringify(own),/Private fixture note|Other class|Other tutor draft|tuition|balance/);
+ assert.deepEqual(await value(db,'select tutor_payment_accounts()'),[],'Unverified legacy invoices remain private');
+ for(const q of ['select tutor_record_receipt(null,null,1)',
+   'select tuition_fee_per_session from class_students','select tuition_fee_snapshot from session_attendance',
+   'select csat_internal.student_detail(null)']) await assert.rejects(value(db,q),{code:'42501'});
+ assert.equal(await value(db,'select current_student_fee($1,$2)',[id(30),id(10)]),null);
+ assert.doesNotMatch(JSON.stringify(await value(db,"select tutor_month_summary('2026-06-01','2026-06-30')")),/tuition|csat/);
+ assert.doesNotMatch(JSON.stringify(await value(db,"select tutor_billing_history('Other class')")),/tuition|fee|csat|amount|balance/i);
  assert.equal(admin.student.parent_number,'0912345678');assert.equal(admin.student.notes,'Private fixture note');
  assert.ok(admin.attendance.some(a=>a.sessions.classes.name==='Other class'));
  assert.equal(admin.reviews[0].general_assessment,'Other tutor draft');
@@ -37,10 +54,12 @@ async function verify(db){
  await parent(db);await assert.rejects(()=>detail(db),{code:'42501'});
  await db.exec('reset role;set role anon');await assert.rejects(()=>detail(db),{code:'42501'});
  await db.exec('reset role');
- for(const [change,target] of [["update class_students set status='dropped' where class_id=$1",30], ["update classes set status='archived' where class_id=$1",30], ["update students set is_deleted=true where student_id=$1",10]]){
+ await assert.rejects(db.query('update students set is_deleted=true where student_id=$1',[id(10)]),{code:'23514'});
+ for(const [change,target] of [["update class_students set status='dropped' where class_id=$1",30], ["update classes set status='archived' where class_id=$1",30]]){
   await db.query(change,[id(target)]);
   await as(db,'tutor');await assert.rejects(()=>detail(db),{code:'42501'});
-  await db.exec("reset role;update class_students set status='active' where class_id='"+id(30)+"';update classes set status='active' where class_id='"+id(30)+"';update students set is_deleted=false where student_id='"+id(10)+"'");
+  assert.equal(await value(db,'select count(*)::int from students where student_id=$1',[id(10)]),0);
+  await db.exec("reset role;update class_students set status='active' where class_id='"+id(30)+"';update classes set status='active' where class_id='"+id(30)+"'");
  }
  await db.query('update auth.users set banned_until=now()+interval \'1 day\' where id=$1',[id(2)]);
  await as(db,'tutor');await assert.rejects(()=>detail(db),{code:'42501'});
@@ -49,10 +68,10 @@ async function verify(db){
  await as(db,'tutor');await assert.rejects(()=>detail(db),{code:'42501'});
  await as(db);assert.deepEqual(await value(db,'select jsonb_agg(to_jsonb(p) order by payment_id) from payments p'),before,'Reads and permission checks never modify finance');
 }
-test('43 returns complete student-scoped history without broadening write/table permissions',async()=>{const db=await ready();try{await verify(db);}finally{await db.close();}});
+test('82 admin retains history while tutors see only assigned classes and no tuition',async()=>{const db=await ready();try{await verify(db);}finally{await db.close();}});
 module.exports={ready,verify};
 
-test('PostgreSQL 17: migration 43 preserves scope, complete history and finance', {timeout:120000,skip:process.platform!=='win32'},async()=>{
+test('PostgreSQL 17: migration 82 isolates tuition and preserves admin finance', {timeout:120000,skip:process.platform!=='win32'},async()=>{
  const os=require('node:os'),net=require('node:net'),{randomUUID}=require('node:crypto'),{execFileSync}=require('node:child_process'),{Client}=require('pg');
  const runtime=fs.mkdtempSync(path.join(os.tmpdir(),'csat-student-pg-'));
  assert.ok(path.resolve(runtime).startsWith(path.resolve(os.tmpdir())+path.sep));

@@ -65,7 +65,7 @@ test('PostgreSQL: Google claims, tutor receipts, grant completion race and reset
   await restored.exec('reset role');assert.equal(await value(restored,'select count(*)::int from registration_receipt_outbox'),3);assert.equal(await value(restored,'select count(*)::int from consultation_requests'),4);
   // Upgrade a synthetic populated database; verify new tutor operations under real contention.
   await restored.exec('reset role;truncate learning_history,csat_internal.curriculum_migration_snapshots,learning_records');
-  for(const name of fs.readdirSync(path.join(__dirname,'../migrations')).filter(n=>n.endsWith('.sql')&&n>='20261109_38').sort())await restored.exec(fs.readFileSync(path.join(__dirname,'../migrations',name),'utf8'));
+  for(const name of fs.readdirSync(path.join(__dirname,'../migrations')).filter(n=>n.endsWith('.sql')&&n>='20261109_38'&&n<'20270107_81').sort())await restored.exec(fs.readFileSync(path.join(__dirname,'../migrations',name),'utf8'));
   // A new submission waits on the same source lock as an admin block and observes its commit.
   await restored.exec('set role service_role');
   await restored.query("select set_config('request.headers',$1,false)",[JSON.stringify({'x-csat-verified-source':'1'})]);
@@ -81,6 +81,9 @@ test('PostgreSQL: Google claims, tutor receipts, grant completion race and reset
   assert.deepEqual(added[0],added[1]);assert.equal(await value(restored,'select count(*)::int from students where student_id=$1',[added[0].student_id]),1);
   const contested=await Promise.allSettled([restored,worker].map((db,i)=>value(db,'select tutor_create_class_student($1,$2,0,$3)',[id(30),{name:'Competing fixture '+i,parent_name:'Parent conflict',parent_number:'0912345601'},id(801+i)])));
   assert.equal(contested.filter(r=>r.status==='fulfilled').length,1);assert.equal(contested.find(r=>r.status==='rejected').reason.code,'23505');
+  await restored.exec('reset role');
+  await restored.exec(fs.readFileSync(path.join(__dirname,'../migrations/20270107_81_admin_only_enrollment.sql'),'utf8'));
+  await assert.rejects(value(worker,'select tutor_create_class_student($1,$2,$3,$4)',studentArgs),{code:'42883'});
   await as(restored);await restored.exec('begin');await restored.query('select pg_advisory_xact_lock(20260908,1)');
   const pending=value(worker,"select manage_class('extend',$1,$2,$3)",[id(30),{start_date:'2027-01-01',end_date:'2027-01-31',schedule_configs:[{dayOfWeek:1,start_time:'18:00',end_time:'19:00'}]},id(803)]).then(result=>({result}),error=>({error}));
   await value(restored,"select manage_class('change_tutor',$1,$2,$3)",[id(30),{new_tutor_id:id(21)},id(804)]);await restored.exec('commit');
@@ -88,6 +91,7 @@ test('PostgreSQL: Google claims, tutor receipts, grant completion race and reset
  }finally{
   for(const c of clients)await c.end();
   if(started)execFileSync(path.join(bin,'pg_ctl.exe'),['-D',activeDataDir,'-m','fast','-w','-t','30','stop'],{windowsHide:true,stdio:'ignore',timeout:40000});
-  // Preserve fixture files for inspection; no recursive removal of a computed path.
+  assert.equal(path.dirname(path.resolve(runtime)),path.resolve(os.tmpdir()));
+  fs.rmSync(runtime,{recursive:true,force:true,maxRetries:3});
  }
 });

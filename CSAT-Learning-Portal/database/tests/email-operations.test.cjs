@@ -46,3 +46,26 @@ test('rollout: reconciliation is admin-only append-only and prevents further ret
  await as(db,'tutor');await assert.rejects(()=>value(db,"select reconcile_email('review',$1,'handled_elsewhere','Test handled')",[job.outbox_id]),/quản trị|admin/i);await as(db);await value(db,"select reconcile_email('review',$1,'handled_elsewhere','Test handled')",[job.outbox_id]);
  const overview=await value(db,'select review_email_overview()');assert.equal(overview.runs[0].needs_review,0);assert.equal(await value(db,'select status from review_email_outbox'),'failed');await assert.rejects(()=>db.exec("delete from email_reconciliations"),/permission denied/);await db.exec('reset role');await db.exec('update review_email_outbox set next_attempt_at=now()');await service(db);assert.equal(await email(db,'claim'),null);
  }finally{await db.close();}});
+test('manual recovery and missing-run warning use the Vietnam clock across New Year',async()=>{
+ const db=await ready();
+ try{
+  await db.exec('reset role');
+  const overview=await value(db,"select pg_get_functiondef('review_email_overview()'::regprocedure)");
+  for(const [date,recovery,allowed,missing] of [
+    ['2026-12-28 07:59','2026-12',false,false],
+    ['2026-12-28 08:00','2026-12',true,false],
+    ['2026-12-28 09:00','2026-12',true,true],
+    ['2027-01-01 00:00','2026-12',true,false],
+    ['2027-01-07 23:59','2026-12',true,false],
+    ['2027-01-08 00:00','2027-01',false,false]
+  ]){
+   await clock(db,date);
+   await db.exec(overview.replace(/local_now timestamp:=[^;]+;/,"local_now timestamp:='"+date+"'::timestamp;"));
+   await as(db);
+   const info=await value(db,'select review_email_overview()');
+   assert.equal(info.recovery_month,recovery,date);
+   assert.equal(info.missing_run,missing,date);
+   assert.equal((await email(db,'preview',{month:'2026-12'})).allowed,allowed,date);
+  }
+ }finally{await db.close()}
+});

@@ -132,7 +132,7 @@ test('summary-only drafts allow a single idea, publication requires all three or
   assert.equal(state.calls.length,2);
 });
 
-test('period filter resolves exact session, day and ISO week crossing New Year without mixing monthly records',async()=>{
+test('period filter rejects session and resolves day and ISO week crossing New Year without mixing monthly records',async()=>{
   const state=fixture(),api=route(state);
   const {weekStart,reviewPeriodLabel}=loader(state)('lib/student-reviews.ts');
   assert.equal(weekStart('2027-01-01'),'2026-12-28');
@@ -145,12 +145,11 @@ test('period filter resolves exact session, day and ISO week crossing New Year w
     assert.equal((await api.POST(request(body(invalid)))).status,400);
   }
   const session={review_period:'session',period_start:'2026-09-01',session_id:id(998)};
-  assert.equal((await api.POST(request(body(session)))).status,200);
-  assert.equal(state.calls[1].params.p_session_id,id(998));
+  assert.equal((await api.POST(request(body(session)))).status,400);
   state.student_reviews=[...Array.from({length:30},(_,i)=>body({review_id:id(200+i),month_year:'2024-01'})),body(session)];
   const query=new URLSearchParams({...session,class_id:id(10),student_id:id(11),month:'2026-09'});
   const response=await api.GET(new Request('https://portal.test/api/tutor/reviews?'+query));
-  assert.equal((await response.json()).reviews[0].session_id,id(998));
+  assert.equal(response.status,400);
 });
 
 test('14-day totals exclude older days and remain unknown for hidden or incomplete data',()=>{
@@ -192,8 +191,8 @@ test('period evidence uses local BM25, anonymized approved facts and opt-in Gemi
  state.sessions=[session];
  state.attendance_current=[{student_id:id(11),session_id:id(90),status:'absent',notes:'Private notes'}];
  state.learning_records=[{class_id:id(10),session_id:id(90),kind:'session',published:{title:'vòng lặp Secret Student'}}];
- state.student_reviews=[{class_id:id(10),student_id:id(11),review_period:'session',period_start:'2025-08-31',month_year:'2025-08',review_status:'draft',review_tags:[{tag_id:'k-loops',level:'guided'}]}];
- const data={student_id:id(11),class_id:id(10),review_period:'session',session_id:id(90),period_start:'2025-09-01',month:'2025-09',
+ state.student_reviews=[{class_id:id(10),student_id:id(11),review_period:'day',period_start:'2025-08-31',month_year:'2025-08',review_status:'draft',review_tags:[{tag_id:'k-loops',level:'guided'}]}];
+ const data={student_id:id(11),class_id:id(10),review_period:'day',session_id:null,period_start:'2025-09-01',month:'2025-09',
   tags:[{tag_id:'k-arrays',level:'guided'}],use_oj:false,use_gemini:false};
  assert.equal((await api.POST(request({...data,use_gemini:true},'https://outside.test'))).status,403);
  assert.equal((await api.POST(request({...data,name:'secret'}))).status,400);
@@ -202,7 +201,7 @@ test('period evidence uses local BM25, anonymized approved facts and opt-in Gemi
  const response=await api.POST(request(data));
  assert.equal(response.status,200);
  const {evidence}=await response.json();
- assert.match(evidence.facts.join(' '),/Vắng trong buổi này/);
+ assert.match(evidence.facts.join(' '),/Có mặt 0\/1/);
  assert.ok(evidence.references.length>0 && evidence.references.length<=2);
  assert.equal(evidence.history.length,0);
  assert.ok(evidence.guidance.some(line=>line.includes('vắng')));
@@ -228,7 +227,7 @@ test('period evidence uses local BM25, anonymized approved facts and opt-in Gemi
   assert.match(sent,/Khó khăn kỳ trước có nhắc đến mảng, chỉ số/);
   assert.match(sent,/2\/3 bài về nhà/);
   assert.doesNotMatch(sent,/Private|Secret|Student|40000000|2025-09|0912345678/);
-  assert.equal(state.ojCalls.length,5);
+  assert.equal(state.ojCalls.length,3);
   global.fetch=async()=>Response.json({candidates:[{finishReason:'MAX_TOKENS'}]});
   const partial=await (await api.POST(request({...data,use_gemini:true}))).json();
   assert.equal(partial.summary,undefined);
@@ -277,7 +276,7 @@ test('monthly AI rejects invented free text, keeps class counts and never writes
   const facts={attendance:{done:2,total:3},homework:{done:1,total:4},observations:[],topics:[]};
   const replies=['Con nên nghỉ thêm 5 buổi.'];
   const mock=t.mock.method(globalThis,'fetch',async(url,options)=>{
-    assert.equal(url,'http://127.0.0.1:53668/month-model');
+    assert.equal(url,'http://127.0.0.1:53678/month-model');
     assert.equal(options.redirect,'error');
     return Response.json({text:replies.shift()});
   });

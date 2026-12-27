@@ -123,7 +123,9 @@ test('Family migration, role isolation, transfer, archive and last child',async(
  assert.ok(!(await board()).children.some(c=>c.student_id===id(10)));
  await parent(db);assert.deepEqual((await board()).children.map(c=>c.student_id),[id(10)]);
  await as(db);await move(two,one);
- await call("admin_start_account_removal('student',$1,'archive',$2,(select revision from students where student_id=$1))",id(11),id(91));
+ await assert.rejects(call("admin_start_account_removal('student',$1,'archive',$2,(select revision from students where student_id=$1))",id(11),id(91)),{code:'22023'});
+ await parent(db);await details(11);await details(10);
+ await as(db);await save([10],await revision(one));
  await parent(db);await assert.rejects(tuition(11),{code:'42501'});await assert.rejects(growth(11),{code:'42501'});await assert.rejects(details(11));await details(10);
  await as(db);
  const rev=await revision(one);

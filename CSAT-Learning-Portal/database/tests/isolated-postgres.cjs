@@ -19,7 +19,8 @@ async function isolatedPostgres(check){
  }finally{
   for(const c of clients)await c.end();
   if(started)execFileSync(path.join(bin,'pg_ctl.exe'),['-D',dataDir,'-m','fast','-w','-t','30','stop'],{windowsHide:true,stdio:'ignore',timeout:40000});
-  // Preserve fixture files for inspection; no recursive removal of a computed path.
+  assert.equal(path.dirname(path.resolve(runtime)),path.resolve(os.tmpdir()));
+  fs.rmSync(runtime,{recursive:true,force:true,maxRetries:3});
  }
 }
 const native={timeout:120000,skip:process.platform!=='win32'};

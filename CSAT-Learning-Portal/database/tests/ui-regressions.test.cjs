@@ -64,17 +64,32 @@ test('missing joins and duplicate roster rows retain historical identities exact
 });
 
 // Execute the real component handlers (not copies), with controlled IO and state.
-const source=ts.createSourceFile('attendance.tsx',fs.readFileSync(path.join(root,'app/tutor/classes/[class_id]/session/[session_id]/page.tsx'),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+const source=ts.createSourceFile('attendance.tsx',fs.readFileSync(path.join(root,'features/attendance/TutorSession.tsx'),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
 function handler(name,context){
   let match;function visit(node){if(ts.isFunctionDeclaration(node)&&node.name?.text===name)match=node;ts.forEachChild(node,visit);}visit(source);
   assert.ok(match,name);const code=ts.transpileModule(match.getText(source),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
-  return vm.runInNewContext(code+';'+name,{Error,...context});
+  return vm.runInNewContext(code+';'+name,{Error,checkOwner:async()=>{},localStorage:{getItem:()=>null},
+    draftKey:'test',stored:{current:null},setDraft(){},warn:assert.fail,...context});
 }
 function saveFixture(overrides={}){
   const form=buildAttendanceForm(enrolled,existing);
   const state={busy:false,alerts:[],requests:[],navigation:[],...overrides};
   const context={...form,sessionId:'S',sessionData:{session_id:'S'},loading:false,loadError:'',isSubmittingRef:{current:false},
-    buildAttendancePayload,setSubmitting:v=>state.busy=v,setSessionData:v=>state.session=v,
+    content:{mode:'outside',items:{},seq:1,revision:null,course:null,topics:[],reason:'Kiểm tra'},
+    displayed:form.attendance,focusChanges:{A:{distracted:true,reason:'Thử ghi nhận'}},initialFocus:[],
+    buildAttendancePayload,setSubmitting:v=>state.busy=v,remember:v=>state.draft=v,markSaved:v=>state.saved=v,
+    fetchData:handler('fetchData',{
+      classId:'C',sessionId:'S',loadSequence:{current:0},buildAttendanceForm,
+      supabase:{
+        from(table){
+          assert.equal(table,'sessions');
+          return {select(){return this},eq(){return this},single:async()=>({data:{session_id:'S',status:'completed'}})};
+        },
+        rpc:async()=>({data:{class_id:'C',roster:enrolled,attendance:existing,can_focus:true,focus:['A']}}),
+      },
+      setSessionData:v=>state.session=v,setLoading(){},setLoadError:v=>state.error=v,setStudents(){},setAttendance(){},
+      setBaseline(){},allowFocus:v=>state.canFocus=v,setInitialFocus:v=>state.focus=v,
+    }),
     showAlert:async value=>state.alerts.push(value),router:{push:url=>state.navigation.push(url)},
     fetch:async(url,init)=>{state.requests.push(JSON.parse(init.body));return {ok:true};},...overrides};
   return {state,context,save:handler('handleSave',context)};
@@ -84,7 +99,13 @@ test('saving skips undecided rows, clears busy state and keeps the completed les
   assert.deepEqual(f.state.requests[0].attendanceData.map(a=>a.student_id),['A','C']);
   assert.equal(f.state.busy,false);assert.equal(f.context.isSubmittingRef.current,false);assert.equal(f.state.navigation.length,0);
   assert.equal(f.state.session.session_id,'S');assert.equal(f.state.session.status,'completed');
-  assert.deepEqual(f.state.alerts.map(a=>a.variant),['success']);
+  assert.equal(f.state.saved,true);
+  assert.equal(f.state.alerts.length,0);
+  assert.deepEqual(f.state.requests[0].content,f.context.content);
+  assert.deepEqual(f.state.requests[0].focus,[{student:'A',...f.context.focusChanges.A}]);
+  assert.equal(f.state.canFocus,true);
+  assert.deepEqual(f.state.focus,['A']);
+  assert.equal(f.state.draft,null);
 });
 test('payload validation errors release the actual submit guard before a retry',async()=>{
   const f=saveFixture();f.context.attendance.B.notes='Unselected note';await f.save();
@@ -94,13 +115,13 @@ test('payload validation errors release the actual submit guard before a retry',
 });
 test('network failures, non-JSON errors and closed-period errors never leave submit stuck',async()=>{
   for(const fetch of [async()=>{throw new Error('Network failure');},async()=>({ok:false,json:async()=>{throw new Error('Bad JSON');}}),async()=>({ok:false,json:async()=>({error:'Buổi học đã chốt kỳ.'})})]){
-    const f=saveFixture({fetch});await f.save();assert.equal(f.state.busy,false);assert.equal(f.context.isSubmittingRef.current,false);assert.equal(f.state.navigation.length,0);assert.equal(f.state.alerts[0].variant,'error');
+    const f=saveFixture({fetch});await f.save();assert.equal(f.state.busy,false);assert.equal(f.context.isSubmittingRef.current,false);assert.equal(f.state.navigation.length,0);assert.equal(f.state.alerts[0].variant,'error');assert.equal(f.state.draft,undefined);
   }
 });
 test('rapid repeated save sends only one request and cannot save incomplete loading state',async()=>{
   let finish,count=0;const f=saveFixture({fetch:()=>{count++;return new Promise(resolve=>{finish=resolve;});}});
   const first=f.save();await f.save();assert.equal(count,1);finish({ok:true});await first;
-  for(const extra of [{loading:true},{loadError:'Offline'},{sessionData:null},{sessionData:{session_id:'S',billing_period:'Closed'}}]){
+  for(const extra of [{content:null},{sessionData:{session_id:'S',status:'cancelled'}},{loading:true},{loadError:'Offline'},{sessionData:null},{sessionData:{session_id:'S',billing_period:'Closed'}}]){
     const guarded=saveFixture(extra);await guarded.save();assert.equal(guarded.state.requests.length,0);
   }
 });
@@ -109,9 +130,11 @@ test('actual loader refuses partial data, clears stale records and recovers on r
   const data={sessions:{session_id:'S'}};
   const supabase={rpc:async()=>({data:{class_id:'C',roster:enrolled,attendance:existing},error:typeof failure!=='undefined'&&failure?{message:'Offline'}:null}),from(table){const q={select(){return q;},eq(){return q;},single(){return q;},then(resolve,reject){return Promise.resolve({data:data[table],error:failure&&table==='session_attendance'?{message:'Offline'}:null}).then(resolve,reject);}};return q;}};
   const load=handler('fetchData',{supabase,classId:'C',sessionId:'S',loadSequence:{current:0},buildAttendanceForm,
+    setBaseline(){},allowFocus:v=>state.canFocus=v,setInitialFocus:v=>state.focus=v,
     setLoading:v=>state.loading=v,setLoadError:v=>state.error=v,setSessionData:v=>state.session=v,setStudents:v=>state.students=v,setAttendance:v=>state.attendance=v});
   await load();assert.equal(state.loading,false);assert.ok(state.error);assert.equal(state.students.length,0);assert.equal(state.session,null);
   failure=false;await load();assert.equal(state.error,'');assert.equal(state.students.length,3);assert.equal(state.attendance.B.status,null);
+  assert.equal(state.canFocus,false);assert.equal(state.focus.length,0);
 });
 test('late responses from a previous route cannot overwrite the current attendance form',async()=>{
   let release;const state={};const sequence={current:0};
@@ -134,4 +157,22 @@ test('48: absence reasons survive editing and billable absence never inflates at
  assert.equal(stats.studentInvoicePreview.length,2);assert.deepEqual(stats.zeroFeeAttendanceIds,['Free']);
  assert.equal(stats.tutorSalaryDetail[0].classes[0].sessions[0].attended_count,0);
  assert.equal(stats.tutorSalaryDetail[0].ledger.remaining,30000);
+});
+
+test('account switch blocks attendance submission and preserves the draft',async()=>{
+  const f=saveFixture({checkOwner:handler('checkOwner',{owner:'A',supabase:{auth:{getUser:async()=>({data:{user:{id:'B'}}})}}})});
+  await f.save();
+  assert.equal(f.state.requests.length,0);
+  assert.equal(f.state.draft,undefined);
+  assert.match(f.state.alerts[0].description,/Tài khoản/);
+});
+test('discard and save cannot remove another tab’s newer draft',()=>{
+  const changes=[];
+  const write=handler('remember',{setDraft(){},draftKey:'one',stored:{current:'old'},
+    localStorage:{getItem:()=>'new',removeItem:()=>changes.push('removed'),setItem:()=>changes.push('overwritten')},
+    warn:message=>changes.push(message)});
+  write(null);
+  write({key:'one'});
+  assert.equal(changes.length,2);
+  for(const message of changes)assert.match(message,/tab khác/);
 });
